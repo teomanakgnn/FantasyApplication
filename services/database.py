@@ -130,7 +130,10 @@ class Database:
                 self._pool = ThreadedConnectionPool(
                     1, 10, sslmode="require", connect_timeout=10,
                     keepalives=1, keepalives_idle=30, keepalives_interval=10,
-                    keepalives_count=3, **creds)
+                    keepalives_count=3,
+                    # Takilan bir sorgu is parcacigini sonsuza dek tutmasin
+                    options="-c statement_timeout=20000",
+                    **creds)
             except Exception as exc:
                 self._unavailable_reason = str(exc)
                 self._last_failure = time.time()

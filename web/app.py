@@ -10,6 +10,7 @@ tusu ve adres cubugu gibi temel web davranislari da elle taklit
 ediliyordu. Burada her sayfa normal bir web sayfasi: dogrudan adresi
 var, geri tusu calisiyor, etkilesim tarayicida.
 """
+import os
 import threading
 import time
 from urllib.parse import urlparse
@@ -409,6 +410,9 @@ def start_warmup():
         _WARM_DONE.set()
         return
     threading.Thread(target=_warm, daemon=True).start()
+    if config.PRODUCTION:
+        from services import watchdog
+        watchdog.start(int(os.environ.get("PORT", "8000")))
     # Lig uyarilari: gunde bir e-posta (services/league_digest.py)
     from services import league_digest
     league_digest.start()
