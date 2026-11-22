@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block lang %}{{ lang }}{% endblock %}
+{% block title %}{{ tx.title }} · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block head %}
+<style>
+.sv { max-width: 640px; margin: 8px auto 40px; }
+.sv-langs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.sv-langs a { font-size: .8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--muted); text-decoration: none; }
+.sv-langs a[aria-current="true"] { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+.sv-q { border: 0; padding: 0; margin: 0 0 22px; }
+.sv-q legend, .sv-q > .sv-label { font-weight: 700; margin-bottom: 10px; display: block; padding: 0; }
+.sv-q .num { color: var(--dim); font-weight: 600; margin-right: 6px; }
+.sv-opts { display: flex; flex-direction: column; gap: 6px; }
+.sv-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.sv-opt:hover { background: var(--surface-2); }
+.sv-opt input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.sv-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.sv-scale { display: flex; gap: 6px; flex-wrap: wrap; }
+.sv-scale label { flex: 1 1 0; min-width: 40px; }
+.sv-scale input { position: absolute; opacity: 0; pointer-events: none; }
+.sv-scale span { display: flex; align-items: center; justify-content: center; height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); font-weight: 700; cursor: pointer; font-variant-numeric: tabular-nums; }
+.sv-scale span:hover { background: var(--surface-2); }
+.sv-scale input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sv-scale input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sv-ends { display: flex; justify-content: space-between; font-size: .78rem; color: var(--dim); margin-top: 6px; }
+.sv textarea { width: 100%; min-height: 96px; resize: vertical; }
+@media (max-width: 520px) { .sv-scale.ten { display: grid; grid-template-columns: repeat(6, 1fr); } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="sv">
+  <nav class="sv-langs" aria-label="Language">
+    {% for code, name in langs.items() %}<a href="/survey?{% if u %}u={{ u|urlencode }}&t={{ t|urlencode }}&{% endif %}l={{ code }}" {% if code == lang %}aria-current="true"{% endif %} lang="{{ code }}">{{ name }}</a>{% endfor %}
+  </nav>
+
+  {% if not uid %}
+  <div class="card">
+    {% if u %}
+      <h1 style="font-size:1.35rem;margin:0 0 8px">{{ tx.bad_t }}</h1>
+      <p class="muted" style="margin:0 0 14px">{{ tx.bad }}</p>
+    {% else %}
+      <h1 style="font-size:1.35rem;margin:0 0 8px">{{ tx.title }}</h1>
+      <p class="muted" style="margin:0 0 14px">{{ tx.bad }}</p>
+    {% endif %}
+    <a class="btn btn-primary" href="/login?next={{ ('/survey?l=' ~ lang)|urlencode }}">Sign in</a>
+  </div>
+
+  {% elif done %}
+  <div class="card" style="text-align:center">
+    <h1 style="font-size:1.5rem;margin:6px 0 8px">{{ tx.thanks_t }}</h1>
+    <p class="muted" style="margin:0 0 18px">{{ tx.thanks }}</p>
+    <a class="btn btn-primary" href="/">{{ tx.back }}</a>
+  </div>
+
+  {% else %}
+  {% set p = prev or {} %}
+  {% set chosen = (p.features or '').split(',') %}
+  <form class="card" method="post" action="/survey?{% if u %}u={{ u|urlencode }}&t={{ t|urlencode }}&{% endif %}l={{ lang }}" data-loading>
+    <h1 style="font-size:1.45rem;margin:0 0 6px">{{ tx.title }}</h1>
+    <p class="muted" style="margin:0 0 20px">{{ tx.intro }}</p>
+    {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>
+    {% elif prev and prev.updated_at %}<div class="flash flash-ok" role="status">{{ tx.edit_note }}</div>{% endif %}
+
+    <fieldset class="sv-q">
+      <legend><span class="num">1</span>{{ tx.q_freq }}</legend>
+      <div class="sv-opts">
+        {% for k in freq %}<label class="sv-opt"><input type="radio" name="freq" value="{{ k }}" {{ 'checked' if p.freq == k }} required> {{ tx.freq[k] }}</label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="sv-q">
+      <legend><span class="num">2</span>{{ tx.q_sat }}</legend>
+      <div class="sv-scale">
+        {% for n in range(1, 6) %}<label><input type="radio" name="sat" value="{{ n }}" {{ 'checked' if p.sat == n }} required aria-label="{{ n }} / 5"><span>{{ n }}</span></label>{% endfor %}
+      </div>
+      <div class="sv-ends" aria-hidden="true"><span>1 · {{ tx.sat_lo }}</span><span>5 · {{ tx.sat_hi }}</span></div>
+    </fieldset>
+
+    <fieldset class="sv-q">
+      <legend><span class="num">3</span>{{ tx.q_nps }}</legend>
+      <div class="sv-scale ten">
+        {% for n in range(0, 11) %}<label><input type="radio" name="nps" value="{{ n }}" {{ 'checked' if p.nps == n }} required aria-label="{{ n }} / 10"><span>{{ n }}</span></label>{% endfor %}
+      </div>
+      <div class="sv-ends" aria-hidden="true"><span>0 · {{ tx.nps_lo }}</span><span>10 · {{ tx.nps_hi }}</span></div>
+    </fieldset>
+
+    <fieldset class="sv-q">
+      <legend><span class="num">4</span>{{ tx.q_feat }}</legend>
+      <div class="sv-grid">
+        {% for k in features %}<label class="sv-opt"><input type="checkbox" name="features" value="{{ k }}" {{ 'checked' if k in chosen }}> {{ tx.feat[k] }}</label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="sv-q">
+      <legend><span class="num">5</span>{{ tx.q_speed }}</legend>
+      <div class="sv-scale">
+        {% for k in speed %}<label><input type="radio" name="speed" value="{{ k }}" {{ 'checked' if p.speed == k }}><span>{{ tx.speed[k] }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <fieldset class="sv-q">
+      <legend><span class="num">6</span>{{ tx.q_err }}</legend>
+      <div class="sv-scale">
+        {% for k in errors %}<label><input type="radio" name="errors" value="{{ k }}" {{ 'checked' if p.errors == k }}><span>{{ tx.err[k] }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="sv-q">
+      <label class="sv-label" for="sv-like"><span class="num">7</span>{{ tx.q_like }}</label>
+      <textarea class="input" id="sv-like" name="likes" maxlength="2000">{{ p.likes or '' }}</textarea>
+      <label class="sv-label" for="sv-sug" style="margin-top:16px">{{ tx.q_sug }}</label>
+      <textarea class="input" id="sv-sug" name="suggest" maxlength="4000">{{ p.suggest or '' }}</textarea>
+    </div>
+
+    <button class="btn btn-primary btn-block" type="submit">{{ tx.submit }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

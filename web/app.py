@@ -106,10 +106,11 @@ def _count_visit(request, response):
 # ==================== SAYFALAR ====================
 
 from web.routes import (account, auction, auth, ez_room, games, grid, home, injuries, league,  # noqa: E402
-                        nba, outreach, over_under, players, trade, trends, watch, watchlist)
+                        nba, outreach, over_under, players, survey, trade, trends, watch,
+                        watchlist)
 
 for module in (home, nba, auth, account, watchlist, over_under, games, grid, ez_room, auction,
-               injuries, trade, league, trends, outreach, players, watch):
+               injuries, trade, league, trends, outreach, players, watch, survey):
     app.include_router(module.router)
 
 
@@ -416,3 +417,6 @@ def start_warmup():
     # Lig uyarilari: gunde bir e-posta (services/league_digest.py)
     from services import league_digest
     league_digest.start()
+    # Uye memnuniyet anketi (SURVEY_START'tan sonra gunluk kota ile)
+    from services import survey as member_survey
+    member_survey.start()

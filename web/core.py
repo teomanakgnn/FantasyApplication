@@ -92,6 +92,26 @@ def _mark_seen(user):
         print(f"last_seen failed: {exc}")
 
 
+# Uyenin dili: tarayicinin Accept-Language basligindan, surec basina uye
+# basina bir kez (degistiyse) yazilir. Anket ve ileride e-postalar icin.
+_lang_seen = {}
+
+
+def _note_lang(user, request):
+    uid = user.get("id")
+    if not uid:
+        return
+    from services.survey import pick_lang
+    lang = pick_lang(request.headers.get("accept-language")) or "en"
+    if _lang_seen.get(uid) == lang:
+        return
+    _lang_seen[uid] = lang
+    try:
+        db.set_user_lang(uid, lang)
+    except Exception as exc:
+        print(f"lang failed: {exc}")
+
+
 def _cached_user(token):
     hit = _user_cache.get(token)
     if hit and time.time() - hit[0] < _USER_TTL:
@@ -120,6 +140,8 @@ def current_user(request: Request):
         return request.state.user
     token = request.cookies.get(SESSION_COOKIE)
     user = _cached_user(token) if token else None
+    if user:
+        _note_lang(user, request)
     request.state.user = user
     request.state.session_token = token if user else None
     return user

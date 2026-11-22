@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Member survey · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}
+<style>
+.sa-bar { height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.sa-bar i { display: block; height: 100%; background: var(--accent); }
+.sa-row { display: grid; grid-template-columns: minmax(0, 1fr) 46px 90px; gap: 10px; align-items: center; font-size: .9rem; padding: 4px 0; }
+.sa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sa-kpi { background: var(--surface-2); border-radius: var(--radius-sm); padding: 12px 14px; }
+.sa-kpi b { display: block; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.sa-kpi span { font-size: .8rem; color: var(--muted); }
+.sa-text { border-top: 1px solid var(--line); padding: 10px 0; font-size: .92rem; }
+.sa-text .meta { font-size: .78rem; color: var(--dim); margin-bottom: 4px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Member survey</h1>
+  <p>Every member with an email gets one personal email in their language (the browser language from their last visit; English when unknown). Members who unsubscribed are skipped. Answers are saved once per member and can be edited from the same link.</p>
+</div>
+
+{% if not mail_ready %}<div class="flash flash-error">RESEND_API_KEY is not set, nothing can be sent.</div>{% endif %}
+{% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+{% if notice %}<div class="flash flash-ok" role="status">{{ notice }}</div>{% endif %}
+
+<div class="grid grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-title">Sending</div>
+    <div class="sa-kpis">
+      <div class="sa-kpi"><b>{{ ov.sent }} / {{ ov.total }}</b><span>members emailed</span></div>
+      <div class="sa-kpi"><b>{{ quota }}</b><span>left today (limit {{ cap }})</span></div>
+      <div class="sa-kpi"><b>{{ ov.known_lang }}</b><span>members with a known language</span></div>
+    </div>
+    <p class="small">
+      {% if not start %}Automatic sending is off (SURVEY_START is not set).
+      {% elif paused %}<b>Paused.</b> Automatic sending starts again when you resume.
+      {% else %}Automatic sending from <b>{{ start.strftime('%d %b %Y %H:%M') }} UTC</b>, every day from {{ send_hour }}:00 UTC, up to the daily limit, until everyone has it.{% endif %}
+      {% if ov.failed %}<br><span style="color:var(--bad)">{{ ov.failed }} failed (they are retried).</span>{% endif %}
+    </p>
+    {% for r in ov.langs %}
+    <div class="sa-row"><span>{{ langs.get(r.lang, r.lang) }}</span><span class="tiny dim">{{ r.n }}</span><div class="sa-bar"><i style="width:{{ (100 * r.sent / r.n)|round|int if r.n else 0 }}%"></i></div></div>
+    {% endfor %}
+    <form method="post" action="/admin/survey" class="row" style="gap:8px;flex-wrap:wrap;margin-top:14px" data-loading>
+      <select class="input" name="lang" aria-label="Test language" style="width:auto">
+        {% for code, name in langs.items() %}<option value="{{ code }}" {{ 'selected' if code == preview_lang }}>{{ name }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit" name="action" value="test">Send a test to me</button>
+      {% if paused %}<button class="btn" type="submit" name="action" value="resume">Resume</button>
+      {% else %}<button class="btn" type="submit" name="action" value="pause">Pause</button>{% endif %}
+      <button class="btn btn-primary" type="submit" name="action" value="send" data-confirm="Send today's batch now?">Send today's batch now</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Email preview
+      <span class="row" style="gap:4px;flex-wrap:wrap">{% for code, name in langs.items() %}<a class="chip" href="/admin/survey?lang={{ code }}" {% if code == preview_lang %}aria-current="true"{% endif %}>{{ code|upper }}</a>{% endfor %}</span>
+    </div>
+    <p class="small"><b>Subject:</b> {{ preview.subject }}</p>
+    <div class="note" style="background:#fff;color:#1a1a1a;max-height:420px;overflow:auto">{{ preview.html|safe }}</div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <div class="card-title">Results <span class="chip">{{ s.n }} answer{{ '' if s.n == 1 else 's' }}</span></div>
+  {% if not s.n %}
+    <p class="muted">No answers yet.</p>
+  {% else %}
+  <div class="sa-kpis">
+    <div class="sa-kpi"><b>{{ s.sat }}</b><span>satisfaction (1-5)</span></div>
+    {% if s.nps is defined %}<div class="sa-kpi"><b>{{ s.nps }}</b><span>NPS (-100 to 100) · avg {{ s.nps_avg }}</span></div>{% endif %}
+    <div class="sa-kpi"><b>{{ (100 * s.n / ov.sent)|round|int if ov.sent else 0 }}%</b><span>answered of emailed</span></div>
+  </div>
+  <div class="grid grid-2" style="align-items:start">
+    <div>
+      <h3 class="small" style="margin:6px 0">How often</h3>
+      {% for k, c, pct in s.freq %}<div class="sa-row"><span>{{ tx.freq[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+      <h3 class="small" style="margin:14px 0 6px">Page speed</h3>
+      {% for k, c, pct in s.speed %}<div class="sa-row"><span>{{ tx.speed[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+      <h3 class="small" style="margin:14px 0 6px">Down or errors</h3>
+      {% for k, c, pct in s.errors %}<div class="sa-row"><span>{{ tx.err[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+    </div>
+    <div>
+      <h3 class="small" style="margin:6px 0">Parts they use</h3>
+      {% for k, c, pct in s.features %}<div class="sa-row"><span>{{ tx.feat[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+    </div>
+  </div>
+
+  <h3 class="small" style="margin:18px 0 4px">Written answers</h3>
+  {% for r in rows if r.likes or r.suggest %}
+  <div class="sa-text">
+    <div class="meta">{{ r.username or ('#' ~ r.user_id) }} · {{ langs.get(r.lang, r.lang) }} · {{ r.sat }}/5 · NPS {{ r.nps }} · {{ r.updated_at.strftime('%d %b %H:%M') }}</div>
+    {% if r.likes %}<div><b>Likes:</b> {{ r.likes }}</div>{% endif %}
+    {% if r.suggest %}<div><b>Suggests:</b> {{ r.suggest }}</div>{% endif %}
+  </div>
+  {% else %}<p class="muted small">No written answers yet.</p>{% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

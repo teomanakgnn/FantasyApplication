@@ -728,3 +728,41 @@ def test_life_auction_private_and_hidden_scores(monkeypatch):
         ws.receive_json()
         st = ws.receive_json()
     assert st["phase"] == "live" and st["theme"] == "tatli" and "score" not in st["lot"] and st["lot"]["theme"] == "Tatlılar"
+
+
+def test_member_survey(monkeypatch):
+    """Anket: dil secimi, imzali link, cevap dogrulama, e-posta 7 dilde, admin sayfasi kilitli."""
+    from services import survey as S
+    from web.routes import survey as R
+    assert S.pick_lang("tr-TR,tr;q=0.9,en-US;q=0.8") == "tr"
+    assert S.pick_lang("nl-NL,nl;q=0.9,de;q=0.7,en;q=0.8") == "en"
+    assert S.pick_lang("ja") is None and S.pick_lang("") is None
+    assert S.verify(42, S.token(42)) and not S.verify(43, S.token(42)) and not S.verify("x", "y")
+    keys = set(S.T["en"])
+    for lang in S.LANGS:
+        assert set(S.T[lang]) == keys, lang
+        assert set(S.T[lang]["feat"]) == set(S.FEATURES) and set(S.T[lang]["freq"]) == set(S.FREQ)
+        m = S.message({"id": 7, "username": "Jo", "email": "jo@example.com"}, lang)
+        assert S.link(7, lang) in m["text"] and S.link(7, lang).replace("&", "&amp;") in m["html"] and "unsubscribe?" in m["text"] and m["headers"]["List-Unsubscribe"]
+
+    class F(dict):
+        def getlist(self, k):
+            v = self.get(k)
+            return v if isinstance(v, list) else ([v] if v else [])
+    d, missing = S.clean_answers(F(freq="daily", sat="5", nps="10", features=["waiver", "bogus"], speed="fast"))
+    assert not missing and d["features"] == ["waiver"] and d["sat"] == 5
+    assert S.clean_answers(F(freq="daily", sat="9", nps="3"))[1]
+    s = S.summary([dict(d, features="waiver", lang="tr", nps=10), dict(d, features="", lang=None, nps=3)])
+    assert s["n"] == 2 and s["nps"] == 0
+
+    saved = {}
+    monkeypatch.setattr(R.db, "survey_get", lambda uid: None)
+    monkeypatch.setattr(R.db, "survey_save", lambda uid, lang, data: saved.update(uid=uid, lang=lang, data=data) or True)
+    assert client.get("/survey?u=5&t=bad").status_code == 403
+    page = client.get(f"/survey?u=5&t={S.token(5)}&l=tr")
+    assert page.status_code == 200 and 'lang="tr"' in page.text and "noindex" in page.text and S.T["tr"]["sat_hi"] in page.text and S.T["tr"]["submit"] in page.text
+    r = client.post(f"/survey?u=5&t={S.token(5)}&l=de", data={"freq": "weekly", "sat": "4", "nps": "8", "features": ["scores", "trade"]})
+    assert r.status_code == 200 and S.T["de"]["thanks_t"] in r.text
+    assert saved["uid"] == 5 and saved["lang"] == "de" and saved["data"]["features"] == ["scores", "trade"]
+    assert client.post(f"/survey?u=5&t={S.token(5)}", data={"freq": "weekly"}).status_code == 400
+    assert client.get("/admin/survey", follow_redirects=False).status_code in (302, 303, 307)
