@@ -18,7 +18,7 @@
 <div class="page-head">
   <div class="eyebrow">Admin</div>
   <h1>Member survey</h1>
-  <p>Every member with an email gets one personal email in their language (the browser language from their last visit; English when unknown). Members who unsubscribed are skipped. Answers are saved once per member and can be edited from the same link.</p>
+  <p>When you press the button, every member with an email gets one personal email in their language (the browser language from their last visit; English when unknown). Members who unsubscribed are skipped. Answers are saved once per member and can be edited from the same link.</p>
 </div>
 
 {% if not mail_ready %}<div class="flash flash-error">RESEND_API_KEY is not set, nothing can be sent.</div>{% endif %}
@@ -34,9 +34,10 @@
       <div class="sa-kpi"><b>{{ ov.known_lang }}</b><span>members with a known language</span></div>
     </div>
     <p class="small">
-      {% if not start %}Automatic sending is off (SURVEY_START is not set).
-      {% elif paused %}<b>Paused.</b> Automatic sending starts again when you resume.
-      {% else %}Automatic sending from <b>{{ start.strftime('%d %b %Y %H:%M') }} UTC</b>, every day from {{ send_hour }}:00 UTC, up to the daily limit, until everyone has it.{% endif %}
+      {% if not launched %}Nothing is sent until you press <b>Send to all members</b>. Up to {{ cap }} go out right away (daily email limit); if there are more members, the rest go out automatically over the next days.
+      {% elif paused %}<b>Paused.</b> Members who have not got it yet get it when you resume.
+      {% elif ov.sent >= ov.total %}Everyone has it.
+      {% else %}Sending. The rest go out automatically every day from {{ send_hour }}:00 UTC, up to the daily limit.{% endif %}
       {% if ov.failed %}<br><span style="color:var(--bad)">{{ ov.failed }} failed (they are retried).</span>{% endif %}
     </p>
     {% for r in ov.langs %}
@@ -47,9 +48,9 @@
         {% for code, name in langs.items() %}<option value="{{ code }}" {{ 'selected' if code == preview_lang }}>{{ name }}</option>{% endfor %}
       </select>
       <button class="btn" type="submit" name="action" value="test">Send a test to me</button>
-      {% if paused %}<button class="btn" type="submit" name="action" value="resume">Resume</button>
-      {% else %}<button class="btn" type="submit" name="action" value="pause">Pause</button>{% endif %}
-      <button class="btn btn-primary" type="submit" name="action" value="send" data-confirm="Send today's batch now?">Send today's batch now</button>
+      {% if launched %}{% if paused %}<button class="btn" type="submit" name="action" value="resume">Resume</button>
+      {% else %}<button class="btn" type="submit" name="action" value="pause">Pause</button>{% endif %}{% endif %}
+      {% if not launched or (not paused and ov.sent < ov.total) %}<button class="btn btn-primary" type="submit" name="action" value="launch" data-confirm="Send the survey to all {{ ov.total - ov.sent }} members now?">Send to all members</button>{% endif %}
     </form>
   </section>
 
@@ -76,14 +77,12 @@
     <div>
       <h3 class="small" style="margin:6px 0">How often</h3>
       {% for k, c, pct in s.freq %}<div class="sa-row"><span>{{ tx.freq[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
-      <h3 class="small" style="margin:14px 0 6px">Page speed</h3>
-      {% for k, c, pct in s.speed %}<div class="sa-row"><span>{{ tx.speed[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
-      <h3 class="small" style="margin:14px 0 6px">Down or errors</h3>
-      {% for k, c, pct in s.errors %}<div class="sa-row"><span>{{ tx.err[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+      <h3 class="small" style="margin:14px 0 6px">Parts they use</h3>
+      {% for k, c, pct in s.features %}<div class="sa-row"><span>{{ tx.feat[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
     </div>
     <div>
-      <h3 class="small" style="margin:6px 0">Parts they use</h3>
-      {% for k, c, pct in s.features %}<div class="sa-row"><span>{{ tx.feat[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
+      <h3 class="small" style="margin:6px 0">What they want next</h3>
+      {% for k, c, pct in s.want %}<div class="sa-row"><span>{{ tx.want[k] }}</span><span class="tiny dim">{{ c }}</span><div class="sa-bar"><i style="width:{{ pct }}%"></i></div></div>{% endfor %}
     </div>
   </div>
 

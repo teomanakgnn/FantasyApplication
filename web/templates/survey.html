@@ -14,7 +14,7 @@
 .sv-opts { display: flex; flex-direction: column; gap: 6px; }
 .sv-opt { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); cursor: pointer; }
 .sv-opt:hover { background: var(--surface-2); }
-.sv-opt input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.sv-opt input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); margin: 0; }
 .sv-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
 .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 .sv-scale { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -57,6 +57,7 @@
   {% else %}
   {% set p = prev or {} %}
   {% set chosen = (p.features or '').split(',') %}
+  {% set wanted = (p.want or '').split(',') %}
   <form class="card" method="post" action="/survey?{% if u %}u={{ u|urlencode }}&t={{ t|urlencode }}&{% endif %}l={{ lang }}" data-loading>
     <h1 style="font-size:1.45rem;margin:0 0 6px">{{ tx.title }}</h1>
     <p class="muted" style="margin:0 0 20px">{{ tx.intro }}</p>
@@ -94,21 +95,14 @@
     </fieldset>
 
     <fieldset class="sv-q">
-      <legend><span class="num">5</span>{{ tx.q_speed }}</legend>
-      <div class="sv-scale">
-        {% for k in speed %}<label><input type="radio" name="speed" value="{{ k }}" {{ 'checked' if p.speed == k }}><span>{{ tx.speed[k] }}</span></label>{% endfor %}
-      </div>
-    </fieldset>
-
-    <fieldset class="sv-q">
-      <legend><span class="num">6</span>{{ tx.q_err }}</legend>
-      <div class="sv-scale">
-        {% for k in errors %}<label><input type="radio" name="errors" value="{{ k }}" {{ 'checked' if p.errors == k }}><span>{{ tx.err[k] }}</span></label>{% endfor %}
+      <legend><span class="num">5</span>{{ tx.q_want }}</legend>
+      <div class="sv-grid">
+        {% for k in want %}<label class="sv-opt"><input type="checkbox" name="want" value="{{ k }}" {{ 'checked' if k in wanted }}> {{ tx.want[k] }}</label>{% endfor %}
       </div>
     </fieldset>
 
     <div class="sv-q">
-      <label class="sv-label" for="sv-like"><span class="num">7</span>{{ tx.q_like }}</label>
+      <label class="sv-label" for="sv-like"><span class="num">6</span>{{ tx.q_like }}</label>
       <textarea class="input" id="sv-like" name="likes" maxlength="2000">{{ p.likes or '' }}</textarea>
       <label class="sv-label" for="sv-sug" style="margin-top:16px">{{ tx.q_sug }}</label>
       <textarea class="input" id="sv-sug" name="suggest" maxlength="4000">{{ p.suggest or '' }}</textarea>

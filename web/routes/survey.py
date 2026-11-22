@@ -29,8 +29,8 @@ def _lang(request, l, user_id):
 def _page(request, uid, lang, u, t, **ctx):
     prev = db.survey_get(uid) if uid else None
     return render(request, "survey.html", lang=lang, tx=survey.texts(lang), langs=survey.LANG_NAMES,
-                  uid=uid, u=u, t=t, freq=survey.FREQ, features=survey.FEATURES, speed=survey.SPEED,
-                  errors=survey.ERRORS, prev=ctx.pop("prev", prev), **ctx)
+                  uid=uid, u=u, t=t, freq=survey.FREQ, features=survey.FEATURES, want=survey.WANT,
+                  prev=ctx.pop("prev", prev), **ctx)
 
 
 @router.get("/survey")
@@ -51,7 +51,7 @@ async def survey_submit(request: Request, u: str = "", t: str = "", l: str = "")
     form = await request.form()
     data, missing = survey.clean_answers(form)
     if missing:
-        draft = dict(data, features=",".join(data["features"]))
+        draft = dict(data, features=",".join(data["features"]), want=",".join(data["want"]))
         return _page(request, uid, lang, u, t, error=survey.texts(lang)["need"], prev=draft, status_code=400)
     db.survey_save(uid, lang, data)
     return _page(request, uid, lang, u, t, done=True)
@@ -69,7 +69,7 @@ def _admin_page(request, **ctx):
     plang = ctx.pop("preview_lang_val", "en")
     return render(request, "admin_survey.html", active="account", ov=db.survey_overview(),
                   s=survey.summary(rows), rows=rows, tx=survey.texts("en"), langs=survey.LANG_NAMES,
-                  start=survey.start_at(), paused=db.setting("survey_paused") == "1",
+                  launched=db.setting("survey_active") == "1", paused=db.setting("survey_paused") == "1",
                   quota=survey.quota_left(), cap=survey.DAILY_CAP, mail_ready=mailer.enabled(),
                   send_hour=survey.SEND_HOUR_UTC, preview_lang=ctx.pop("preview_lang", "en"),
                   preview=survey.render_email({"id": 0, "username": "Jordan", "email": "jordan@example.com"},
@@ -106,7 +106,11 @@ async def admin_survey_action(request: Request):
         m = survey.message(dict(admin, email=admin["email"]), lang)
         ok, err = mailer.send_batch([m])
         notice, error = ("Test sent to " + admin["email"] + ".", None) if ok else (None, err or "Send failed.")
-    elif action == "send":
-        n = survey.send_batch()
-        notice = f"Sent to {n} members." if n else "Nothing sent (today's limit is used up, or everyone has it)."
+    elif action == "launch":
+        n = survey.launch()
+        left = db.survey_overview()
+        rest = left["total"] - left["sent"]
+        notice = (f"Sent to {n} members." if n else "Nothing sent today (the daily limit is used up).") + (
+            f" {rest} more will get it automatically over the next days (daily email limit)." if rest > 0 else
+            " Everyone has it now.")
     return _admin_page(request, notice=notice, error=error, preview_lang=lang, preview_lang_val=lang)

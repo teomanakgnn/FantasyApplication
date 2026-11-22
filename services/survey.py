@@ -6,11 +6,11 @@ Ingilizce) kisisel bir e-posta gider. E-postadaki link uyeye ozel ve
 imzali: giris yapmadan formu acar, cevap uye basina bir kez saklanir
 (tekrar gonderirse guncellenir).
 
-Gonderim gunluk kotayla yapilir (Resend ucretsiz plani gunde 100; sifre
-sifirlama ve davetlere pay birakilir). SURVEY_START tarihinden sonra
-uygulamanin icindeki is parcacigi her gun 15:00 UTC'den itibaren kalan
-kotayi gonderir; herkes alinca durur. Yonetici /admin/survey'den
-duraklatabilir, test gonderebilir ve sonuclari gorur.
+Gonderimi yonetici /admin/survey'deki tusla baslatir: o gunun kotasi
+hemen gider (Resend ucretsiz plani gunde 100; sifre sifirlama ve davetlere
+pay birakilir). Uye sayisi kotayi asarsa kalanlar sonraki gunlerde
+otomatik gider; herkes alinca durur. Yonetici duraklatabilir, test
+gonderebilir ve sonuclari gorur.
 """
 import hashlib
 import hmac
@@ -32,8 +32,7 @@ DAILY_CAP = max(0, config.OUTREACH_DAILY_LIMIT - 10)
 
 FREQ = ("daily", "weekly_few", "weekly", "rarely", "first")
 FEATURES = ("scores", "predictions", "waiver", "rankings", "trade", "games", "auction", "league", "watchlist")
-SPEED = ("fast", "ok", "slow")
-ERRORS = ("never", "sometimes", "often")
+WANT = ("sync", "proj", "alerts", "app", "games", "friends", "dynasty", "news")
 
 
 def pick_lang(accept_language):
@@ -83,13 +82,13 @@ T = {
         "hi": "Hi {name},",
         "body": ("You signed up for HoopLife NBA, and I'd like to know how it's going for you.\n\n"
                  "I'm Teoman, and I build the site on my own. Your answers decide what I fix and build next. "
-                 "The form has 7 short questions and takes about two minutes:"),
+                 "The form has 6 short questions and takes about two minutes:"),
         "cta": "Open the survey",
         "sign": "Thanks,\nTeoman\nHoopLife NBA",
         "footer": "You're getting this because you have a HoopLife NBA account. Don't want emails from us? ",
         "unsub": "Unsubscribe",
         "title": "How is HoopLife working for you?",
-        "intro": "7 short questions, about two minutes. Only the last two are written answers, and both are optional.",
+        "intro": "6 short questions, about two minutes. Only the last two are written answers, and both are optional.",
         "q_freq": "How often do you use HoopLife?",
         "freq": {"daily": "Every day", "weekly_few": "A few times a week", "weekly": "About once a week",
                  "rarely": "Less than once a week", "first": "I've barely used it"},
@@ -101,10 +100,8 @@ T = {
         "feat": {"scores": "Scores and box scores", "predictions": "Game predictions", "waiver": "Waiver wire",
                  "rankings": "Rankings", "trade": "Trade analyzer", "games": "Daily games (mystery player, grid...)",
                  "auction": "Auction and games with friends", "league": "My League (ESPN)", "watchlist": "Watchlist"},
-        "q_speed": "How fast do pages load for you?",
-        "speed": {"fast": "Fast", "ok": "OK", "slow": "Slow"},
-        "q_err": "Has the site been down or shown errors for you?",
-        "err": {"never": "Never", "sometimes": "Once or twice", "often": "Often"},
+        "q_want": 'What would you like to see on HoopLife next? Pick all that apply.',
+        "want": {"sync": 'Yahoo and Sleeper league support', "proj": 'Player projections and start/sit advice', "alerts": 'Injury and lineup alerts', "app": 'A mobile app', "games": 'More daily games', "friends": 'More games to play with friends', "dynasty": 'Dynasty and keeper tools', "news": 'News and rumors in one place'},
         "q_like": "What do you like most? (optional)",
         "q_sug": "What should I fix, change or add? (optional)",
         "submit": "Send answers",
@@ -121,13 +118,13 @@ T = {
         "hi": "Merhaba {name},",
         "body": ("HoopLife NBA'e üye oldun; sitenin senin için nasıl gittiğini merak ediyorum.\n\n"
                  "Ben Teoman, siteyi tek başıma geliştiriyorum. Neyi düzelteceğime ve ne ekleyeceğime senin cevapların karar verecek. "
-                 "Form 7 kısa sorudan oluşuyor, yaklaşık iki dakika sürüyor:"),
+                 "Form 6 kısa sorudan oluşuyor, yaklaşık iki dakika sürüyor:"),
         "cta": "Ankete git",
         "sign": "Teşekkürler,\nTeoman\nHoopLife NBA",
         "footer": "Bu e-postayı HoopLife NBA hesabın olduğu için aldın. Bizden e-posta almak istemiyorsan: ",
         "unsub": "Abonelikten çık",
         "title": "HoopLife senin için nasıl gidiyor?",
-        "intro": "7 kısa soru, yaklaşık iki dakika. Yalnızca son ikisi yazılı ve ikisi de isteğe bağlı.",
+        "intro": "6 kısa soru, yaklaşık iki dakika. Yalnızca son ikisi yazılı ve ikisi de isteğe bağlı.",
         "q_freq": "HoopLife'ı ne sıklıkla kullanıyorsun?",
         "freq": {"daily": "Her gün", "weekly_few": "Haftada birkaç kez", "weekly": "Haftada bir civarı",
                  "rarely": "Haftada birden az", "first": "Neredeyse hiç kullanmadım"},
@@ -139,10 +136,8 @@ T = {
         "feat": {"scores": "Skorlar ve maç istatistikleri", "predictions": "Maç tahminleri", "waiver": "Waiver wire",
                  "rankings": "Sıralamalar", "trade": "Takas analizi", "games": "Günlük oyunlar (gizemli oyuncu, grid...)",
                  "auction": "Açık artırma ve arkadaşlarla oyunlar", "league": "Ligim (ESPN)", "watchlist": "Takip listesi"},
-        "q_speed": "Sayfalar sende ne kadar hızlı açılıyor?",
-        "speed": {"fast": "Hızlı", "ok": "İdare eder", "slow": "Yavaş"},
-        "q_err": "Site sende hiç kapalı oldu mu ya da hata verdi mi?",
-        "err": {"never": "Hiç", "sometimes": "Bir iki kez", "often": "Sık sık"},
+        "q_want": "HoopLife'ta bundan sonra ne görmek isterdin? Uyanların hepsini seç.",
+        "want": {"sync": 'Yahoo ve Sleeper lig desteği', "proj": 'Oyuncu projeksiyonları ve kimi oynatmalı önerileri', "alerts": 'Sakatlık ve kadro uyarıları', "app": 'Mobil uygulama', "games": 'Daha fazla günlük oyun', "friends": 'Arkadaşlarla oynanacak daha fazla oyun', "dynasty": 'Dynasty ve keeper araçları', "news": 'Haberler ve söylentiler tek yerde'},
         "q_like": "En çok neyi seviyorsun? (isteğe bağlı)",
         "q_sug": "Neyi düzelteyim, değiştireyim ya da ekleyeyim? (isteğe bağlı)",
         "submit": "Cevapları gönder",
@@ -159,13 +154,13 @@ T = {
         "hi": "Hola {name}:",
         "body": ("Te registraste en HoopLife NBA y me gustaría saber qué tal te va.\n\n"
                  "Soy Teoman y desarrollo la web yo solo. Tus respuestas deciden qué arreglo y qué construyo a continuación. "
-                 "Son 7 preguntas cortas, unos dos minutos:"),
+                 "Son 6 preguntas cortas, unos dos minutos:"),
         "cta": "Abrir la encuesta",
         "sign": "Gracias,\nTeoman\nHoopLife NBA",
         "footer": "Recibes este correo porque tienes una cuenta en HoopLife NBA. ¿No quieres más correos? ",
         "unsub": "Darte de baja",
         "title": "¿Qué tal te funciona HoopLife?",
-        "intro": "7 preguntas cortas, unos dos minutos. Solo las dos últimas son de texto y ambas son opcionales.",
+        "intro": "6 preguntas cortas, unos dos minutos. Solo las dos últimas son de texto y ambas son opcionales.",
         "q_freq": "¿Con qué frecuencia usas HoopLife?",
         "freq": {"daily": "Todos los días", "weekly_few": "Varias veces por semana", "weekly": "Una vez por semana",
                  "rarely": "Menos de una vez por semana", "first": "Casi no lo he usado"},
@@ -177,10 +172,8 @@ T = {
         "feat": {"scores": "Resultados y estadísticas", "predictions": "Predicciones de partidos", "waiver": "Waiver wire",
                  "rankings": "Rankings", "trade": "Analizador de traspasos", "games": "Juegos diarios (jugador misterioso, grid...)",
                  "auction": "Subasta y juegos con amigos", "league": "Mi liga (ESPN)", "watchlist": "Lista de seguimiento"},
-        "q_speed": "¿Qué tan rápido cargan las páginas?",
-        "speed": {"fast": "Rápido", "ok": "Normal", "slow": "Lento"},
-        "q_err": "¿La web ha estado caída o te ha dado errores?",
-        "err": {"never": "Nunca", "sometimes": "Una o dos veces", "often": "A menudo"},
+        "q_want": '¿Qué te gustaría ver en HoopLife a continuación? Marca todas las que correspondan.',
+        "want": {"sync": 'Soporte para ligas de Yahoo y Sleeper', "proj": 'Proyecciones de jugadores y consejos de alineación', "alerts": 'Alertas de lesiones y alineaciones', "app": 'Una app móvil', "games": 'Más juegos diarios', "friends": 'Más juegos para jugar con amigos', "dynasty": 'Herramientas para ligas dynasty y keeper', "news": 'Noticias y rumores en un solo lugar'},
         "q_like": "¿Qué es lo que más te gusta? (opcional)",
         "q_sug": "¿Qué debería arreglar, cambiar o añadir? (opcional)",
         "submit": "Enviar respuestas",
@@ -197,13 +190,13 @@ T = {
         "hi": "Hallo {name},",
         "body": ("du hast dich bei HoopLife NBA angemeldet, und ich möchte wissen, wie es dir damit geht.\n\n"
                  "Ich bin Teoman und entwickle die Seite allein. Deine Antworten entscheiden, was ich als Nächstes verbessere und baue. "
-                 "Es sind 7 kurze Fragen, etwa zwei Minuten:"),
+                 "Es sind 6 kurze Fragen, etwa zwei Minuten:"),
         "cta": "Zur Umfrage",
         "sign": "Danke,\nTeoman\nHoopLife NBA",
         "footer": "Du bekommst diese E-Mail, weil du ein Konto bei HoopLife NBA hast. Keine E-Mails mehr? ",
         "unsub": "Abmelden",
         "title": "Wie gefällt dir HoopLife?",
-        "intro": "7 kurze Fragen, etwa zwei Minuten. Nur die letzten beiden sind Textantworten, und beide sind freiwillig.",
+        "intro": "6 kurze Fragen, etwa zwei Minuten. Nur die letzten beiden sind Textantworten, und beide sind freiwillig.",
         "q_freq": "Wie oft nutzt du HoopLife?",
         "freq": {"daily": "Jeden Tag", "weekly_few": "Mehrmals pro Woche", "weekly": "Etwa einmal pro Woche",
                  "rarely": "Seltener als einmal pro Woche", "first": "Kaum genutzt"},
@@ -215,10 +208,8 @@ T = {
         "feat": {"scores": "Ergebnisse und Boxscores", "predictions": "Spielprognosen", "waiver": "Waiver Wire",
                  "rankings": "Rankings", "trade": "Trade-Analyse", "games": "Tägliche Spiele (Mystery Player, Grid...)",
                  "auction": "Auktion und Spiele mit Freunden", "league": "Meine Liga (ESPN)", "watchlist": "Watchlist"},
-        "q_speed": "Wie schnell laden die Seiten bei dir?",
-        "speed": {"fast": "Schnell", "ok": "Okay", "slow": "Langsam"},
-        "q_err": "War die Seite bei dir schon mal nicht erreichbar oder hat Fehler gezeigt?",
-        "err": {"never": "Nie", "sometimes": "Ein- oder zweimal", "often": "Oft"},
+        "q_want": 'Was würdest du als Nächstes gern auf HoopLife sehen? Wähle alle passenden aus.',
+        "want": {"sync": 'Unterstützung für Yahoo- und Sleeper-Ligen', "proj": 'Spielerprognosen und Start/Sit-Tipps', "alerts": 'Verletzungs- und Aufstellungs-Alarme', "app": 'Eine mobile App', "games": 'Mehr tägliche Spiele', "friends": 'Mehr Spiele mit Freunden', "dynasty": 'Tools für Dynasty- und Keeper-Ligen', "news": 'News und Gerüchte an einem Ort'},
         "q_like": "Was gefällt dir am besten? (optional)",
         "q_sug": "Was soll ich verbessern, ändern oder hinzufügen? (optional)",
         "submit": "Antworten senden",
@@ -235,13 +226,13 @@ T = {
         "hi": "Bonjour {name},",
         "body": ("Tu t'es inscrit sur HoopLife NBA et j'aimerais savoir comment ça se passe pour toi.\n\n"
                  "Je suis Teoman et je développe le site seul. Tes réponses décident de ce que je corrige et construis ensuite. "
-                 "Il y a 7 questions courtes, environ deux minutes :"),
+                 "Il y a 6 questions courtes, environ deux minutes :"),
         "cta": "Ouvrir le questionnaire",
         "sign": "Merci,\nTeoman\nHoopLife NBA",
         "footer": "Tu reçois cet e-mail car tu as un compte HoopLife NBA. Tu ne veux plus d'e-mails ? ",
         "unsub": "Se désabonner",
         "title": "Comment se passe HoopLife pour toi ?",
-        "intro": "7 questions courtes, environ deux minutes. Seules les deux dernières demandent du texte, et elles sont facultatives.",
+        "intro": "6 questions courtes, environ deux minutes. Seules les deux dernières demandent du texte, et elles sont facultatives.",
         "q_freq": "À quelle fréquence utilises-tu HoopLife ?",
         "freq": {"daily": "Tous les jours", "weekly_few": "Plusieurs fois par semaine", "weekly": "Environ une fois par semaine",
                  "rarely": "Moins d'une fois par semaine", "first": "Je l'ai à peine utilisé"},
@@ -253,10 +244,8 @@ T = {
         "feat": {"scores": "Scores et box scores", "predictions": "Pronostics de matchs", "waiver": "Waiver wire",
                  "rankings": "Classements", "trade": "Analyse d'échanges", "games": "Jeux quotidiens (joueur mystère, grid...)",
                  "auction": "Enchères et jeux entre amis", "league": "Ma ligue (ESPN)", "watchlist": "Liste de suivi"},
-        "q_speed": "Les pages se chargent-elles vite chez toi ?",
-        "speed": {"fast": "Rapide", "ok": "Correct", "slow": "Lent"},
-        "q_err": "Le site a-t-il été indisponible ou affiché des erreurs ?",
-        "err": {"never": "Jamais", "sometimes": "Une ou deux fois", "often": "Souvent"},
+        "q_want": "Qu'aimerais-tu voir ensuite sur HoopLife ? Coche tout ce qui s'applique.",
+        "want": {"sync": 'Prise en charge des ligues Yahoo et Sleeper', "proj": 'Projections des joueurs et conseils de titularisation', "alerts": 'Alertes blessures et compositions', "app": 'Une application mobile', "games": 'Plus de jeux quotidiens', "friends": 'Plus de jeux entre amis', "dynasty": 'Outils pour ligues dynasty et keeper', "news": 'Actus et rumeurs au même endroit'},
         "q_like": "Qu'est-ce que tu préfères ? (facultatif)",
         "q_sug": "Que devrais-je corriger, changer ou ajouter ? (facultatif)",
         "submit": "Envoyer mes réponses",
@@ -273,13 +262,13 @@ T = {
         "hi": "Olá {name},",
         "body": ("Você se cadastrou no HoopLife NBA e eu queria saber como está sendo para você.\n\n"
                  "Sou o Teoman e desenvolvo o site sozinho. Suas respostas decidem o que eu corrijo e construo a seguir. "
-                 "São 7 perguntas curtas, uns dois minutos:"),
+                 "São 6 perguntas curtas, uns dois minutos:"),
         "cta": "Abrir a pesquisa",
         "sign": "Obrigado,\nTeoman\nHoopLife NBA",
         "footer": "Você recebeu este e-mail porque tem uma conta no HoopLife NBA. Não quer mais e-mails? ",
         "unsub": "Cancelar inscrição",
         "title": "Como o HoopLife está sendo para você?",
-        "intro": "7 perguntas curtas, uns dois minutos. Só as duas últimas são de texto, e ambas são opcionais.",
+        "intro": "6 perguntas curtas, uns dois minutos. Só as duas últimas são de texto, e ambas são opcionais.",
         "q_freq": "Com que frequência você usa o HoopLife?",
         "freq": {"daily": "Todos os dias", "weekly_few": "Algumas vezes por semana", "weekly": "Cerca de uma vez por semana",
                  "rarely": "Menos de uma vez por semana", "first": "Quase não usei"},
@@ -291,10 +280,8 @@ T = {
         "feat": {"scores": "Placares e box scores", "predictions": "Previsões de jogos", "waiver": "Waiver wire",
                  "rankings": "Rankings", "trade": "Analisador de trocas", "games": "Jogos diários (jogador misterioso, grid...)",
                  "auction": "Leilão e jogos com amigos", "league": "Minha liga (ESPN)", "watchlist": "Lista de observação"},
-        "q_speed": "As páginas carregam rápido para você?",
-        "speed": {"fast": "Rápido", "ok": "Normal", "slow": "Lento"},
-        "q_err": "O site já ficou fora do ar ou mostrou erros para você?",
-        "err": {"never": "Nunca", "sometimes": "Uma ou duas vezes", "often": "Com frequência"},
+        "q_want": 'O que você gostaria de ver no HoopLife a seguir? Marque todas que se aplicam.',
+        "want": {"sync": 'Suporte a ligas do Yahoo e Sleeper', "proj": 'Projeções de jogadores e dicas de escalação', "alerts": 'Alertas de lesões e escalações', "app": 'Um app para celular', "games": 'Mais jogos diários', "friends": 'Mais jogos para jogar com amigos', "dynasty": 'Ferramentas para ligas dynasty e keeper', "news": 'Notícias e rumores em um só lugar'},
         "q_like": "Do que você mais gosta? (opcional)",
         "q_sug": "O que devo corrigir, mudar ou adicionar? (opcional)",
         "submit": "Enviar respostas",
@@ -311,13 +298,13 @@ T = {
         "hi": "Ciao {name},",
         "body": ("Ti sei iscritto a HoopLife NBA e mi piacerebbe sapere come ti trovi.\n\n"
                  "Sono Teoman e sviluppo il sito da solo. Le tue risposte decidono cosa sistemo e cosa costruisco dopo. "
-                 "Sono 7 domande brevi, circa due minuti:"),
+                 "Sono 6 domande brevi, circa due minuti:"),
         "cta": "Apri il sondaggio",
         "sign": "Grazie,\nTeoman\nHoopLife NBA",
         "footer": "Ricevi questa e-mail perché hai un account HoopLife NBA. Non vuoi più e-mail? ",
         "unsub": "Annulla l'iscrizione",
         "title": "Come ti trovi con HoopLife?",
-        "intro": "7 domande brevi, circa due minuti. Solo le ultime due sono a testo libero, ed entrambe sono facoltative.",
+        "intro": "6 domande brevi, circa due minuti. Solo le ultime due sono a testo libero, ed entrambe sono facoltative.",
         "q_freq": "Quanto spesso usi HoopLife?",
         "freq": {"daily": "Ogni giorno", "weekly_few": "Qualche volta a settimana", "weekly": "Circa una volta a settimana",
                  "rarely": "Meno di una volta a settimana", "first": "L'ho usato pochissimo"},
@@ -329,10 +316,8 @@ T = {
         "feat": {"scores": "Risultati e box score", "predictions": "Pronostici delle partite", "waiver": "Waiver wire",
                  "rankings": "Classifiche", "trade": "Analisi degli scambi", "games": "Giochi quotidiani (giocatore misterioso, grid...)",
                  "auction": "Asta e giochi con amici", "league": "La mia lega (ESPN)", "watchlist": "Lista osservati"},
-        "q_speed": "Quanto velocemente si caricano le pagine?",
-        "speed": {"fast": "Veloce", "ok": "Normale", "slow": "Lento"},
-        "q_err": "Il sito è mai stato irraggiungibile o ti ha dato errori?",
-        "err": {"never": "Mai", "sometimes": "Una o due volte", "often": "Spesso"},
+        "q_want": 'Cosa ti piacerebbe vedere su HoopLife in futuro? Seleziona tutte quelle che vuoi.',
+        "want": {"sync": 'Supporto per leghe Yahoo e Sleeper', "proj": 'Proiezioni dei giocatori e consigli su chi schierare', "alerts": 'Avvisi su infortuni e formazioni', "app": "Un'app per smartphone", "games": 'Più giochi quotidiani', "friends": 'Più giochi da fare con gli amici', "dynasty": 'Strumenti per leghe dynasty e keeper', "news": 'Notizie e rumor in un unico posto'},
         "q_like": "Cosa ti piace di più? (facoltativo)",
         "q_sug": "Cosa dovrei sistemare, cambiare o aggiungere? (facoltativo)",
         "submit": "Invia le risposte",
@@ -425,23 +410,24 @@ def send_batch(limit=None):
         return sent
 
 
-def start_at():
-    raw = (config.get("SURVEY_START") or "").strip()
-    if not raw:
-        return None
-    try:
-        return datetime.fromisoformat(raw.replace("Z", "+00:00")).astimezone(timezone.utc)
-    except ValueError:
-        return None
+def active():
+    """Yonetici gonderimi baslatti mi (ve duraklatmadi mi)?"""
+    return db.setting("survey_active") == "1" and db.setting("survey_paused") != "1"
+
+
+def launch():
+    """Tus: gonderimi baslatir ve bugunun kotasini hemen gonderir."""
+    db.set_setting("survey_active", "1")
+    db.set_setting("survey_paused", "0")
+    return send_batch()
 
 
 def _loop():
     time.sleep(300)
     while True:
         try:
-            begin = start_at()
-            now = datetime.now(timezone.utc)
-            if begin and now >= begin and now.hour >= SEND_HOUR_UTC and db.setting("survey_paused") != "1":
+            # Kota gece yarisi (UTC) yenilenir; kalanlar ertesi gun gider.
+            if active() and datetime.now(timezone.utc).hour >= SEND_HOUR_UTC:
                 send_batch()
         except Exception as exc:
             print(f"survey loop failed: {exc}")
@@ -449,7 +435,7 @@ def _loop():
 
 
 def start():
-    if not (mailer.enabled() and db.available and start_at()):
+    if not (mailer.enabled() and db.available):
         return
     threading.Thread(target=_loop, daemon=True, name="survey").start()
 
@@ -474,8 +460,7 @@ def clean_answers(form):
         "sat": num("sat", 1, 5),
         "nps": num("nps", 0, 10),
         "features": [f for f in form.getlist("features") if f in FEATURES] if hasattr(form, "getlist") else [],
-        "speed": one("speed", SPEED),
-        "errors": one("errors", ERRORS),
+        "want": [w for w in form.getlist("want") if w in WANT] if hasattr(form, "getlist") else [],
         "likes": (form.get("likes") or "").strip()[:2000],
         "suggest": (form.get("suggest") or "").strip()[:4000],
     }
@@ -507,14 +492,16 @@ def summary(rows):
         return [(k, c[k], round(100 * c[k] / n)) for k in keys]
 
     out["freq"] = dist("freq", FREQ)
-    out["speed"] = dist("speed", SPEED)
-    out["errors"] = dist("errors", ERRORS)
-    feats = {k: 0 for k in FEATURES}
-    for r in rows:
-        for f in (r.get("features") or "").split(","):
-            if f in feats:
-                feats[f] += 1
-    out["features"] = sorted(((k, v, round(100 * v / n)) for k, v in feats.items()), key=lambda x: -x[1])
+
+    def multi(key, keys):
+        c = {k: 0 for k in keys}
+        for r in rows:
+            for f in (r.get(key) or "").split(","):
+                if f in c:
+                    c[f] += 1
+        return sorted(((k, v, round(100 * v / n)) for k, v in c.items()), key=lambda x: -x[1])
+    out["features"] = multi("features", FEATURES)
+    out["want"] = multi("want", WANT)
     out["langs"] = {}
     for r in rows:
         out["langs"][r.get("lang") or "en"] = out["langs"].get(r.get("lang") or "en", 0) + 1

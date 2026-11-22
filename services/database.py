@@ -466,6 +466,7 @@ class Database:
                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                )""",
+            "ALTER TABLE survey_responses ADD COLUMN IF NOT EXISTS want TEXT",
         ]
         pool = self._pool
         if pool is None:
@@ -1254,13 +1255,13 @@ class Database:
 
     def survey_save(self, user_id, lang, d):
         return bool(self._run(
-            "INSERT INTO survey_responses (user_id, lang, freq, sat, nps, features, speed, errors, likes, suggest) "
-            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (user_id) DO UPDATE SET "
+            "INSERT INTO survey_responses (user_id, lang, freq, sat, nps, features, want, likes, suggest) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) ON CONFLICT (user_id) DO UPDATE SET "
             "lang = EXCLUDED.lang, freq = EXCLUDED.freq, sat = EXCLUDED.sat, nps = EXCLUDED.nps, "
-            "features = EXCLUDED.features, speed = EXCLUDED.speed, errors = EXCLUDED.errors, "
+            "features = EXCLUDED.features, want = EXCLUDED.want, "
             "likes = EXCLUDED.likes, suggest = EXCLUDED.suggest, updated_at = NOW()",
-            (int(user_id), lang, d["freq"], d["sat"], d["nps"], ",".join(d["features"]), d["speed"],
-             d["errors"], d["likes"] or None, d["suggest"] or None)))
+            (int(user_id), lang, d["freq"], d["sat"], d["nps"], ",".join(d["features"]), ",".join(d["want"]),
+             d["likes"] or None, d["suggest"] or None)))
 
     def survey_rows(self):
         return self._run(
