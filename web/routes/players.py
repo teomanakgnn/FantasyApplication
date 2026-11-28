@@ -1,4 +1,6 @@
 """Arama motoru sayfalari: /rankings, /players/{slug} ve /waiver-wire."""
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Request
 from fastapi.exceptions import HTTPException
 
@@ -18,16 +20,29 @@ def _group(pos):
 
 
 @router.get("/rankings")
-def rankings(request: Request, pos: str = "", punt: str = ""):
-    rows, _ = pp.table()
+def rankings(request: Request, pos: str = "", punt: str = "", period: str = "", sort: str = ""):
     pos = pos if pos in POSITIONS else ""
     punt = punt if punt in pp.PUNTS else ""
+    period = period if period in pp.PERIODS else ""
+    sort = sort if sort in CATS else ""
+    rows = pp.period_table(period) if period else pp.table()[0]
     view = rows
     if punt:
         view = sorted(rows, key=lambda p: p["punt_rank"][punt])
+    if sort:
+        # Kategoriye gore en iyiden en kotuye (z-skoru: TO'da az olan, yuzdelerde hacimli etki ustte)
+        view = sorted(view, key=lambda p: (-p["z"][sort], p["rank"]))
     if pos:
         view = [p for p in view if _group(p["pos"]) == pos]
+
+    def link(**kw):
+        q = {"pos": pos, "punt": punt, "period": period, "sort": sort}
+        q.update(kw)
+        qs = urlencode({k: v for k, v in q.items() if v})
+        return "/rankings" + ("?" + qs if qs else "")
+
     return render(request, "rankings.html", active="rankings", rows=view[:300], cats=CATS, pos=pos, punt=punt,
+                  period=period, sort=sort, periods=pp.PERIODS, link=link,
                   positions=POSITIONS, punts=pp.PUNTS, tier=pp.tier, signed_in=bool(current_user(request)))
 
 

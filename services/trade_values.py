@@ -22,7 +22,7 @@ import pandas as pd
 from services.cache import cache_data
 
 BASES = {"proj": "2026-27 projections", "season": "This season", "30": "Last 30 days",
-         "15": "Last 15 days", "last": "Last season"}
+         "15": "Last 15 days", "7": "Last 7 days", "last": "Last season"}
 CATS = ["FG%", "FT%", "3PM", "PTS", "REB", "AST", "STL", "BLK", "TO"]
 COUNTING = {"3PM": "tpm", "PTS": "pts", "REB": "reb", "AST": "ast", "STL": "stl", "BLK": "blk"}
 POOL = 13 * 12           # z icin referans havuz (12 takim x 13 oyuncu)

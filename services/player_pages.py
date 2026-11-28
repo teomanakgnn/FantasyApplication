@@ -70,6 +70,24 @@ def table():
     return out, by_slug
 
 
+PERIODS = {"": "Season", "30": "Last 30 days", "15": "Last 15 days", "7": "Last 7 days"}
+
+
+@cache_data(ttl=1800, show_spinner=False, copy_result=False)
+def period_table(days):
+    """Son 7/15/30 gunun kutu skorlarina gore 9-cat sirasi (pencerede yeterli maci olanlar)."""
+    if days not in PERIODS or not days:
+        return table()[0]
+    rows = players(days)
+    out = _prep([p for p in rows if p["gp"] >= _min_games(rows)], "period")
+    for i, p in enumerate(out, 1):
+        p["rank"] = i
+    for c in PUNTS:
+        for i, p in enumerate(sorted(out, key=lambda p: -(p["total"] - p["z"][c])), 1):
+            p.setdefault("punt_rank", {})[c] = i
+    return out
+
+
 def ranked_count():
     rows, _ = table()
     return sum(1 for p in rows if p["basis"] == "season")

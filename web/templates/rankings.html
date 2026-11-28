@@ -5,17 +5,24 @@
 {% block content %}
 <div class="page-head">
   <div class="eyebrow">2026-27 season</div>
-  <h1>Fantasy Basketball Rankings{% if punt %} <span class="dim">· punt {{ punt }}</span>{% endif %}</h1>
-  <p>Top 300 players for 9-category leagues, ranked by this season's per-game value across FG%, FT%, 3PM, PTS, REB, AST, STL, BLK and TO. Updated as games are played. Tap a player for his full outlook.</p>
+  <h1>Fantasy Basketball Rankings{% if period %} <span class="dim">· {{ periods[period]|lower }}</span>{% endif %}{% if punt %} <span class="dim">· punt {{ punt }}</span>{% endif %}</h1>
+  <p>Top 300 players for 9-category leagues, ranked by {% if period %}per-game value over the {{ periods[period]|lower }}{% else %}this season's per-game value{% endif %} across FG%, FT%, 3PM, PTS, REB, AST, STL, BLK and TO. Updated as games are played. Tap a player for his full outlook.</p>
 </div>
 
 <div class="card sr-filters">
-  <nav class="seg">{% for k, label in positions.items() %}<a href="/rankings?pos={{ k }}{% if punt %}&punt={{ punt|urlencode }}{% endif %}" class="{{ 'is-on' if k == pos }}">{{ label }}</a>{% endfor %}</nav>
-  <nav class="seg">
-    <a href="/rankings{% if pos %}?pos={{ pos }}{% endif %}" class="{{ 'is-on' if not punt }}">Balanced</a>
-    {% for c in punts %}<a href="/rankings?punt={{ c|urlencode }}{% if pos %}&pos={{ pos }}{% endif %}" class="{{ 'is-on' if c == punt }}">Punt {{ c }}</a>{% endfor %}
+  <nav class="seg" aria-label="Period">{% for k, label in periods.items() %}<a href="{{ link(period=k) }}" class="{{ 'is-on' if k == period }}">{{ label }}</a>{% endfor %}</nav>
+  <nav class="seg" aria-label="Position">{% for k, label in positions.items() %}<a href="{{ link(pos=k) }}" class="{{ 'is-on' if k == pos }}">{{ label }}</a>{% endfor %}</nav>
+  <nav class="seg" aria-label="Build">
+    <a href="{{ link(punt='') }}" class="{{ 'is-on' if not punt }}">Balanced</a>
+    {% for c in punts %}<a href="{{ link(punt=c) }}" class="{{ 'is-on' if c == punt }}">Punt {{ c }}</a>{% endfor %}
+  </nav>
+  <nav class="seg sr-sortseg" aria-label="Sort by category">
+    <a href="{{ link(sort='') }}" class="{{ 'is-on' if not sort }}">Overall</a>
+    {% for c in cats %}<a href="{{ link(sort=c) }}" class="{{ 'is-on' if c == sort }}">{{ c }}</a>{% endfor %}
   </nav>
 </div>
+{% if sort %}<p class="tiny dim sr-sortnote">Sorted by {{ sort }}, best to worst{% if period %} over the {{ periods[period]|lower }}{% endif %}.{% if sort in ('FG%', 'FT%') %} Percentages are weighted by volume, so a high percentage on many attempts ranks above the same percentage on a few.{% elif sort == 'TO' %} Fewest turnovers first.{% endif %} <a href="{{ link(sort='') }}">Back to overall</a></p>{% endif %}
+{% if period and not rows %}<div class="note note-info">No box scores in this window yet. Try a longer period.</div>{% endif %}
 
 {% if not signed_in %}
 <div class="note note-info sr-cta"><b>Working the waiver wire?</b> Check <a href="/nba/scores">today's box scores</a>, test a deal in the <a href="/trade-analyzer">trade analyzer</a>, or <a href="/register?next=/rankings">create a free account</a> to save players to a watchlist.</div>
@@ -23,22 +30,22 @@
 
 <div class="table-wrap sr-table">
   <table class="table">
-    <thead><tr><th>#</th><th class="l">Player</th><th>Value</th><th>MIN</th>{% for c in cats %}<th>{{ c }}</th>{% endfor %}<th>Games</th></tr></thead>
+    <thead><tr><th>#</th><th class="l">Player</th><th><a class="sr-sort {{ 'is-on' if not sort }}" href="{{ link(sort='') }}" title="Sort by overall value">Value</a></th><th>MIN</th>{% for c in cats %}<th><a class="sr-sort {{ 'is-on' if c == sort }}" href="{{ link(sort=c) }}" title="Sort by {{ c }}, best to worst">{{ c }}</a></th>{% endfor %}<th>Games</th></tr></thead>
     <tbody>
       {% for p in rows %}
       <tr>
-        <td>{{ p.punt_rank[punt] if punt else p.rank }}</td>
+        <td>{{ loop.index if (sort or pos) else (p.punt_rank[punt] if punt else p.rank) }}</td>
         <td class="l"><a class="sr-name" href="/players/{{ p.slug }}"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/{{ p.id }}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>{{ p.name }}</b><small>{{ p.team }} · {{ p.pos }}{% if p.injury != 'ACTIVE' %} · <span class="bad">{{ p.injury|replace('_', ' ')|lower }}</span>{% endif %}</small></span></a></td>
         <td><b>{{ '%.1f'|format(p.total - (p.z[punt] if punt else 0)) }}</b></td>
         <td class="dim">{{ '%.0f'|format(p.min) if p.min else '-' }}</td>
-        {% for c in cats %}{% set v = p.z[c] %}{% set s = p.s %}<td class="sr-z {{ 'pos' if v >= 1 else 'neg' if v <= -1 else '' }} {{ 'muted' if c == punt }}" title="z-score {{ '%+.1f'|format(v) }}">{% if c == 'FG%' %}{{ '%.1f'|format(100 * s.fgm / s.fga) if s.fga else '-' }}{% elif c == 'FT%' %}{{ '%.1f'|format(100 * s.ftm / s.fta) if s.fta else '-' }}{% else %}{{ '%.1f'|format(s[{'3PM': 'tpm', 'PTS': 'pts', 'REB': 'reb', 'AST': 'ast', 'STL': 'stl', 'BLK': 'blk', 'TO': 'to'}[c]]) }}{% endif %}</td>{% endfor %}
-        <td>{% if p.basis == 'season' %}{{ p.gp }}{% else %}<span class="dim" title="Not enough 2026-27 games yet: ranked on projection">{{ p.season_gp or 0 }}*</span>{% endif %}</td>
+        {% for c in cats %}{% set v = p.z[c] %}{% set s = p.s %}<td class="sr-z {{ 'pos' if v >= 1 else 'neg' if v <= -1 else '' }} {{ 'muted' if c == punt }} {{ 'sr-on' if c == sort }}" title="z-score {{ '%+.1f'|format(v) }}">{% if c == 'FG%' %}{{ '%.1f'|format(100 * s.fgm / s.fga) if s.fga else '-' }}{% elif c == 'FT%' %}{{ '%.1f'|format(100 * s.ftm / s.fta) if s.fta else '-' }}{% else %}{{ '%.1f'|format(s[{'3PM': 'tpm', 'PTS': 'pts', 'REB': 'reb', 'AST': 'ast', 'STL': 'stl', 'BLK': 'blk', 'TO': 'to'}[c]]) }}{% endif %}</td>{% endfor %}
+        <td>{% if p.basis != 'proj' %}{{ p.gp }}{% else %}<span class="dim" title="Not enough 2026-27 games yet: ranked on projection">{{ p.season_gp or 0 }}*</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-<p class="tiny dim" style="margin-top:8px">Category columns are per-game averages (FG%/FT% in percent). Green = clearly above the average draftable player, red = clearly below; hover a cell for its z-score. Value = sum of the nine z-scores (FG%/FT% volume-weighted). Games = 2026-27 games played. * = not enough games yet, placed by preseason projection.</p>
+<p class="tiny dim" style="margin-top:8px">Category columns are per-game averages (FG%/FT% in percent). Green = clearly above the average draftable player, red = clearly below; hover a cell for its z-score. Value = sum of the nine z-scores (FG%/FT% volume-weighted). Games = 2026-27 games played{% if period %} in the {{ periods[period]|lower }}{% endif %}. Tap a category header to sort best to worst. * = not enough games yet, placed by preseason projection.</p>
 {% from "partials/faq.html" import faq %}
 {% if rows %}
 {{ faq([
