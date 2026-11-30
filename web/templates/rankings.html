@@ -10,6 +10,7 @@
 </div>
 
 <div class="card sr-filters">
+  <label class="sr-search"><input class="input" id="sr-q" aria-label="Search players" type="search" placeholder="Search a player or team (e.g. Jokic, BOS)" autocomplete="off" spellcheck="false"></label>
   <nav class="seg" aria-label="Period">{% for k, label in periods.items() %}<a href="{{ link(period=k) }}" class="{{ 'is-on' if k == period }}">{{ label }}</a>{% endfor %}</nav>
   <nav class="seg" aria-label="Position">{% for k, label in positions.items() %}<a href="{{ link(pos=k) }}" class="{{ 'is-on' if k == pos }}">{{ label }}</a>{% endfor %}</nav>
   <nav class="seg" aria-label="Build">
@@ -23,6 +24,7 @@
 </div>
 {% if sort %}<p class="tiny dim sr-sortnote">Sorted by {{ sort }}, best to worst{% if period %} over the {{ periods[period]|lower }}{% endif %}.{% if sort in ('FG%', 'FT%') %} Percentages are weighted by volume, so a high percentage on many attempts ranks above the same percentage on a few.{% elif sort == 'TO' %} Fewest turnovers first.{% endif %} <a href="{{ link(sort='') }}">Back to overall</a></p>{% endif %}
 {% if period and not rows %}<div class="note note-info">No box scores in this window yet. Try a longer period.</div>{% endif %}
+<div class="note note-info" id="sr-none" hidden>No player matches "<b id="sr-none-q"></b>" in this view.{% if pos or period %} <a href="/rankings{{ '?punt=' ~ punt if punt else '' }}">Search all players, season view</a>{% endif %}</div>
 
 {% if not signed_in %}
 <div class="note note-info sr-cta"><b>Working the waiver wire?</b> Check <a href="/nba/scores">today's box scores</a>, test a deal in the <a href="/trade-analyzer">trade analyzer</a>, or <a href="/register?next=/rankings">create a free account</a> to save players to a watchlist.</div>
@@ -33,7 +35,7 @@
     <thead><tr><th>#</th><th class="l">Player</th><th><a class="sr-sort {{ 'is-on' if not sort }}" href="{{ link(sort='') }}" title="Sort by overall value">Value</a></th><th>MIN</th>{% for c in cats %}<th><a class="sr-sort {{ 'is-on' if c == sort }}" href="{{ link(sort=c) }}" title="Sort by {{ c }}, best to worst">{{ c }}</a></th>{% endfor %}<th>Games</th></tr></thead>
     <tbody>
       {% for p in rows %}
-      <tr>
+      <tr data-q="{{ p.name }} {{ p.team }}">
         <td>{{ loop.index if (sort or pos) else (p.punt_rank[punt] if punt else p.rank) }}</td>
         <td class="l"><a class="sr-name" href="/players/{{ p.slug }}"><img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/{{ p.id }}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>{{ p.name }}</b><small>{{ p.team }} · {{ p.pos }}{% if p.injury != 'ACTIVE' %} · <span class="bad">{{ p.injury|replace('_', ' ')|lower }}</span>{% endif %}</small></span></a></td>
         <td><b>{{ '%.1f'|format(p.total - (p.z[punt] if punt else 0)) }}</b></td>
@@ -60,3 +62,28 @@
 ], "Fantasy rankings - questions") }}
 {% endif %}
 {% endblock %}
+{% block scripts %}<script>
+(function () {
+  var q = document.getElementById("sr-q"), none = document.getElementById("sr-none");
+  if (!q) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll(".sr-table tbody tr"));
+  var norm = function (t) { return t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " "); };
+  rows.forEach(function (r) { r._q = " " + norm(r.dataset.q || "") + " "; });
+  function run() {
+    var words = norm(q.value).split(/\s+/).filter(Boolean), shown = 0;
+    rows.forEach(function (r) {
+      var ok = words.every(function (w) { return r._q.indexOf(w) >= 0; });
+      r.hidden = !ok; if (ok) shown++;
+    });
+    none.hidden = !words.length || shown > 0;
+    document.getElementById("sr-none-q").textContent = q.value.trim();
+    try { history.replaceState(null, "", q.value.trim() ? "#q=" + encodeURIComponent(q.value.trim()) : location.pathname + location.search); } catch (e) {}
+  }
+  q.addEventListener("input", run);
+  var m = location.hash.match(/^#q=(.+)$/);
+  if (m) { q.value = decodeURIComponent(m[1]); run(); }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== q && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+  });
+})();
+</script>{% endblock %}

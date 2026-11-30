@@ -574,7 +574,7 @@ def league(request: Request):
     user = current_user(request)
     if not platform and user and db.available and db.list_leagues(user["id"]):
         return _dashboard(request, user)
-    context = {"platform": platform, "error": None, "standings": None, "matchups": None,
+    context = {"platform": platform, "error": None, "standings": None, "matchups": None, "activity": [],
                "insights": None, "wk": None, "leaderboard": [], "team": "", "saved": None, "league_id": None, "signed_in": bool(user),
                "cats": CATS, "labels": LABELS, "yahoo_ready": _yahoo_ready()}
     try:
@@ -622,6 +622,11 @@ def league(request: Request):
                     matchups = get_league_matchups(int(league_id), season, matchup_period=week or None)
                     context.update(standings=standings.to_dict("records") if not standings.empty else [],
                                    matchups=matchups)
+                    try:
+                        from services.espn_league import league_activity
+                        context["activity"] = league_activity(int(league_id), season)
+                    except Exception as exc:
+                        print(f"espn activity failed: {exc}")
                     # Herkese acik ESPN ligi: link ligdeki herkes icin calisiyor
                     context["share_url"] = (f"{config.SITE_URL.rstrip('/')}/league?platform=espn"
                                             f"&league_id={league_id}&ref=league-share")
@@ -641,7 +646,8 @@ def league(request: Request):
                 standings = entry["service"].get_league_standings(league_key)
                 matchups = entry["service"].get_league_matchups(league_key, week or None)
                 context.update(standings=standings.to_dict("records") if standings is not None and not standings.empty else [],
-                               matchups=matchups)
+                               matchups=matchups,
+                               activity=(standings.attrs.get("activity") or []) if standings is not None else [])
             except Exception as exc:
                 print(f"yahoo league failed: {exc}")
                 context["error"] = "Yahoo could not load that league. Reconnect and try again."

@@ -30,6 +30,12 @@
           <li><b>Opponent out of money?</b> When they only have $1 per open spot left, you can pass a player to them and they must take him for $1.</li>
           <li><b>Pick any five.</b> Positions do not matter. Ratings stay hidden, only names and career numbers are shown.</li>
         </ol>
+        <div class="card-title" style="margin-top:14px">Party mode</div>
+        <ul class="au-modes">
+          <li><b>Up to 8 players.</b> One invite link for the whole group. The host can fill empty seats with bots.</li>
+          <li><b>Everyone bids at once.</b> Players open in turn at $1, then anyone can raise. Every bid puts time back on the clock, and the top bid when it runs out wins.</li>
+          <li><b>Ranked finish.</b> All rosters are scored the same way and ranked first to last.</li>
+        </ul>
         <div class="card-title" style="margin-top:14px">Draft</div>
         <ul class="au-modes">
           <li><b>Open:</b> you see the player you are bidding on.</li>
@@ -47,19 +53,20 @@
         <div class="field"><span>Draft</span><div class="seg seg-block" id="au-blind">${[["0", "Open"], ["1", "Blind"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === mode.blind ? "is-on" : ""}">${l}</button>`).join("")}</div></div>
         <div class="field"><span>Scoring</span><div class="seg seg-block" id="au-scoring">${[["judge", "100 pts"], ["h2h3", "H2H 3"], ["h2h5", "H2H 5"]].map(([v, l]) => `<button type="button" data-v="${v}" class="${v === mode.scoring ? "is-on" : ""}">${l}</button>`).join("")}</div></div>
         <button class="btn btn-primary btn-block" id="au-friend">Play a friend</button>
+        <button class="btn btn-block" id="au-party">Party: up to 8 players</button>
         <button class="btn btn-block" id="au-solo">Play the bot</button>
-        <p class="tiny dim" style="margin:0">No account needed. A friend joins with your invite link.</p>
+        <p class="tiny dim" style="margin:0">No account needed. Friends join with your invite link.</p>
       </section>
     </div>`;
-    const go = async (solo, btn) => {
+    const go = async (solo, btn, party) => {
       const n = $("#au-name").value.trim();
       if (n.length < 2) return toast("Name needs 2+ letters.", true);
       name = n; save("hl_grid_name", n);
       btn.disabled = true;
       try {
         save("hl_auction_mode", mode);
-        const r = await api("/api/auction/room", { method: "POST", body: { solo, blind: mode.blind === "1", scoring: mode.scoring } });
-        if (window.gtag) gtag("event", "auction_start", { mode: solo ? "bot" : "friend", blind: mode.blind, scoring: mode.scoring });
+        const r = await api("/api/auction/room", { method: "POST", body: { solo, party: !!party, blind: mode.blind === "1", scoring: mode.scoring } });
+        if (window.gtag) gtag("event", "auction_start", { mode: party ? "party" : solo ? "bot" : "friend", blind: mode.blind, scoring: mode.scoring });
         location.href = r.url;
       } catch (err) { toast(err.message, true); btn.disabled = false; }
     };
@@ -73,6 +80,7 @@
     });
     $("#au-friend").onclick = (e) => go(false, e.target);
     $("#au-solo").onclick = (e) => go(true, e.target);
+    $("#au-party").onclick = (e) => go(false, e.target, true);
   }
 
   function askName() {

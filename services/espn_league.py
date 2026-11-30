@@ -111,6 +111,36 @@ def _team_name(team):
     return joined or team.get("abbrev") or f"Team {team.get('id')}"
 
 
+def _owner_names(data):
+    """ESPN uye kimligi -> gorunen ad (mTeam gorunumu 'members' listesini de verir)."""
+    out = {}
+    for m in data.get("members") or []:
+        full = " ".join(x for x in (m.get("firstName"), m.get("lastName")) if x).strip()
+        out[m.get("id")] = full or m.get("displayName") or ""
+    return out
+
+
+def league_activity(league_id, season=None):
+    """
+    Takim basina takas, alim (waiver/serbest oyuncu) ve birakma sayilari; en cok takas
+    yapan en ustte. ESPN bu sayaclari takimin 'transactionCounter' alaninda tutuyor.
+    Sayac gelmezse bos liste: sayfa bolumu hic gostermez.
+    """
+    data = fetch_league(league_id, season)
+    owners = _owner_names(data)
+    rows = []
+    for team in data.get("teams") or []:
+        tc = team.get("transactionCounter")
+        if not isinstance(tc, dict):
+            continue
+        names = [owners.get(o) for o in team.get("owners") or []]
+        rows.append({"team": _team_name(team), "manager": ", ".join(n for n in names if n),
+                     "trades": int(tc.get("trades") or 0), "adds": int(tc.get("acquisitions") or 0),
+                     "drops": int(tc.get("drops") or 0)})
+    rows.sort(key=lambda r: (-r["trades"], -r["adds"], r["team"].lower()))
+    return rows
+
+
 def get_league_standings(league_id, season=None):
     """
     Puan durumu tablosu.

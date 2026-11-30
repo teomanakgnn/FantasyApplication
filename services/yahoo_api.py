@@ -138,6 +138,7 @@ class YahooFantasyService:
         data = self._make_request(endpoint)
         
         teams = []
+        activity = []
         try:
             # Standings yapısını güvenli şekilde al
             league_data = data['fantasy_content']['league']
@@ -181,6 +182,21 @@ class YahooFantasyService:
                 except:
                     pass
 
+                # Takas / hamle sayilari metadata listesindeki tek anahtarli sozluklerde
+                meta = {}
+                for item in team_metadata if isinstance(team_metadata, list) else []:
+                    if isinstance(item, dict):
+                        meta.update(item)
+                if 'number_of_trades' in meta or 'number_of_moves' in meta:
+                    mgr = ''
+                    try:
+                        mgr = meta.get('managers', [{}])[0].get('manager', {}).get('nickname', '') or ''
+                    except (AttributeError, IndexError, TypeError):
+                        mgr = ''
+                    activity.append({'team': meta.get('name') or team_metadata[2]['name'], 'manager': mgr,
+                                     'trades': int(meta.get('number_of_trades') or 0),
+                                     'adds': int(meta.get('number_of_moves') or 0), 'drops': None})
+
                 teams.append({
                     'Rank': ts.get('rank', 0),
                     'Team': team_metadata[2]['name'],
@@ -200,7 +216,10 @@ class YahooFantasyService:
             import json
             # print(json.dumps(data, indent=2))
         
-        return pd.DataFrame(teams)
+        frame = pd.DataFrame(teams)
+        activity.sort(key=lambda r: (-r['trades'], -r['adds'], r['team'].lower()))
+        frame.attrs['activity'] = activity
+        return frame
     
     def get_league_matchups(self, league_key: str, week: Optional[int] = None) -> List[Dict]:
         """Haftalık maç eşleşmelerini getirir (Düzeltilmiş Versiyon)"""

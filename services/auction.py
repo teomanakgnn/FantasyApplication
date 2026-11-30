@@ -159,7 +159,7 @@ def build_lots(rng, scoring="judge"):
     return lots[:LOTS]
 
 
-def build_blind_lots(rng, scoring="judge"):
+def build_blind_lots(rng, scoring="judge", count=ROSTER * 2 + 2):
     """Kategori + o kategoriden gizli oyuncu. Ayni kategori ve oyuncu bir oyunda tekrar etmez."""
     cats = categories(scoring)
     stat = [c for c in cats if not c["team"]]
@@ -167,7 +167,7 @@ def build_blind_lots(rng, scoring="judge"):
     rng.shuffle(stat)
     rng.shuffle(team)
     lots, labels, means, used = [], [], [], set()
-    while len(lots) < ROSTER * 2 + 2 and (stat or team):
+    while len(lots) < count and (stat or team):
         src = team if team and (not stat or rng.random() < TEAM_CATEGORY_SHARE) else stat
         c = src.pop()
         free = [i for i in c["ids"] if i not in used]

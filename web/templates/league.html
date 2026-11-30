@@ -114,6 +114,7 @@
   <button class="tab" data-tab="matchups">Matchups</button>
   <button class="tab" data-tab="power">Power rank</button>
   <button class="tab" data-tab="roto">Roto</button>
+  {% if activity %}<button class="tab" data-tab="traders">Top traders</button>{% endif %}
   {% if platform == 'yahoo' %}<button class="tab" data-tab="trade">Trade</button>{% endif %}
 </div>
 
@@ -280,6 +281,19 @@
   {% endfor %}
   {% else %}<div class="empty">Load matchups to see the power ranking.</div>{% endif %}
 </div>
+
+{% if activity %}
+{% set top = activity[0] %}
+<div class="tab-panel" data-panel-of="league" data-panel="traders">
+  {% if top.trades %}<p class="small muted"><b>{{ top.team }}</b>{% if top.manager %} ({{ top.manager }}){% endif %} is the most active trader in the league with {{ top.trades }} trade{{ 's' if top.trades != 1 }} this season.</p>
+  {% else %}<p class="small muted">No trades in this league yet this season. Teams are ranked by waiver moves for now.</p>{% endif %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th class="l">Team</th><th class="l">Manager</th><th>Trades</th><th>{{ 'Moves' if platform == 'yahoo' else 'Adds' }}</th>{% if platform != 'yahoo' %}<th>Drops</th>{% endif %}</tr></thead>
+    <tbody>{% for r in activity %}<tr><td>{{ loop.index }}</td><td class="l"><b>{{ r.team }}</b></td><td class="l dim">{{ r.manager or '-' }}</td><td class="score">{{ r.trades }}</td><td>{{ r.adds }}</td>{% if platform != 'yahoo' %}<td>{{ r.drops }}</td>{% endif %}</tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="tiny dim" style="margin-top:8px">Season totals from {{ 'Yahoo' if platform == 'yahoo' else 'ESPN' }}. Each trade counts once for every team involved. Ties are broken by {{ 'roster moves' if platform == 'yahoo' else 'waiver and free-agent adds' }}.</p>
+</div>
+{% endif %}
 
 <div class="tab-panel" data-panel-of="league" data-panel="roto">
   {% if roto_points %}

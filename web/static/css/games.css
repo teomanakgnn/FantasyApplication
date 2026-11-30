@@ -660,3 +660,33 @@
   .au-slots .au-face { display: none; }
   .au-scores { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* NBA Auction - party */
+.aup-players { list-style: none; margin: 12px auto; padding: 0; max-width: 460px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.aup-player { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.aup-player.you { border-color: var(--accent); }
+.aup-player .btn { margin-left: auto; }
+.aup-lobby .gr-actions { justify-content: center; margin-top: 12px; }
+.aup-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.aup-teams .au-team { margin: 0; min-width: 0; padding: 10px; }
+.aup-team .au-slots { gap: 4px; }
+.aup-team .au-slots li { font-size: .8rem; }
+.aup-team .au-face { width: 28px; height: 28px; }
+.aup-team.you { border-color: var(--line-strong, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent); }
+.aup-team.active { border-color: var(--good); box-shadow: inset 0 0 0 1px var(--good); }
+.aup-ranks { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; text-align: left; }
+.aup-rank { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.aup-rank.won { border-color: var(--good); }
+.aup-rank.you { box-shadow: inset 0 0 0 1px var(--accent); }
+.aup-rank summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.aup-rank summary::-webkit-details-marker { display: none; }
+.aup-pos { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: var(--surface-2, rgba(127,127,127,.15)); flex: none; }
+.aup-rank.won .aup-pos { background: var(--good); color: #fff; }
+.aup-score { margin-left: auto; font-weight: 900; }
+.aup-rank .au-final, .aup-rank .au-cats { margin-top: 10px; }
+@media (max-width: 560px) {
+  .aup-teams { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .aup-teams .au-team { padding: 8px; }
+  .aup-team .au-team-h strong { font-size: 1.05rem; }
+  .aup-team .au-slots li.open .au-face { display: none; }
+}

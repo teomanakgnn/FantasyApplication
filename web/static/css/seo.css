@@ -1,6 +1,9 @@
 /* Siralama ve oyuncu sayfalari */
 .sr-filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .sr-cta { margin-bottom: 12px; }
+.sr-search { flex: 1 1 100%; }
+.sr-search .input { width: 100%; max-width: 420px; }
+#sr-none { margin-bottom: 12px; }
 .sr-table td, .sr-table th { padding: 7px 8px; }
 .sr-name { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; min-width: 210px; }
 .sr-name:hover b { color: var(--accent); }
