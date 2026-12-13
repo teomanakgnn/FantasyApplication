@@ -111,6 +111,12 @@
       sb_rank: "#{rank} of {total} on the leaderboard",
       claim_title: "Put your name on this career", claim_text: "It is on the leaderboard as a guest right now. Create a free account and it moves to your username, plus daily game streaks and a scratch card every day.",
       claim_google: "Continue with Google", claim_create: "Create free account", claim_login: "Sign in", claimed: "Moved to your username: {n} career(s).",
+      nx_title: "Play next", nx_sub: "More NBA games, free and quick.",
+      nx_daily: "Mystery Player", nx_daily_d: "Guess today's NBA player from clues.",
+      nx_82: "82-0", nx_82_d: "Draft a team and chase a perfect season.",
+      nx_s5: "Starting Five", nx_s5_d: "Name the starting lineup of a famous team.",
+      nx_grid: "NBA Grid", nx_grid_d: "Fill the grid with players who fit both rules.",
+      nx_auction: "NBA Auction", nx_auction_d: "Bid on players and build the best roster.",
     },
     tr: {
       head_eyebrow: "Kariyer oyunu", head_title: "NBA Kariyeri",
@@ -196,6 +202,12 @@
       sb_rank: "liderlik tablosunda {total} kariyer içinde {rank}. sıra",
       claim_title: "Bu kariyere adını yaz", claim_text: "Liderlik tablosunda şu an misafir olarak görünüyor. Ücretsiz hesap aç, kariyer kullanıcı adına geçsin; günlük oyun serileri ve her gün bir kazı kazan da senin olsun.",
       claim_google: "Google ile devam et", claim_create: "Ücretsiz hesap aç", claim_login: "Giriş yap", claimed: "Kullanıcı adına geçen kariyer: {n}.",
+      nx_title: "Sıradaki oyun", nx_sub: "Daha fazla NBA oyunu, ücretsiz ve kısa.",
+      nx_daily: "Gizemli Oyuncu", nx_daily_d: "İpuçlarından günün NBA oyuncusunu bul.",
+      nx_82: "82-0", nx_82_d: "Takımını kur, kusursuz sezonu kovala.",
+      nx_s5: "İlk Beş", nx_s5_d: "Ünlü bir takımın ilk beşini say.",
+      nx_grid: "NBA Grid", nx_grid_d: "Tabloyu iki kurala da uyan oyuncularla doldur.",
+      nx_auction: "NBA Auction", nx_auction_d: "Oyunculara teklif ver, en iyi kadroyu kur.",
     },
   };
   function t(k, v) {
@@ -377,6 +389,14 @@
         <a class="btn btn-primary" href="/register?next=${next}">${t("claim_create")}</a>
         <a class="btn btn-ghost" href="/login?next=${next}">${t("claim_login")}</a></div>
     </div>`;
+  }
+  // Career aramadan en cok gelinen sayfa; biten kariyerden sonra diger oyunlara kopru
+  const NEXT = [["daily", "/daily"], ["82", "/82-0"], ["grid", "/grid"], ["s5", "/starting-five"], ["auction", "/auction"]];
+  function nextCard() {
+    const items = NEXT.map(([k, href]) => `<a class="cr-more-item" href="${href}?ref=career-next" data-next="${k}">
+        <b>${t("nx_" + k)}</b><span>${t("nx_" + k + "_d")}</span></a>`).join("");
+    return `<section class="card cr-more"><div class="card-title">${t("nx_title")} <span class="dim small">· ${t("nx_sub")}</span></div>
+      <div class="cr-more-grid">${items}</div></section>`;
   }
   async function submitCareer() {
     if (st.submitted || st.submitting) return;
@@ -864,12 +884,14 @@
           <div><span>${t("hof")}</span><b class="${H.p >= 70 ? "good" : H.p >= 30 ? "warn" : ""}">${H.p}%</b><small>${h(t("pts_place", { pts: num(x.pts), place: scoringPlace(x.pts) }))}</small></div>
         </div>
         <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button></div>
-      </section>` + claimCard() + boardHtml() + seasonRows() + logHtml();
+      </section>` + claimCard() + nextCard() + boardHtml() + seasonRows() + logHtml();
     rememberGuestCareer();
     if (!st.submitted) submitCareer(); else if (!board) loadBoard().then(paintBoard);
     if (!D.signed_in && window.gtag) gtag("event", "gate_view", { gate: "career-end" });
     app.onclick = async (e) => {
       if (e.target.closest("[data-claim] a") && window.gtag) gtag("event", "gate_click", { gate: "career-end" });
+      const nx = e.target.closest("[data-next]");
+      if (nx && window.gtag) gtag("event", "career_next", { game: nx.dataset.next });
       if (e.target.closest("#cr-new")) { st = null; save(KEY, null); return render(); }
       if (e.target.closest("#cr-share")) return share(x, H, earned);
     };
