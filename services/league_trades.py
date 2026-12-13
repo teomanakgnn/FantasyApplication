@@ -186,7 +186,10 @@ def _from_history(league_id, season, data):
             continue
         ms = int(t.get("processDate") or t.get("proposedDate") or 0)
         for it in t.get("items") or []:
-            if it.get("type") == "ADD" and it.get("toTeamId"):
+            if it.get("type") == "LINEUP" and t.get("teamId") and it.get("playerId") is not None:
+                # Kadro dizilisi degisikligi: oyuncu o an bu takimda (ara duraklari ve geri donusleri gosterir)
+                add(it["playerId"], ms, t["teamId"], "lineup")
+            elif it.get("type") == "ADD" and it.get("toTeamId"):
                 add(it["playerId"], ms, it["toTeamId"], "add")
             elif it.get("type") == "DROP" and it.get("fromTeamId"):
                 add(it["playerId"], ms - 1, it["fromTeamId"], "held")
@@ -210,19 +213,38 @@ def _from_history(league_id, season, data):
                     t["teams"].add(team["id"])          # bu takim o takasta oyuncu aldi
             add(pid, now, team["id"], "now")
 
-    def direct(a, b, lo, hi):
-        """lo-hi arasinda a ile b arasindaki tek takas (bir tarafi bilinmiyorsa tamamlanir)."""
+    def route(a, b, lo, hi, max_hops=3):
+        """lo-hi arasinda a'dan b'ye takas zinciri. En kisa yol tek ise o; degilse None (belirsiz)."""
         span = [t for t in by_time if lo - SLACK < t["ms"] <= hi + SLACK]
-        full = [t for t in span if a in t["teams"] and b in t["teams"]]
-        if len(full) == 1:
-            return full[0]
-        if full:
-            return None                      # ayni iki takim arasinda birden cok takas: belirsiz
+
+        def walk(cur, i, hops):
+            for j in range(i, len(span)):
+                t = span[j]
+                if cur not in t["teams"]:
+                    continue
+                for nxt in t["teams"] - {cur}:
+                    if nxt == b:
+                        yield [(t, cur, nxt)]
+                    elif hops > 1:
+                        for rest in walk(nxt, j + 1, hops - 1):
+                            yield [(t, cur, nxt)] + rest
+        for hops in range(1, max_hops + 1):
+            found = {tuple((id(t), f, to) for t, f, to in p): p for p in walk(a, 0, hops) if len(p) == hops}
+            if len(found) == 1:
+                return next(iter(found.values()))
+            if found:
+                return None
+        # Takasin bir tarafi bilinmiyorsa: tek aday varsa eksik takimi tamamla
         part = [t for t in span if len(t["teams"]) < 2 and t["teams"] & {a, b}]
         if len(part) == 1:
             part[0]["teams"] |= {a, b}
-            return part[0]
+            return [(part[0], a, b)]
         return None
+
+    def record(path, pid):
+        for t, f, to in path or []:
+            if not t.get("given") and not any(m["pid"] == pid for m in t["moves"]):
+                t["moves"].append({"pid": pid, "from": f, "to": to})
 
     for pid, an in anchors.items():
         an.sort(key=lambda a: a[0])
@@ -232,28 +254,21 @@ def _from_history(league_id, season, data):
             if kind == "traded_in":
                 # Son gecis kesin: kadrodaki gelis zamanindaki takas
                 t = at(t2)
-                if not t or t.get("given"):
-                    if t and t.get("given"):
-                        m = next((m for m in t["moves"] if m["pid"] == pid), None)
-                        if m and m["from"] != x:
-                            hop = direct(x, m["from"], t1, t["ms"] - 1)
-                            if hop and hop is not t and not hop.get("given"):
-                                hop["moves"].append({"pid": pid, "from": x, "to": m["from"]})
+                if not t:
                     continue
-                others = t["teams"] - {y}
-                frm = x if x in t["teams"] else (next(iter(others)) if len(others) == 1 else None)
-                if frm is None:
-                    continue
-                if not any(m["pid"] == pid for m in t["moves"]):
-                    t["moves"].append({"pid": pid, "from": frm, "to": y})
+                m = next((m for m in t["moves"] if m["pid"] == pid), None) if t.get("given") else None
+                if m:
+                    frm = m["from"]
+                else:
+                    others = t["teams"] - {y}
+                    frm = x if x in t["teams"] else (next(iter(others)) if len(others) == 1 else None)
+                    if frm is None:
+                        continue
+                    record([(t, frm, y)], pid)
                 if frm != x:
-                    hop = direct(x, frm, t1, t["ms"] - 1)
-                    if hop and hop is not t:
-                        hop["moves"].append({"pid": pid, "from": x, "to": frm})
+                    record(route(x, frm, t1, t["ms"] - 1), pid)
             else:
-                t = direct(x, y, t1, t2)
-                if t and not t.get("given"):
-                    t["moves"].append({"pid": pid, "from": x, "to": y})
+                record(route(x, y, t1, t2), pid)
     return [{"ms": t["ms"], "moves": t["moves"], "confirmed": True} for t in by_time if t["moves"]]
 
 
