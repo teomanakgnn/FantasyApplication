@@ -463,12 +463,10 @@ def evaluate(league_id, season=None):
         day = _day(t["ms"])
         sides = {}
         for m in t["moves"]:
-            # Yalnizca oyuncu bu takimdayken: sonra takas edildiyse ya da birakildiysa sayim durur
-            until = _day(m["until"]) if m.get("until") else None
-            games = [g for g in box.get(m["pid"], []) if g["date"] > day and (until is None or g["date"] <= until)]
+            # Takas gununden bugune oyuncunun oynadigi tum maclar (sonra baska takima gitse de)
+            games = [g for g in box.get(m["pid"], []) if g["date"] > day]
             line = _player_line(games, mode, rule, params)
-            p = {"id": m["pid"], "name": names.get(m["pid"]) or f"Player {m['pid']}", **line,
-                 "left": until.strftime("%b %d").replace(" 0", " ") if until else None}
+            p = {"id": m["pid"], "name": names.get(m["pid"]) or f"Player {m['pid']}", **line}
             sides.setdefault(m["to"], {"got": [], "gave": []})["got"].append(p)
             sides.setdefault(m["from"], {"got": [], "gave": []})["gave"].append(p)
         rows = []
