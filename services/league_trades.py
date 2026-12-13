@@ -106,6 +106,157 @@ def _from_transactions(league_id, season, last_period):
     return out
 
 
+def _period_txs(league_id, season, period, types):
+    import requests
+    from services.espn_league import _cookies
+    url = BASE.format(season=int(season), league_id=int(league_id))
+    try:
+        r = requests.get(url, params=[("view", "mTransactions2"), ("scoringPeriodId", period)], cookies=_cookies(),
+                         headers={"x-fantasy-filter": json.dumps({"transactions": {"filterType": {"value": types}}})},
+                         timeout=20)
+        return (r.json().get("transactions") or []) if r.status_code == 200 else []
+    except Exception:
+        return []
+
+
+@cache_data(ttl=6 * 3600, show_spinner=False, copy_result=False)
+def _past_period_txs(league_id, season, period):
+    """Biten gunlerin islemleri degismez: uzun on bellek."""
+    return _period_txs(league_id, season, period, HISTORY_TYPES)
+
+
+HISTORY_TYPES = ["FREEAGENT", "WAIVER", "ROSTER", "TRADE_ACCEPT", "TRADE_UPHOLD", "TRADE_VETO"]
+SLACK = 5_000        # ms: takas kaydi ile kadrodaki gelis zamani arasindaki fark (onaydan ~40 ms sonra)
+
+
+def _from_history(league_id, season, data):
+    """
+    ESPN gerceklesen takaslarin oyuncu listesini vermiyor (TRADE_UPHOLD / ACCEPT kayitlarinda 'items'
+    bos, bagli teklif kaydi da API'de yok). Bu yuzden oyuncularin sezon boyu sahiplik gecmisi kurulur:
+    draft, tarihli alim / birakmalar ve bugunku kadro (takasla gelenlerde gelis zamani). Bir oyuncu
+    alim ya da birakma olmadan X takimindan Y takimina gecmisse, aradaki X-Y takasiyla gitmistir.
+    """
+    import requests
+    from services.espn_league import _cookies
+    last = int((data.get("status") or {}).get("latestScoringPeriod") or data.get("scoringPeriodId") or 0)
+    if not last:
+        return []
+    url = BASE.format(season=int(season), league_id=int(league_id))
+    r = requests.get(url, params=[("view", "mDraftDetail")], cookies=_cookies(), timeout=20)
+    picks = ((r.json().get("draftDetail") or {}).get("picks") or []) if r.status_code == 200 else []
+
+    def fetch(p):
+        return _past_period_txs(league_id, season, p) if p < last - 1 else _period_txs(league_id, season, p, HISTORY_TYPES)
+    with cf.ThreadPoolExecutor(8) as ex:
+        txs = [t for chunk in ex.map(fetch, range(1, last + 1)) for t in chunk]
+
+    # Gerceklesen takaslar: bagli kayit kimligine gore; veto edilenler cikar
+    groups = {}
+    for t in txs:
+        if t.get("type", "").startswith("TRADE") and (t.get("relatedTransactionId") or t.get("id")):
+            # Bagli kaydi olmayan (inceleme suresiz, dogrudan gerceklesen) takas kendi kimligiyle
+            groups.setdefault(t.get("relatedTransactionId") or t["id"], []).append(t)
+    trades = []
+    for rel, recs in groups.items():
+        if any(x["type"] == "TRADE_VETO" and x.get("status") == "EXECUTED" for x in recs):
+            continue
+        done = [x for x in recs if x.get("status") == "EXECUTED" and x["type"] in ("TRADE_UPHOLD", "TRADE_ACCEPT")]
+        if not done:
+            continue
+        ms = max(int(x.get("processDate") or x.get("proposedDate") or 0) for x in done)
+        # Iki taraf: kabul eden (TRADE_ACCEPT) ve teklifi yapan (TRADE_UPHOLD kaydindaki takim; onayi lig
+        # yoneticisi verse de kayit teklif sahibinin takimiyla duser)
+        teams = {x.get("teamId") for x in recs if x.get("teamId") and x["type"] in ("TRADE_ACCEPT", "TRADE_UPHOLD")}
+        # Oyuncu listesi kayitta varsa dogrudan kullan
+        given = [{"pid": str(i["playerId"]), "from": i.get("fromTeamId"), "to": i.get("toTeamId")}
+                 for x in done for i in x.get("items") or [] if i.get("type") == "TRADE" and i.get("playerId") is not None]
+        teams |= {m[k] for m in given for k in ("from", "to") if m.get(k)}
+        trades.append({"id": rel, "ms": ms, "teams": teams, "moves": given, "given": bool(given)})
+
+    # Sahiplik dayanaklari: (zaman, takim ya da None, tur)
+    anchors = {}
+
+    def add(pid, ms, team, kind):
+        anchors.setdefault(str(pid), []).append((int(ms), team, kind))
+    for p in picks:
+        if p.get("playerId") and p.get("teamId"):
+            add(p["playerId"], 0, p["teamId"], "draft")
+    for t in txs:
+        if t.get("status") != "EXECUTED" or t.get("type") not in ("FREEAGENT", "WAIVER", "ROSTER"):
+            continue
+        ms = int(t.get("processDate") or t.get("proposedDate") or 0)
+        for it in t.get("items") or []:
+            if it.get("type") == "ADD" and it.get("toTeamId"):
+                add(it["playerId"], ms, it["toTeamId"], "add")
+            elif it.get("type") == "DROP" and it.get("fromTeamId"):
+                add(it["playerId"], ms - 1, it["fromTeamId"], "held")
+                add(it["playerId"], ms, None, "drop")
+    by_time = sorted(trades, key=lambda t: t["ms"])
+
+    def at(ms):
+        near = [t for t in by_time if abs(t["ms"] - ms) <= SLACK]
+        return min(near, key=lambda t: abs(t["ms"] - ms)) if near else None
+
+    now = max([t["ms"] for t in trades] + [0]) + 10 ** 10
+    for team in data.get("teams") or []:
+        for e in (team.get("roster") or {}).get("entries") or []:
+            pid = e.get("playerId") or ((e.get("playerPoolEntry") or {}).get("player") or {}).get("id")
+            if not pid:
+                continue
+            if e.get("acquisitionType") == "TRADE" and e.get("acquisitionDate"):
+                add(pid, int(e["acquisitionDate"]), team["id"], "traded_in")
+                t = at(int(e["acquisitionDate"]))
+                if t:
+                    t["teams"].add(team["id"])          # bu takim o takasta oyuncu aldi
+            add(pid, now, team["id"], "now")
+
+    def direct(a, b, lo, hi):
+        """lo-hi arasinda a ile b arasindaki tek takas (bir tarafi bilinmiyorsa tamamlanir)."""
+        span = [t for t in by_time if lo - SLACK < t["ms"] <= hi + SLACK]
+        full = [t for t in span if a in t["teams"] and b in t["teams"]]
+        if len(full) == 1:
+            return full[0]
+        if full:
+            return None                      # ayni iki takim arasinda birden cok takas: belirsiz
+        part = [t for t in span if len(t["teams"]) < 2 and t["teams"] & {a, b}]
+        if len(part) == 1:
+            part[0]["teams"] |= {a, b}
+            return part[0]
+        return None
+
+    for pid, an in anchors.items():
+        an.sort(key=lambda a: a[0])
+        for (t1, x, _), (t2, y, kind) in zip(an, an[1:]):
+            if x is None or y is None or x == y:
+                continue
+            if kind == "traded_in":
+                # Son gecis kesin: kadrodaki gelis zamanindaki takas
+                t = at(t2)
+                if not t or t.get("given"):
+                    if t and t.get("given"):
+                        m = next((m for m in t["moves"] if m["pid"] == pid), None)
+                        if m and m["from"] != x:
+                            hop = direct(x, m["from"], t1, t["ms"] - 1)
+                            if hop and hop is not t and not hop.get("given"):
+                                hop["moves"].append({"pid": pid, "from": x, "to": m["from"]})
+                    continue
+                others = t["teams"] - {y}
+                frm = x if x in t["teams"] else (next(iter(others)) if len(others) == 1 else None)
+                if frm is None:
+                    continue
+                if not any(m["pid"] == pid for m in t["moves"]):
+                    t["moves"].append({"pid": pid, "from": frm, "to": y})
+                if frm != x:
+                    hop = direct(x, frm, t1, t["ms"] - 1)
+                    if hop and hop is not t:
+                        hop["moves"].append({"pid": pid, "from": x, "to": frm})
+            else:
+                t = direct(x, y, t1, t2)
+                if t and not t.get("given"):
+                    t["moves"].append({"pid": pid, "from": x, "to": y})
+    return [{"ms": t["ms"], "moves": t["moves"], "confirmed": True} for t in by_time if t["moves"]]
+
+
 def _normalize(raw, team_ids):
     """Eksik 'to' / 'from' alanlarini tamamla, ayni takasi bir kez say, eskiden yeniye sirala."""
     seen, out = {}, []
@@ -118,7 +269,7 @@ def _normalize(raw, team_ids):
             if m.get("from") not in team_ids and m.get("to") in team_ids and len(teams) == 2:
                 m["from"] = next(x for x in teams if x != m["to"])
         moves = [m for m in moves if m.get("from") in team_ids and m.get("to") in team_ids and m["from"] != m["to"]]
-        if len({m["to"] for m in moves}) < 2:
+        if not moves or (len({m["to"] for m in moves}) < 2 and not t.get("confirmed")):
             continue                       # tek yonlu: takas degil (ya da veri eksik)
         key = frozenset((m["pid"], m["from"], m["to"]) for m in moves)
         if key in seen and seen[key]["ms"] >= t["ms"]:
@@ -132,11 +283,16 @@ def _normalize(raw, team_ids):
 def league_trades(league_id, season):
     data, season, _ = league_data(int(league_id), season)
     team_ids = {t.get("id") for t in data.get("teams") or []}
+    raw = []
     try:
-        raw = _from_feed(league_id, season)
+        raw = _from_history(league_id, season, data)
     except Exception as exc:
-        print(f"trade feed failed: {exc}")
-        raw = []
+        print(f"trade history failed: {exc}")
+    if not raw:
+        try:
+            raw = _from_feed(league_id, season)
+        except Exception as exc:
+            print(f"trade feed failed: {exc}")
     if not raw:
         last = (data.get("status") or {}).get("latestScoringPeriod") or data.get("scoringPeriodId") or 0
         if last:
