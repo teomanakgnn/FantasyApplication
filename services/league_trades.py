@@ -269,6 +269,17 @@ def _from_history(league_id, season, data):
                     record(route(x, frm, t1, t["ms"] - 1), pid)
             else:
                 record(route(x, y, t1, t2), pid)
+    # Her gecis icin oyuncunun o takimda kaldigi son an: sonraki takas ya da birakma
+    events = {}
+    for pid, an in anchors.items():
+        events[pid] = [(ms, team) for ms, team, kind in an if kind in ("drop", "add")]
+    for t in by_time:
+        for m in t["moves"]:
+            events.setdefault(m["pid"], []).append((t["ms"], m["to"]))
+    for t in by_time:
+        for m in t["moves"]:
+            later = sorted(e for e in events.get(m["pid"], []) if e[0] > t["ms"] + SLACK and e[1] != m["to"])
+            m["until"] = later[0][0] if later else None
     return [{"ms": t["ms"], "moves": t["moves"], "confirmed": True} for t in by_time if t["moves"]]
 
 
@@ -452,9 +463,12 @@ def evaluate(league_id, season=None):
         day = _day(t["ms"])
         sides = {}
         for m in t["moves"]:
-            games = [g for g in box.get(m["pid"], []) if g["date"] > day]
+            # Yalnizca oyuncu bu takimdayken: sonra takas edildiyse ya da birakildiysa sayim durur
+            until = _day(m["until"]) if m.get("until") else None
+            games = [g for g in box.get(m["pid"], []) if g["date"] > day and (until is None or g["date"] <= until)]
             line = _player_line(games, mode, rule, params)
-            p = {"id": m["pid"], "name": names.get(m["pid"]) or f"Player {m['pid']}", **line}
+            p = {"id": m["pid"], "name": names.get(m["pid"]) or f"Player {m['pid']}", **line,
+                 "left": until.strftime("%b %d").replace(" 0", " ") if until else None}
             sides.setdefault(m["to"], {"got": [], "gave": []})["got"].append(p)
             sides.setdefault(m["from"], {"got": [], "gave": []})["gave"].append(p)
         rows = []
