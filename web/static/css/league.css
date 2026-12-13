@@ -120,3 +120,27 @@
   .tf-swap > div > span { display:block; font-size:.7rem; font-weight:800; color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
   .tf-fp { display:flex; flex-direction:column; margin-bottom:4px; }
   .tf-fp b { font-size:.86rem; } .tf-fp small { font-size:.72rem; color:var(--muted); }
+
+/* Trades */
+.lt-h { margin: 18px 0 8px; font-size: 1rem; }
+.lt-trade { margin-bottom: 10px; }
+.lt-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; margin-bottom: 10px; }
+.lt-verdict { font-size: .92rem; }
+.lt-sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.lt-side { border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
+.lt-side.won { border-color: var(--good); }
+.lt-side.lost { opacity: .9; }
+.lt-side-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.lt-side-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-players { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lt-players li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lt-players img { width: 40px; height: 29px; object-fit: cover; flex: none; }
+.lt-players span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lt-players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+.lt-players small { color: var(--muted); font-size: .74rem; }
+.lt-players em { font-style: normal; font-weight: 800; }
+.lt-sum { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.lt-sum + .lt-sum { border-top: 0; padding-top: 2px; }
+.lt-sum span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table td.score.good, .table td.good { color: var(--good); }
+.table td.score.bad, .table td.bad { color: var(--bad); }

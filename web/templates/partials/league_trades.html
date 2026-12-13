@@ -1,0 +1,42 @@
+{% set unit = 'pts' if t.mode == 'points' else 'value' %}
+{% macro num(v) %}{{ '%+.1f'|format(v) if v else '0.0' }}{% endmacro %}
+{% if not t.trades %}
+<div class="empty">No trades in this league yet this season. Once a deal goes through, it shows up here with who is winning it.</div>
+{% else %}
+<p class="small muted">{{ t.trades|length }} trade{{ 's' if t.trades|length != 1 }} this season, from the most lopsided to the closest. Each side is judged on what the players it got have produced since the deal, against what the players it gave away have produced for their new team.</p>
+
+<h3 class="lt-h">Who wins their trades</h3>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th>#</th><th class="l">Team</th><th>Trades</th><th>Won</th><th>Lost</th><th>Net {{ unit }}</th></tr></thead>
+  <tbody>{% for r in t.teams %}<tr><td>{{ loop.index }}</td><td class="l"><b>{{ r.name }}</b></td><td>{{ r.trades }}</td><td>{{ r.won }}</td><td>{{ r.lost }}</td>
+    <td class="score {{ 'good' if r.net > 0 else 'bad' if r.net < 0 }}">{{ num(r.net) }}</td></tr>{% endfor %}</tbody>
+</table></div>
+
+<h3 class="lt-h">Every trade, biggest win first</h3>
+{% for tr in t.trades %}
+{% set w = tr.teams[0] %}
+<section class="card lt-trade">
+  <div class="lt-top">
+    <span class="tiny dim">{{ tr.date.strftime('%b %d').replace(' 0', ' ') }} · {{ 'today' if tr.days == 0 else (tr.days ~ ' day' ~ ('s' if tr.days != 1 else '') ~ ' ago') }}</span>
+    {% if tr.decided %}<span class="lt-verdict"><b>{{ w.name }}</b> is winning by <b class="good">{{ '%.1f'|format(tr.margin) }}</b> {{ unit }}</span>
+    {% elif tr.games == 0 %}<span class="lt-verdict dim">No games played since the deal yet</span>
+    {% else %}<span class="lt-verdict dim">Dead even so far</span>{% endif %}
+  </div>
+  <div class="lt-sides">
+    {% for side in tr.teams %}
+    <div class="lt-side {{ 'won' if tr.decided and loop.first else 'lost' if tr.decided and side.net < 0 }}">
+      <div class="lt-side-h"><b>{{ side.name }}</b><span class="chip {{ 'chip-good' if side.net > 0 else 'chip-bad' if side.net < 0 }}">{{ num(side.net) }}</span></div>
+      <div class="tiny dim">Got</div>
+      <ul class="lt-players">{% for p in side.got %}<li>
+        <img src="https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/{{ p.id }}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <span><b>{{ p.name }}</b><small>{% if p.games %}{{ p.games }} game{{ 's' if p.games != 1 }} · {{ p.line }}{% else %}has not played since{% endif %}</small></span>
+        <em>{{ '%.1f'|format(p.total) }}</em></li>{% else %}<li class="tiny dim">Nobody: this team only sent players out.</li>{% endfor %}</ul>
+      <div class="lt-sum tiny"><span>Produced since the deal</span><b>{{ '%.1f'|format(side.got_total) }}</b></div>
+      {% if side.gave %}<div class="lt-sum tiny dim"><span>Gave away ({{ side.gave|map(attribute='name')|join(', ') }})</span><b>{{ '%.1f'|format(side.gave_total) }}</b></div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+<p class="tiny dim">{% if t.mode == 'points' %}Fantasy points use your league's own scoring settings.{% else %}Value is each player's per-game value in your league's categories, measured against this season's player pool (a typical waiver-wire player is 0), times the games he has played since the trade. A player who sits out produces nothing.{% endif %} Games on the day of the trade are not counted.</p>
+{% endif %}

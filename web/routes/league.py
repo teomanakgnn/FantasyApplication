@@ -497,6 +497,19 @@ def league_night(request: Request, league_id: int, team: int = 0):
     return templates.TemplateResponse(request, "partials/league_night.html", {"n": n})
 
 
+@router.get("/api/league/{league_id}/trades")
+def league_trades(request: Request, league_id: int):
+    from fastapi.responses import HTMLResponse
+    from services.league_trades import evaluate
+    from web.core import templates
+    try:
+        t = evaluate(int(league_id))
+    except Exception as exc:
+        print(f"league trades failed: {exc}")
+        return HTMLResponse("<p class=\"muted\">The trades could not be loaded. Try again shortly.</p>")
+    return templates.TemplateResponse(request, "partials/league_trades.html", {"t": t})
+
+
 @router.post("/api/league/{league_id}/set-lineup")
 async def league_set_lineup(request: Request, league_id: int):
     from fastapi.responses import JSONResponse
