@@ -127,14 +127,21 @@ def _past_period_txs(league_id, season, period):
 
 HISTORY_TYPES = ["FREEAGENT", "WAIVER", "ROSTER", "TRADE_ACCEPT", "TRADE_UPHOLD", "TRADE_VETO"]
 SLACK = 5_000        # ms: takas kaydi ile kadrodaki gelis zamani arasindaki fark (onaydan ~40 ms sonra)
+REVIEW = 7 * 86_400_000   # ms: kabul edilen takasin en gec gerceklesmesi (inceleme / oylama suresi)
 
 
 def _from_history(league_id, season, data):
     """
-    ESPN gerceklesen takaslarin oyuncu listesini vermiyor (TRADE_UPHOLD / ACCEPT kayitlarinda 'items'
-    bos, bagli teklif kaydi da API'de yok). Bu yuzden oyuncularin sezon boyu sahiplik gecmisi kurulur:
-    draft, tarihli alim / birakmalar ve bugunku kadro (takasla gelenlerde gelis zamani). Bir oyuncu
-    alim ya da birakma olmadan X takimindan Y takimina gecmisse, aradaki X-Y takasiyla gitmistir.
+    ESPN gerceklesen takaslarin oyuncu listesini vermiyor (kabul / onay kayitlarinda 'items' bos, bagli
+    teklif kaydi API'de yok). Bu yuzden oyuncularin sezon boyu sahiplik gecmisi kurulur: draft, tarihli
+    alim / birakmalar, gunluk kadro dizilisleri ve bugunku kadro (takasla gelenlerde gelis zamani).
+    Bir oyuncu alim ya da birakma olmadan X takimindan Y takimina gecmisse, o aralikta gerceklesen X-Y
+    takasiyla gitmistir.
+
+    Aday takaslar kabul edilen tekliflerdir (TRADE_ACCEPT: kabul eden takim ve zaman). Lig yoneticisi
+    onayli liglerde onay kaydi gerceklesme anidir; uye oylamali liglerde onay / veto kayitlari tek tek
+    oylardir, gerceklesme kabulden birkac gun sonradir. Kesin anlar kadrodaki gelis zamanlarindan gelir.
+    Veto edilen takasta oyuncu el degistirmez, liste disi kalir.
     """
     import requests
     from services.espn_league import _cookies
@@ -150,30 +157,43 @@ def _from_history(league_id, season, data):
     with cf.ThreadPoolExecutor(8) as ex:
         txs = [t for chunk in ex.map(fetch, range(1, last + 1)) for t in chunk]
 
-    # Gerceklesen takaslar: bagli kayit kimligine gore; veto edilenler cikar
+    def when(x):
+        return int(x.get("processDate") or x.get("proposedDate") or 0)
+
+    # ---- aday takaslar
     groups = {}
     for t in txs:
         if t.get("type", "").startswith("TRADE") and (t.get("relatedTransactionId") or t.get("id")):
-            # Bagli kaydi olmayan (inceleme suresiz, dogrudan gerceklesen) takas kendi kimligiyle
             groups.setdefault(t.get("relatedTransactionId") or t["id"], []).append(t)
     trades = []
     for rel, recs in groups.items():
-        if any(x["type"] == "TRADE_VETO" and x.get("status") == "EXECUTED" for x in recs):
-            continue
-        done = [x for x in recs if x.get("status") == "EXECUTED" and x["type"] in ("TRADE_UPHOLD", "TRADE_ACCEPT")]
-        if not done:
-            continue
-        ms = max(int(x.get("processDate") or x.get("proposedDate") or 0) for x in done)
-        # Iki taraf: kabul eden (TRADE_ACCEPT) ve teklifi yapan (TRADE_UPHOLD kaydindaki takim; onayi lig
-        # yoneticisi verse de kayit teklif sahibinin takimiyla duser)
-        teams = {x.get("teamId") for x in recs if x.get("teamId") and x["type"] in ("TRADE_ACCEPT", "TRADE_UPHOLD")}
-        # Oyuncu listesi kayitta varsa dogrudan kullan
+        acc = [x for x in recs if x["type"] == "TRADE_ACCEPT" and x.get("status") != "CANCELED"]
         given = [{"pid": str(i["playerId"]), "from": i.get("fromTeamId"), "to": i.get("toTeamId")}
-                 for x in done for i in x.get("items") or [] if i.get("type") == "TRADE" and i.get("playerId") is not None]
+                 for x in recs if x.get("status") == "EXECUTED"
+                 for i in x.get("items") or [] if i.get("type") == "TRADE" and i.get("playerId") is not None]
+        if not acc and not given:
+            continue
+        vetoes = [x for x in recs if x["type"] == "TRADE_VETO" and x.get("status") == "EXECUTED"]
+        upholds = [x for x in recs if x["type"] == "TRADE_UPHOLD" and x.get("status") == "EXECUTED"]
+        if any(x.get("isLeagueManager") for x in vetoes) and not given:
+            continue                         # lig yoneticisi veto etti
+        ta = min(when(x) for x in (acc or recs))
+        teams = {x.get("teamId") for x in acc if x.get("teamId")}
+        if len(upholds) == 1 and not vetoes and upholds[0].get("teamId"):
+            # Tek onay, oy yok: yonetici onayi; kayit teklifi yapan takimla duser (takasin oteki tarafi)
+            teams.add(upholds[0]["teamId"])
         teams |= {m[k] for m in given for k in ("from", "to") if m.get(k)}
-        trades.append({"id": rel, "ms": ms, "teams": teams, "moves": given, "given": bool(given)})
+        exact = None
+        if given:
+            exact = max(when(x) for x in recs if x.get("status") == "EXECUTED")
+        else:
+            # Lig yoneticisinin onayi takasi aninda gerceklestirir
+            lm = [x for x in recs if x["type"] == "TRADE_UPHOLD" and x.get("status") == "EXECUTED" and x.get("isLeagueManager")]
+            if lm and not any(x["type"] == "TRADE_VETO" and x.get("isLeagueManager") for x in recs):
+                exact = max(when(x) for x in lm)
+        trades.append({"id": rel, "ta": ta, "ms": exact, "teams": teams, "moves": given, "given": bool(given), "seen": []})
 
-    # Sahiplik dayanaklari: (zaman, takim ya da None, tur)
+    # ---- sahiplik dayanaklari: (zaman, takim ya da None, tur)
     anchors = {}
 
     def add(pid, ms, team, kind):
@@ -184,38 +204,61 @@ def _from_history(league_id, season, data):
     for t in txs:
         if t.get("status") != "EXECUTED" or t.get("type") not in ("FREEAGENT", "WAIVER", "ROSTER"):
             continue
-        ms = int(t.get("processDate") or t.get("proposedDate") or 0)
+        ms = when(t)
         for it in t.get("items") or []:
             if it.get("type") == "LINEUP" and t.get("teamId") and it.get("playerId") is not None:
-                # Kadro dizilisi degisikligi: oyuncu o an bu takimda (ara duraklari ve geri donusleri gosterir)
+                # Kadro dizilisi: oyuncu o an bu takimda (ara duraklari ve geri donusleri gosterir)
                 add(it["playerId"], ms, t["teamId"], "lineup")
             elif it.get("type") == "ADD" and it.get("toTeamId"):
                 add(it["playerId"], ms, it["toTeamId"], "add")
             elif it.get("type") == "DROP" and it.get("fromTeamId"):
                 add(it["playerId"], ms - 1, it["fromTeamId"], "held")
                 add(it["playerId"], ms, None, "drop")
-    by_time = sorted(trades, key=lambda t: t["ms"])
 
-    def at(ms):
-        near = [t for t in by_time if abs(t["ms"] - ms) <= SLACK]
-        return min(near, key=lambda t: abs(t["ms"] - ms)) if near else None
-
-    now = max([t["ms"] for t in trades] + [0]) + 10 ** 10
+    # ---- kesin gerceklesme anlari: kadroda takasla gelenlerin gelis zamani
+    clusters = []
+    now = max([t["ta"] for t in trades] + [0]) + 10 ** 10
     for team in data.get("teams") or []:
         for e in (team.get("roster") or {}).get("entries") or []:
             pid = e.get("playerId") or ((e.get("playerPoolEntry") or {}).get("player") or {}).get("id")
             if not pid:
                 continue
             if e.get("acquisitionType") == "TRADE" and e.get("acquisitionDate"):
-                add(pid, int(e["acquisitionDate"]), team["id"], "traded_in")
-                t = at(int(e["acquisitionDate"]))
-                if t:
-                    t["teams"].add(team["id"])          # bu takim o takasta oyuncu aldi
+                ms = int(e["acquisitionDate"])
+                add(pid, ms, team["id"], "traded_in")
+                c = next((c for c in clusters if abs(c["ms"] - ms) <= SLACK), None)
+                if c is None:
+                    clusters.append({"ms": ms, "recv": {team["id"]}})
+                else:
+                    c["recv"].add(team["id"])
             add(pid, now, team["id"], "now")
+    for c in sorted(clusters, key=lambda c: c["ms"]):
+        t = next((t for t in trades if t["ms"] is not None and abs(t["ms"] - c["ms"]) <= SLACK), None)
+        if t is None:
+            cand = [t for t in trades if t["ms"] is None and t["ta"] - SLACK <= c["ms"] <= t["ta"] + REVIEW]
+            near = [t for t in cand if t["teams"] & c["recv"]]
+            pool = near or (cand if len(cand) == 1 else [])
+            t = max(pool, key=lambda t: t["ta"]) if pool else None
+        if t is None:
+            t = {"id": f"c{c['ms']}", "ta": c["ms"], "ms": None, "teams": set(), "moves": [], "given": False, "seen": []}
+            trades.append(t)
+        t["ms"] = c["ms"]
+        t["teams"] |= c["recv"]
+
+    def window(t):
+        return (t["ms"] - SLACK, t["ms"] + SLACK) if t["ms"] is not None else (t["ta"] - SLACK, t["ta"] + REVIEW)
+
+    def key(t):
+        return t["ms"] if t["ms"] is not None else t["ta"]
+    by_time = sorted(trades, key=key)
+
+    def at(ms):
+        near = [t for t in by_time if t["ms"] is not None and abs(t["ms"] - ms) <= SLACK]
+        return min(near, key=lambda t: abs(t["ms"] - ms)) if near else None
 
     def route(a, b, lo, hi, max_hops=3):
         """lo-hi arasinda a'dan b'ye takas zinciri. En kisa yol tek ise o; degilse None (belirsiz)."""
-        span = [t for t in by_time if lo - SLACK < t["ms"] <= hi + SLACK]
+        span = [t for t in by_time if window(t)[1] > lo and window(t)[0] <= hi]
 
         def walk(cur, i, hops):
             for j in range(i, len(span)):
@@ -241,10 +284,11 @@ def _from_history(league_id, season, data):
             return [(part[0], a, b)]
         return None
 
-    def record(path, pid):
+    def record(path, pid, t1, t2):
         for t, f, to in path or []:
             if not t.get("given") and not any(m["pid"] == pid for m in t["moves"]):
                 t["moves"].append({"pid": pid, "from": f, "to": to})
+                t["seen"].append((t1, t2))
 
     for pid, an in anchors.items():
         an.sort(key=lambda a: a[0])
@@ -261,26 +305,27 @@ def _from_history(league_id, season, data):
                     frm = m["from"]
                 else:
                     others = t["teams"] - {y}
-                    frm = x if x in t["teams"] else (next(iter(others)) if len(others) == 1 else None)
+                    # Oteki taraf bilinmiyorsa oyuncunun bir onceki takimi
+                    frm = x if (x in t["teams"] or not others) else (next(iter(others)) if len(others) == 1 else None)
                     if frm is None:
                         continue
-                    record([(t, frm, y)], pid)
+                    t["teams"].add(frm)
+                    record([(t, frm, y)], pid, t1, t2)
                 if frm != x:
-                    record(route(x, frm, t1, t["ms"] - 1), pid)
+                    record(route(x, frm, t1, t["ms"] - 1), pid, t1, t["ms"])
             else:
-                record(route(x, y, t1, t2), pid)
-    # Her gecis icin oyuncunun o takimda kaldigi son an: sonraki takas ya da birakma
-    events = {}
-    for pid, an in anchors.items():
-        events[pid] = [(ms, team) for ms, team, kind in an if kind in ("drop", "add")]
+                record(route(x, y, t1, t2), pid, t1, t2)
+
+    out = []
     for t in by_time:
-        for m in t["moves"]:
-            events.setdefault(m["pid"], []).append((t["ms"], m["to"]))
-    for t in by_time:
-        for m in t["moves"]:
-            later = sorted(e for e in events.get(m["pid"], []) if e[0] > t["ms"] + SLACK and e[1] != m["to"])
-            m["until"] = later[0][0] if later else None
-    return [{"ms": t["ms"], "moves": t["moves"], "confirmed": True} for t in by_time if t["moves"]]
+        if not t["moves"]:
+            continue                 # veto edilen ya da hic oyuncu el degistirmeyen teklif
+        ms = t["ms"]
+        if ms is None:
+            # Kesin an bilinmiyor: oyuncularin eski takimda son gorulmesinden sonra, kabulden once degil
+            ms = max([t["ta"]] + [s for s, _ in t["seen"]])
+        out.append({"ms": ms, "moves": t["moves"], "confirmed": True})
+    return out
 
 
 def _normalize(raw, team_ids):
