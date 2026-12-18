@@ -423,6 +423,30 @@ class Database:
                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
                )""",
             "CREATE INDEX IF NOT EXISTS career_scores_score ON career_scores (score DESC)",
+            # Oyun skor tablolari (GOAT Quiz, Six Degrees, Virtual GM): gunluk ve genel
+            """CREATE TABLE IF NOT EXISTS game_scores (
+                   id SERIAL PRIMARY KEY,
+                   game TEXT NOT NULL,
+                   day DATE NOT NULL,
+                   user_id INTEGER,
+                   owner TEXT NOT NULL,
+                   score REAL NOT NULL,
+                   detail JSONB,
+                   player TEXT,
+                   created_at TIMESTAMP NOT NULL DEFAULT NOW()
+               )""",
+            "CREATE INDEX IF NOT EXISTS game_scores_board ON game_scores (game, day, score DESC)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS game_scores_once ON game_scores (game, day, player) WHERE player IS NOT NULL",
+            # Time Machine: hangi eslesme kac kez oynandi, kim kac kez kazandi
+            """CREATE TABLE IF NOT EXISTS tm_matchups (
+                   key TEXT PRIMARY KEY,
+                   a TEXT NOT NULL,
+                   b TEXT NOT NULL,
+                   runs INTEGER NOT NULL DEFAULT 0,
+                   a_wins INTEGER NOT NULL DEFAULT 0,
+                   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+               )""",
+            "CREATE INDEX IF NOT EXISTS tm_matchups_runs ON tm_matchups (runs DESC)",
             # Kayitli mock draftlar (eskiden ilk kayitta tembel olusturuluyordu)
             """CREATE TABLE IF NOT EXISTS mock_drafts (
                    id SERIAL PRIMARY KEY,
@@ -704,6 +728,7 @@ class Database:
         for table in ("sessions", "watchlists", "user_preferences",
                       "mock_drafts", "user_trivia_history", "user_trivia_streak",
                       "season_win_picks", "promo_redemptions", "daily_stats", "game_streaks", "league_predictions", "watch_messages",
+                      "game_scores",
                       "user_leagues", "league_alert_log"):
             if self._run("SELECT to_regclass(%s)", ("public." + table,), fetch="value"):
                 self._run("DELETE FROM %s WHERE user_id = %%s" % table, (user_id,))
@@ -1327,6 +1352,74 @@ class Database:
     def career_recent_from_ip(self, ip, seconds=20):
         return self._run("SELECT COUNT(*) FROM career_scores WHERE ip = %s AND created_at > NOW() - (%s * INTERVAL '1 second')",
                          (ip, int(seconds)), fetch="value") or 0
+
+    # ==================== OYUN SKOR TABLOLARI ====================
+    # player: gunluk oyunda tek kayit icin kisi anahtari (uye kimligi ya da IP ozeti);
+    # ayni gun ikinci deneme tabloya girmez. Genel kayitlarda (Virtual GM) bos.
+
+    def add_game_score(self, game, day, user_id, owner, score, detail=None, player=None):
+        import json
+        row = self._run("INSERT INTO game_scores (game, day, user_id, owner, score, detail, player) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING RETURNING id",
+                        (game, day, user_id, owner, float(score), json.dumps(detail or {}), player), fetch="one")
+        return bool(row)
+
+    def game_top(self, game, day=None, limit=5, since_days=None):
+        where, args = ["game = %s"], [game]
+        if day is not None:
+            where.append("day = %s"); args.append(day)
+        if since_days:
+            where.append("created_at > NOW() - (%s * INTERVAL '1 day')"); args.append(int(since_days))
+        return self._run(f"SELECT owner, score, detail, created_at FROM game_scores WHERE {' AND '.join(where)} "
+                         "ORDER BY score DESC, created_at ASC LIMIT %s", (*args, int(limit)), fetch="all") or []
+
+    def game_rank(self, game, day, score):
+        r = self._run("SELECT (SELECT COUNT(*) FROM game_scores WHERE game = %s AND day = %s AND score > %s) + 1 AS rank, "
+                      "(SELECT COUNT(*) FROM game_scores WHERE game = %s AND day = %s) AS total",
+                      (game, day, float(score), game, day), fetch="one")
+        return (int(r["rank"]), int(r["total"])) if r else (None, None)
+
+    def game_stats(self, game, day):
+        return self._run("SELECT COUNT(*) AS n, AVG(score) AS avg, MAX(score) AS best FROM game_scores WHERE game = %s AND day = %s",
+                         (game, day), fetch="one") or {}
+
+    def game_avg(self, game, day, field):
+        """Gunun ortalamasi, detail icindeki bir sayisal alan uzerinden (quiz: dogru sayisi)."""
+        v = self._run("SELECT AVG((detail->>%s)::float) FROM game_scores WHERE game = %s AND day = %s",
+                      (field, game, day), fetch="value")
+        return float(v) if v is not None else None
+
+    def game_mine(self, game, day, player):
+        return self._run("SELECT score, detail FROM game_scores WHERE game = %s AND day = %s AND player = %s",
+                         (game, day, player), fetch="one")
+
+    def game_details(self, game, since_days=7, limit=2000):
+        rows = self._run("SELECT detail FROM game_scores WHERE game = %s AND created_at > NOW() - (%s * INTERVAL '1 day') "
+                         "ORDER BY created_at DESC LIMIT %s", (game, int(since_days), int(limit)), fetch="all") or []
+        return [r["detail"] for r in rows]
+
+    def game_count(self, game, since_days=None):
+        if since_days:
+            return self._run("SELECT COUNT(*) FROM game_scores WHERE game = %s AND created_at > NOW() - (%s * INTERVAL '1 day')",
+                             (game, int(since_days)), fetch="value") or 0
+        return self._run("SELECT COUNT(*) FROM game_scores WHERE game = %s", (game,), fetch="value") or 0
+
+    def tm_record(self, a, b, a_won):
+        key = f"{a}|{b}"
+        self._run("INSERT INTO tm_matchups (key, a, b, runs, a_wins) VALUES (%s, %s, %s, 1, %s) "
+                  "ON CONFLICT (key) DO UPDATE SET runs = tm_matchups.runs + 1, a_wins = tm_matchups.a_wins + EXCLUDED.a_wins, "
+                  "updated_at = NOW()", (key, a, b, 1 if a_won else 0))
+        return self._run("SELECT runs, a_wins FROM tm_matchups WHERE key = %s", (key,), fetch="one")
+
+    def tm_top(self, limit=10):
+        return self._run("SELECT a, b, runs, a_wins FROM tm_matchups ORDER BY runs DESC, updated_at DESC LIMIT %s",
+                         (int(limit),), fetch="all") or []
+
+    def tm_get(self, a, b):
+        return self._run("SELECT runs, a_wins FROM tm_matchups WHERE key = %s", (f"{a}|{b}",), fetch="one")
+
+    def tm_total(self):
+        return self._run("SELECT COALESCE(SUM(runs), 0) FROM tm_matchups", fetch="value") or 0
 
     def all_sims(self, limit=200):
         import json

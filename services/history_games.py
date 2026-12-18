@@ -125,17 +125,23 @@ def path(a, b, max_depth=8):
 
 @lru_cache(maxsize=1)
 def _stars():
-    """Oyun icin taninan oyuncular: kariyer toplam sayisi yuksek olanlar."""
+    """Oyun eslesmeleri icin taninan oyuncular: All-Star secimleri ve kariyer sayisi.
+    Az bilinen oyuncular baslangic ya da hedef olmaz (zincirin ortasinda olabilir)."""
     d = degrees()["players"]
-    return [pid for pid, p in sorted(d.items(), key=lambda kv: -kv[1]["c"])[:220]]
+    fame = lambda p: p.get("as", 0) * 2500 + p.get("c", 0)
+    pool = [pid for pid, p in d.items() if p.get("as", 0) >= 3 or p.get("c", 0) >= 17000]
+    pool.sort(key=lambda pid: -fame(d[pid]))
+    return pool[:200]
 
 
 def challenge(rng=None):
-    """Rastgele iki taninan oyuncu; en kisa zincir 3-4 halka (2-3 ara oyuncu)."""
+    """Rastgele iki taninan oyuncu; en kisa zincir 2-3 adim (araya 1-2 oyuncu)."""
     rng = rng or random.Random()
     stars = _stars()
-    for _ in range(60):
+    for _ in range(80):
         a, b = rng.sample(stars, 2)
+        if shared(a, b):
+            continue                      # dogrudan takim arkadasi: fazla kolay
         p = path(a, b)
         if p and 3 <= len(p) <= 4:
             return {"a": player(a), "b": player(b), "best": len(p) - 1}

@@ -1,40 +1,32 @@
 {% extends "base.html" %}
-{% block title %}Can You Be the GOAT? NBA History Quiz{% endblock %}
-{% block description %}15 NBA history questions from 1946 to today, 30 seconds each, three jokers. Champions, Finals, franchise names, records and scorigami. One wrong answer ends the run.{% endblock %}
+{% block title %}Can You Be the GOAT? Daily NBA History Quiz{% endblock %}
+{% block description %}A new NBA history quiz every day: the same 15 questions for everyone, 30 seconds each, three jokers. One wrong answer ends the run. See where you rank on today's leaderboard.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow">Game · NBA history quiz</div>
+  <div class="eyebrow">Game · daily NBA history quiz</div>
   <h1>Can You Be the GOAT?</h1>
-  <p>15 questions from 80 years of NBA history, easy to hard. 30 seconds each, one wrong answer ends the run. Three jokers: 50:50, a skip and extra time.</p>
+  <p>A new quiz every day: the same 15 questions for everyone, easy to hard. One wrong answer ends the run. Play once for the leaderboard, practice as much as you like.</p>
 </div>
+<div class="gq-layout">
 <section class="card gq" id="gq">
   <div class="gq-start" id="gqStart">
-    <div class="gq-hero">
-      <div class="gq-how">
-        <div><b>1</b><span><strong>15 questions</strong>Champions, Finals, old team names, records and scores, from easy to hard.</span></div>
-        <div><b>2</b><span><strong>30 seconds each</strong>One wrong answer or an empty clock ends the run.</span></div>
-        <div><b>3</b><span><strong>3 jokers</strong>Cut it to 50:50, skip a question or buy 15 more seconds. Once each.</span></div>
-      </div>
-      <ol class="gq-tiers" aria-label="Levels">
-        <li data-n="15"><span>GOAT</span><em>15</em></li>
-        <li data-n="13"><span>MVP</span><em>13+</em></li>
-        <li data-n="10"><span>All-Star</span><em>10+</em></li>
-        <li data-n="7"><span>Starter</span><em>7+</em></li>
-        <li data-n="4"><span>Role player</span><em>4+</em></li>
-        <li data-n="0"><span>Bench warmer</span><em>0+</em></li>
-      </ol>
+    <div class="gq-how">
+      <div><b>1</b><span><strong>15 questions</strong>Champions, Finals, old team names, records and scores, from easy to hard.</span></div>
+      <div><b>2</b><span><strong>30 seconds each</strong>One wrong answer or an empty clock ends the run.</span></div>
+      <div><b>3</b><span><strong>3 jokers</strong>Cut it to 50:50, skip a question or buy 15 more seconds. Once each.</span></div>
     </div>
     <div class="gq-go">
-      <button class="btn btn-primary gq-big" id="gqGo" type="button">Start the quiz</button>
-      <span class="muted small">Your best: <b id="gqBest">-</b></span>
+      <button class="btn btn-primary gq-big" id="gqDaily" type="button">Play today's quiz</button>
+      <button class="btn btn-ghost" id="gqPractice" type="button">Practice round</button>
     </div>
+    <p class="muted small" id="gqNote">Today's quiz counts once. Practice rounds are random and never go on the board.</p>
   </div>
   <div id="gqPlay" hidden>
     <div class="gq-top">
       <div class="gq-ladder" id="gqLadder" aria-hidden="true"></div>
       <div class="gq-timer"><i id="gqBar"></i></div>
-      <div class="gq-meta"><span id="gqNum"></span><span id="gqSec"></span></div>
+      <div class="gq-meta"><span id="gqNum"></span><span id="gqMode"></span><span id="gqSec"></span></div>
     </div>
     <h2 class="gq-q" id="gqQ"></h2>
     <div class="gq-opts" id="gqOpts"></div>
@@ -45,38 +37,82 @@
     </div>
   </div>
   <div class="gq-end" id="gqEnd" hidden>
-    <small>Your level</small>
+    <small id="gqEndLabel">Your level</small>
     <b id="gqTier"></b>
     <p id="gqSum" class="muted"></p>
-    <div class="tm-actions"><button class="btn btn-primary" type="button" id="gqAgain">Play again</button><button class="btn btn-ghost" type="button" id="gqShare">Share</button></div>
+    <p id="gqRank" class="gq-rank"></p>
+    <div class="tm-actions"><button class="btn btn-primary" type="button" id="gqAgain">Practice round</button><button class="btn btn-ghost" type="button" id="gqShare">Share</button></div>
   </div>
 </section>
-<p class="small muted" style="margin-top:16px">Questions are built from every final score since 1946-47 and player careers since 1979-80. More: <a href="/six-degrees">Six Degrees</a> · <a href="/time-machine">time machine</a> · <a href="/daily">daily mystery player</a></p>
+
+<aside class="card gq-board" id="gqBoard" aria-live="polite">
+  <h2 class="card-title">Today's leaderboard <span class="dim" id="gqBoardNo"></span></h2>
+  <div id="gqBoardBody"><p class="muted small">Loading...</p></div>
+  <ol class="gq-tiers" aria-label="Levels">
+    <li><span>GOAT</span><em>15</em></li><li><span>MVP</span><em>13+</em></li><li><span>All-Star</span><em>10+</em></li>
+    <li><span>Starter</span><em>7+</em></li><li><span>Role player</span><em>4+</em></li><li><span>Bench warmer</span><em>0+</em></li>
+  </ol>
+</aside>
+</div>
+<p class="small muted" style="margin-top:16px">Questions are built from every final score since 1946-47 and player careers since 1979-80. A new quiz goes live at midnight US Eastern. {% if not user %}<a href="/register">Create a free account</a> to show your name on the board instead of "Guest". {% endif %}More: <a href="/six-degrees">Six Degrees</a> · <a href="/time-machine">time machine</a></p>
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
   var TIERS = [[15, 'GOAT'], [13, 'MVP'], [10, 'All-Star'], [7, 'Starter'], [4, 'Role player'], [0, 'Bench warmer']];
   function tier(n) { for (var i = 0; i < TIERS.length; i++) if (n >= TIERS[i][0]) return TIERS[i][1]; }
-  var st = null, timer = null;
-  var best = 0;
-  try { best = parseInt(localStorage.getItem('hl_goat_best') || '0', 10) || 0; } catch (e) {}
-  $('gqBest').textContent = best ? best + ' / 15 (' + tier(best) + ')' : 'not played yet';
-  function markTier() { document.querySelectorAll('.gq-tiers li').forEach(function (li) { li.classList.toggle('mine', best > 0 && tier(best) === li.querySelector('span').textContent); }); }
-  markTier();
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Something went wrong.'); return d; }); });
+  }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+  function mmss(s) { s = s || 0; return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  var st = null, timer = null, boardData = null;
+
+  function paintBoard(b) {
+    boardData = b || boardData;
+    b = boardData;
+    if (!b) return;
+    $('gqBoardNo').textContent = b.number ? '· #' + b.number : '';
+    var h = '';
+    if (b.mine) {
+      h += '<div class="gq-me"><small>Your result today</small><b>' + b.mine.correct + ' / 15 · ' + esc(tier(b.mine.correct)) + '</b>' +
+        (b.rank ? '<span>#' + b.rank + ' of ' + b.total + ' players</span>' : '') + '</div>';
+      $('gqDaily').disabled = true; $('gqDaily').textContent = 'Played today: come back tomorrow';
+    }
+    h += '<div class="gq-sum"><span><b>' + (b.n || 0) + '</b>played today</span><span><b>' + (b.avg != null ? b.avg : '-') + '</b>average</span></div>';
+    if (b.top && b.top.length) {
+      h += '<ol class="gq-top5">' + b.top.map(function (r, i) {
+        return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + '</span><b>' + r.correct + '/15</b><em>' + mmss(r.secs) + '</em></li>';
+      }).join('') + '</ol>';
+    } else h += '<p class="muted small">Nobody has played today\'s quiz yet. Be the first.</p>';
+    $('gqBoardBody').innerHTML = h;
+  }
+  fetch('/api/goat-quiz/board').then(function (r) { return r.json(); }).then(paintBoard).catch(function () { $('gqBoardBody').innerHTML = '<p class="muted small">Leaderboard unavailable.</p>'; });
+
   function ladder() {
     var h = '';
     for (var i = 0; i < 15; i++) h += '<i class="' + (i < st.i ? 'ok' : i === st.i ? 'now' : '') + '"></i>';
     $('gqLadder').innerHTML = h;
   }
-  function start() {
-    fetch('/api/goat-quiz').then(function (r) { return r.json(); }).then(function (d) {
-      st = { qs: d.questions, spare: d.spare, i: 0, jokers: { half: 1, skip: 1, time: 1 }, seed: d.seed };
-      $('gqStart').hidden = true; $('gqEnd').hidden = true; $('gqPlay').hidden = false;
-      $('gq').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      document.querySelectorAll('[data-j]').forEach(function (b) { b.disabled = false; });
-      show();
-    });
+  function begin(mode, data) {
+    st = { mode: mode, qs: data.questions, spare: data.spare || [], i: 0, jokers: { half: 1, skip: 1, time: 1 }, busy: false };
+    $('gqStart').hidden = true; $('gqEnd').hidden = true; $('gqPlay').hidden = false;
+    $('gqMode').textContent = mode === 'daily' ? "Today's quiz" : 'Practice';
+    document.querySelectorAll('[data-j]').forEach(function (b) { b.disabled = false; });
+    $('gq').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    show();
   }
+  $('gqDaily').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    post('/api/goat-quiz/daily/start').then(function (d) {
+      if (d.played) { paintBoard(d.board); return; }
+      begin('daily', d);
+    }).catch(function (e) { btn.disabled = false; $('gqNote').textContent = e.message; });
+  });
+  function practice() { fetch('/api/goat-quiz').then(function (r) { return r.json(); }).then(function (d) { begin('practice', d); }); }
+  $('gqPractice').addEventListener('click', practice);
+  $('gqAgain').addEventListener('click', practice);
+
   function show() {
     var q = st.qs[st.i];
     ladder();
@@ -88,48 +124,72 @@
       b.addEventListener('click', function () { answer(o, b); });
       box.appendChild(b);
     });
-    st.left = 30; tick();
-    clearInterval(timer); timer = setInterval(function () { st.left--; tick(); if (st.left <= 0) { clearInterval(timer); end(false, null); } }, 1000);
+    st.left = 30; st.busy = false; tick();
+    clearInterval(timer);
+    timer = setInterval(function () { st.left--; tick(); if (st.left <= 0) { clearInterval(timer); answer('', null); } }, 1000);
   }
-  function tick() { $('gqSec').textContent = st.left + 's'; $('gqBar').style.width = Math.max(0, st.left / 30 * 100) + '%'; $('gqBar').className = st.left <= 8 ? 'low' : ''; }
+  function tick() { $('gqSec').textContent = Math.max(0, st.left) + 's'; $('gqBar').style.width = Math.max(0, st.left / 30 * 100) + '%'; $('gqBar').className = st.left <= 8 ? 'low' : ''; }
+  function reveal(right, btn, ok) {
+    document.querySelectorAll('.gq-opt').forEach(function (b) { b.disabled = true; if (b.textContent === right) b.classList.add('right'); });
+    if (btn && !ok) btn.classList.add('wrong');
+  }
   function answer(o, btn) {
+    if (st.busy) return; st.busy = true;
     clearInterval(timer);
     var q = st.qs[st.i];
-    document.querySelectorAll('.gq-opt').forEach(function (b) { b.disabled = true; if (b.textContent === q.a) b.classList.add('right'); });
-    if (o !== q.a) { btn.classList.add('wrong'); setTimeout(function () { end(false, q); }, 1300); return; }
-    setTimeout(function () { st.i++; if (st.i >= 15) end(true, null); else show(); }, 900);
+    if (st.mode === 'practice') {
+      var ok = o === q.a;
+      reveal(q.a, btn, ok);
+      if (!ok) { setTimeout(function () { end(st.i, q.a, q.x, null); }, 1300); return; }
+      setTimeout(function () { st.i++; if (st.i >= 15) end(15, null, null, null); else show(); }, 900);
+      return;
+    }
+    post('/api/goat-quiz/daily/answer', { a: o }).then(function (d) {
+      reveal(d.answer, btn, d.correct);
+      if (!d.correct) { setTimeout(function () { end(st.i, d.answer, d.x, d.board); }, 1300); return; }
+      setTimeout(function () { st.i++; if (d.done) end(15, null, null, d.board); else show(); }, 900);
+    }).catch(function (e) { $('gqQ').textContent = e.message; });
   }
-  function end(won, q) {
+  function end(n, right, x, board) {
     clearInterval(timer);
-    var n = st.i;
     $('gqPlay').hidden = true; $('gqEnd').hidden = false;
+    $('gqEndLabel').textContent = st.mode === 'daily' ? "Today's quiz · your level" : 'Practice · your level';
     $('gqTier').textContent = tier(n);
     var txt = n + ' of 15 correct.';
-    if (!won && q) txt += ' The answer was ' + q.a + (q.x ? ' (' + q.x + ')' : '') + '.';
-    else if (!won) txt += ' Time ran out.';
+    if (n < 15) txt += right ? ' The answer was ' + right + (x ? ' (' + x + ')' : '') + '.' : ' Time ran out.';
     $('gqSum').textContent = txt;
-    if (n > best) { best = n; try { localStorage.setItem('hl_goat_best', String(n)); } catch (e) {} }
-    $('gqBest').textContent = best + ' / 15 (' + tier(best) + ')'; markTier();
+    $('gqRank').textContent = '';
+    if (board) {
+      paintBoard(board);
+      if (board.rank) $('gqRank').textContent = 'You are #' + board.rank + ' of ' + board.total + ' on today\'s leaderboard.';
+    }
     st.score = n;
   }
   document.querySelectorAll('[data-j]').forEach(function (b) {
     b.addEventListener('click', function () {
       var j = b.dataset.j;
-      if (!st || !st.jokers[j]) return;
+      if (!st || !st.jokers[j] || st.busy) return;
       st.jokers[j] = 0; b.disabled = true;
       var q = st.qs[st.i];
-      if (j === 'half') {
-        var wrong = Array.prototype.filter.call(document.querySelectorAll('.gq-opt'), function (x) { return x.textContent !== q.a; });
-        wrong.sort(function () { return Math.random() - 0.5; }).slice(0, 2).forEach(function (x) { x.disabled = true; x.classList.add('gone'); });
-      } else if (j === 'skip') {
-        if (st.spare.length) { st.qs[st.i] = st.spare.shift(); show(); }
-      } else if (j === 'time') { st.left += 15; tick(); }
+      function half(remove) {
+        document.querySelectorAll('.gq-opt').forEach(function (x) { if (remove.indexOf(x.textContent) >= 0) { x.disabled = true; x.classList.add('gone'); } });
+      }
+      if (st.mode === 'practice') {
+        if (j === 'half') half(q.o.filter(function (o) { return o !== q.a; }).sort(function () { return Math.random() - 0.5; }).slice(0, 2));
+        else if (j === 'skip' && st.spare.length) { st.qs[st.i] = st.spare.shift(); show(); }
+        else if (j === 'time') { st.left += 15; tick(); }
+        return;
+      }
+      post('/api/goat-quiz/daily/joker', { kind: j }).then(function (d) {
+        if (j === 'half') half(d.remove || []);
+        else if (j === 'skip') { st.qs[st.i] = { q: d.q, o: d.o }; show(); }
+        else { st.left += 15; tick(); }
+      }).catch(function () {});
     });
   });
-  $('gqGo').addEventListener('click', start);
-  $('gqAgain').addEventListener('click', start);
   $('gqShare').addEventListener('click', function () {
-    var text = 'Can You Be the GOAT? I got ' + st.score + ' of 15 NBA history questions: ' + tier(st.score) + '.';
+    var daily = st.mode === 'daily' && boardData && boardData.number;
+    var text = (daily ? "Can You Be the GOAT? #" + boardData.number + ': ' : 'Can You Be the GOAT? ') + st.score + '/15, ' + tier(st.score) + '.';
     var url = location.origin + '/goat-quiz';
     if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}

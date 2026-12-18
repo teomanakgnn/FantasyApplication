@@ -58,7 +58,29 @@
   </section>
 </div>
 {% endif %}
-<p class="small muted" style="margin-top:16px">Rosters are this season's players with three or more games, on their current team. A team's strength is its top ten players' value, stars weighted most; each point of strength is worth about 9 Elo. The rest of the season, the play-in and the playoffs are then played 4,000 times. Injured players who have not played are not listed. More: <a href="/nba/forecast">real playoff odds</a> · <a href="/trade-analyzer">fantasy trade analyzer</a> · <a href="/time-machine">time machine</a></p>
+
+{% if board %}
+<div class="hx-two vg-boards">
+  <section class="card">
+    <h2 class="card-title">Best GM moves this week <span class="dim">· {{ "{:,}".format(board.runs) }} seasons replayed</span></h2>
+    {% if board.moves %}
+    <ol class="vg-moves">{% for m in board.moves %}
+      <li>
+        <div class="vg-mv-h"><b>{{ m.nick }}</b><span class="good">+{{ m.gain|round(1) }} pts</span><small>title {{ (m.before * 100)|round|int }}% to {{ (m.after * 100)|round|int }}% · {{ m.owner }}</small></div>
+        {% for t in m.trades %}<div class="vg-mv-t">Got <b>{{ t.get|join(', ') }}</b> from the {{ t.partner }} for {{ t.give|join(', ') }}</div>{% endfor %}
+      </li>{% endfor %}
+    </ol>
+    {% else %}<p class="muted small">No trades this week yet. Make the first big move.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2 class="card-title">Most wanted players</h2>
+    {% if board.wanted %}
+    <ol class="vg-wanted">{% for name, n in board.wanted %}<li><span>{{ name }}</span><b>{{ n }} trade{{ 's' if n != 1 }}</b></li>{% endfor %}</ol>
+    {% else %}<p class="muted small">Players traded for most often this week show up here.</p>{% endif %}
+  </section>
+</div>
+{% endif %}
+<p class="small muted" style="margin-top:16px">{% if not user %}<a href="/register">Create a free account</a> to put your name on your moves. {% endif %}Rosters are this season's players with three or more games, on their current team. A team's strength is its top ten players' value, stars weighted most; each point of strength is worth about 9 Elo. The rest of the season, the play-in and the playoffs are then played 4,000 times. Injured players who have not played are not listed. More: <a href="/nba/forecast">real playoff odds</a> · <a href="/trade-analyzer">fantasy trade analyzer</a> · <a href="/time-machine">time machine</a></p>
 
 <script>
 (function () {

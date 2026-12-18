@@ -56,8 +56,12 @@ def strength(players):
 
 def evaluate(team, trades):
     """Takaslari dogrular ve sezonu yeniden oynatir. (hata, sonuc)"""
-    base = rosters()
-    fc = forecast.forecast()
+    try:
+        base = rosters()
+        fc = forecast.forecast()
+    except Exception as exc:
+        print(f"virtual gm data failed: {exc}")
+        return "Rosters are unavailable right now. Try again shortly.", None
     if not base or not fc:
         return "unavailable", None
     if team not in base:

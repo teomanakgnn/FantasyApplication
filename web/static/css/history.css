@@ -88,8 +88,8 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 /* Zaman makinesi */
 .tm-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: end; }
 .tm-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tm-side label, .fl-form label { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.tm-side select, .fl-form select, .sd-input input { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
+.tm-side label { font-size: .75rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.tm-side select, .sd-input input { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
   border-radius: 10px; padding: 9px 10px; font: inherit; }
 .tm-vs { font-weight: 900; color: var(--muted); padding-bottom: 10px; }
 .tm-board { margin-top: 14px; }
@@ -117,22 +117,6 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
   .tm-vs { padding: 0; text-align: center; }
   .tm-games li { grid-template-columns: 1fr; gap: 2px; }
 }
-
-/* Taraftar hayatin */
-.fl-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.fl-form label { display: flex; flex-direction: column; gap: 6px; }
-@media (max-width: 600px) { .fl-form { grid-template-columns: minmax(0, 1fr); } }
-.fl-card { margin-top: 14px; }
-.fl-head { display: flex; gap: 14px; align-items: center; margin-bottom: 12px; }
-.fl-head div { display: flex; flex-direction: column; }
-.fl-head small { color: var(--muted); }
-.fl-head b { font-size: 1.15rem; }
-.fl-stats { margin-bottom: 6px; }
-.fl-moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 10px; }
-.fl-moments div { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border-left: 3px solid var(--bad); }
-.fl-moments .fl-joy { border-left-color: var(--good); }
-.fl-moments small { color: var(--muted); font-size: .72rem; text-transform: uppercase; font-weight: 800; }
-.fl-moments span { color: var(--muted); font-size: .8rem; }
 
 /* Six Degrees */
 .sd-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
@@ -224,7 +208,7 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 /* ---------- Duzen duzeltmeleri ve ortak parcalar ---------- */
 /* Izgaralardaki kartlar ust bosluk almasin (genel .card + .card kurali kaydiriyordu) */
 .hx-hub > .card, .hx-two > .card, .hx-dyn > .card, .hx-fr > .card, .hx-round .card, .vg-grid > .card,
-.nb-confs > .card, .hx-champs > *, .fl-moments > * { margin-top: 0 !important; }
+.nb-confs > .card, .hx-champs > * { margin-top: 0 !important; }
 .hx-two > .card, .vg-grid > .card { height: 100%; }
 
 /* Bolum sekmeleri */
@@ -292,3 +276,59 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .vg-actions { align-items: center; margin-top: 6px; }
 .vg-spacer { flex: 1; }
 .vg-deal .sd-msg:empty { display: none; }
+
+/* Time Machine: en cok oynanan eslesmeler */
+.tm-count { margin-top: 6px; }
+.tm-pop-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tm-pop-list a { display: grid; grid-template-columns: 28px minmax(0, 1fr) 120px 110px 90px; gap: 12px; align-items: center;
+  padding: 9px 10px; border-radius: 10px; color: var(--text); text-decoration: none; }
+.tm-pop-list a:hover { background: var(--surface-2); }
+.tm-pop-n { color: var(--muted); font-weight: 800; text-align: center; }
+.tm-pop-t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-pop-t i { font-style: normal; color: var(--muted); font-weight: 600; margin: 0 4px; }
+.tm-pop-bar { height: 6px; border-radius: 3px; background: var(--bad); overflow: hidden; }
+.tm-pop-bar i { display: block; height: 100%; background: var(--accent); }
+.tm-pop-s { color: var(--muted); font-size: .8rem; }
+.tm-pop-r { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 700px) {
+  .tm-pop-list a { grid-template-columns: 24px minmax(0, 1fr) auto; row-gap: 4px; }
+  .tm-pop-bar, .tm-pop-s { grid-column: 2 / 3; }
+  .tm-pop-r { grid-row: 1; grid-column: 3; }
+}
+
+/* Skor tablolari (GOAT, Six Degrees) */
+.gq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+@media (max-width: 960px) { .gq-layout { grid-template-columns: minmax(0, 1fr); } }
+.gq-layout > .card { margin-top: 0 !important; }
+.gq-board .gq-tiers { margin-top: 14px; }
+.gq-me { display: flex; flex-direction: column; padding: 12px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent); margin-bottom: 10px; }
+.gq-me small { color: var(--muted); font-size: .7rem; text-transform: uppercase; font-weight: 800; }
+.gq-me b { font-size: 1.1rem; }
+.gq-me span { color: var(--muted); font-size: .85rem; }
+.gq-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.gq-sum span { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-size: .75rem; }
+.gq-sum b { color: var(--text); font-size: 1.2rem; }
+.gq-top5 { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gq-top5 li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 44px; gap: 8px; align-items: center; padding: 7px 6px; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.gq-top5 .n { color: var(--muted); font-weight: 800; }
+.gq-top5 li:first-child .n { color: var(--gold); }
+.gq-top5 .o { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gq-top5 em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.gq-rank { font-weight: 700; color: var(--accent); margin: 0; }
+.gq-go .btn:disabled { opacity: .7; }
+.sd-mode { margin-bottom: 10px; }
+.sd-dist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.sd-dist div { display: grid; grid-template-columns: 64px 1fr 30px; gap: 8px; align-items: center; font-size: .8rem; color: var(--muted); }
+.sd-dist i { display: block; height: 8px; border-radius: 4px; background: var(--accent); }
+.sd-dist b { color: var(--text); text-align: right; }
+
+/* Virtual GM haftalik tablo */
+.vg-boards { margin-top: 14px; }
+.vg-moves { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; }
+.vg-mv-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.vg-mv-h small { color: var(--muted); flex-basis: 100%; }
+.vg-mv-t { color: var(--muted); font-size: .85rem; }
+.vg-mv-t b { color: var(--text); }
+.vg-wanted { margin: 0; padding-left: 20px; }
+.vg-wanted li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.vg-wanted b { color: var(--muted); font-weight: 700; }

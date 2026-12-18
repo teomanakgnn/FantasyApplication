@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}NBA History Since 1946: Dynasties, Elo, Playoffs &amp; Scorigami{% endblock %}
-{% block description %}Every NBA season since 1946-47 in one place: dynasties and title droughts, Elo ratings for every franchise, every playoff bracket, Scorigami and history games like the Time Machine and Your Fan Life.{% endblock %}
+{% block description %}Every NBA season since 1946-47 in one place: dynasties and title droughts, Elo ratings for every franchise, every playoff bracket, Scorigami and history games like the Time Machine and Six Degrees.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 {% include "partials/history_tabs.html" %}
@@ -16,7 +16,6 @@
   <a class="card hx-tile" href="/nba/history/playoffs"><b>Playoff History</b><span>Every bracket since 1947: series, results, champions</span></a>
   <a class="card hx-tile" href="/nba/history/scorigami"><b>Scorigami</b><span>Every final score ever, and the ones never seen</span></a>
   <a class="card hx-tile is-play" href="/time-machine"><b>Time Machine</b><span>Any two teams in history, head to head</span></a>
-  <a class="card hx-tile is-play" href="/fan-life"><b>Your Fan Life</b><span>Your team since you were born: joy, scars and a card to share</span></a>
   <a class="card hx-tile is-play" href="/six-degrees"><b>Six Degrees</b><span>Link any two players through teammates</span></a>
   <a class="card hx-tile is-play" href="/virtual-gm"><b>Virtual GM</b><span>Run a team, make three trades, replay the season</span></a>
   <a class="card hx-tile is-play" href="/goat-quiz"><b>Can You Be the GOAT?</b><span>15 history questions, 3 jokers, 30 seconds each</span></a>

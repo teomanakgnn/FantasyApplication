@@ -77,7 +77,6 @@ NAV = [
         ("goat", "/goat-quiz", "GOAT Quiz"),
         ("sixdeg", "/six-degrees", "Six Degrees"),
         ("timemachine", "/time-machine", "Time Machine"),
-        ("fanlife", "/fan-life", "Your Fan Life"),
         ("tiers", "/tier-list", "Tier List"),
         ("bracket", "/bracket", "Playoff Bracket"),
     ]},

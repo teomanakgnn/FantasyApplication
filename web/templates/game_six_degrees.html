@@ -1,26 +1,30 @@
 {% extends "base.html" %}
-{% block title %}NBA Six Degrees: Link Any Two Players Through Teammates{% endblock %}
-{% block description %}Connect any two NBA players through teammates since {{ label(first) }}: find the shortest chain from Michael Jordan to Victor Wembanyama, or play the daily-style challenge and beat the best path.{% endblock %}
+{% block title %}NBA Six Degrees: Daily Teammate Puzzle{% endblock %}
+{% block description %}Link two famous NBA players through teammates since {{ label(first) }}. A new pair every day for everyone, a leaderboard for the fewest steps and fastest time, free play and a link finder.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow">Game · since 1985-86</div>
+  <div class="eyebrow">Game · daily teammate puzzle</div>
   <h1>Six Degrees</h1>
-  <p>Link two NBA players through teammates. Two players are linked if they played for the same team in the same season. {{ "{:,}".format(n_players) }} players since {{ label(first) }}.</p>
+  <p>Link two NBA stars through teammates: two players are linked if they played for the same team in the same season. A new pair every day, the same for everyone. {{ "{:,}".format(n_players) }} players since {{ label(first) }}.</p>
 </div>
 <div class="sd-tabs" role="tablist">
-  <button class="btn btn-sm" role="tab" aria-selected="true" data-tab="play">Play</button>
+  <button class="btn btn-sm" role="tab" aria-selected="true" data-tab="daily">Today's pair</button>
+  <button class="btn btn-sm btn-ghost" role="tab" aria-selected="false" data-tab="free">Free play</button>
   <button class="btn btn-sm btn-ghost" role="tab" aria-selected="false" data-tab="find">Find a link</button>
 </div>
 
+<div class="gq-layout">
+<div>
 <section class="card sd-panel" id="sdPlay">
+  <div class="sd-mode muted small" id="sdMode"></div>
   <div class="sd-goal">
     <div class="sd-end"><small>Start</small><b id="sdA">...</b></div>
     <div class="sd-par"><b id="sdSteps">0</b><small>steps</small><span id="sdBest"></span></div>
     <div class="sd-end is-target"><small>Reach</small><b id="sdB">...</b></div>
   </div>
   <ol class="sd-chain" id="sdChain"></ol>
-  <div class="sd-input">
+  <div class="sd-input" id="sdInWrap">
     <input id="sdIn" type="text" autocomplete="off" placeholder="Type a teammate of the last player" aria-label="Next player">
     <ul class="sd-sug" id="sdSug" role="listbox"></ul>
   </div>
@@ -28,7 +32,7 @@
   <div class="tm-actions">
     <button class="btn btn-ghost btn-sm" type="button" id="sdUndo">Undo</button>
     <button class="btn btn-ghost btn-sm" type="button" id="sdGive">Show the shortest link</button>
-    <button class="btn btn-sm btn-primary" type="button" id="sdNew">New pair</button>
+    <button class="btn btn-sm btn-primary" type="button" id="sdNew" hidden>New pair</button>
     <button class="btn btn-ghost btn-sm" type="button" id="sdShare" hidden>Share</button>
   </div>
 </section>
@@ -41,14 +45,26 @@
   <ol class="sd-chain" id="sdFound"></ol>
   <div class="sd-msg" id="sdFmsg" aria-live="polite"></div>
 </section>
-<p class="small muted" style="margin-top:16px">Rosters come from ESPN season stats. A player traded during a season is listed with his last team that season, and before 1994-95 only the more prominent players are included, so some real links are missing. More: <a href="/goat-quiz">GOAT quiz</a> · <a href="/grid">3x3 Grid</a> · <a href="/time-machine">time machine</a></p>
+</div>
+
+<aside class="card gq-board" aria-live="polite">
+  <h2 class="card-title">Today's leaderboard <span class="dim" id="sdNo"></span></h2>
+  <div id="sdBoard"><p class="muted small">Loading...</p></div>
+</aside>
+</div>
+<p class="small muted" style="margin-top:16px">Rosters through 2021-22 come from FiveThirtyEight's RAPTOR archive (CC BY 4.0), later seasons from ESPN; a player traded during a season counts for both teams. Start and end players are always established names: multiple All-Stars or long careers. Giving up on today's pair keeps you off the board. {% if not user %}<a href="/register">Create a free account</a> to show your name instead of "Guest". {% endif %}More: <a href="/goat-quiz">GOAT quiz</a> · <a href="/grid">3x3 Grid</a> · <a href="/time-machine">time machine</a></p>
 
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
   function api(path) { return fetch(path).then(function (r) { return r.json(); }); }
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || 'Something went wrong.'); return d; }); });
+  }
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : String(t); return d.innerHTML; }
+  function mmss(s) { s = s || 0; return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
   function years(p) { return p.from === p.to ? (p.from - 1) + '-' + String(p.from).slice(2) : (p.from - 1) + '-' + String(p.to).slice(2); }
-  // Otomatik tamamlama
   function autocomplete(input, list, onPick) {
     var timer = null, items = [], active = -1;
     function close() { list.innerHTML = ''; items = []; active = -1; }
@@ -67,9 +83,7 @@
       clearTimeout(timer);
       var q = input.value.trim();
       if (q.length < 2) { close(); return; }
-      timer = setTimeout(function () {
-        api('/api/six-degrees/search?q=' + encodeURIComponent(q)).then(function (d) { items = d.players || []; active = items.length ? 0 : -1; render(); });
-      }, 160);
+      timer = setTimeout(function () { api('/api/six-degrees/search?q=' + encodeURIComponent(q)).then(function (d) { items = d.players || []; active = items.length ? 0 : -1; render(); }); }, 160);
     });
     input.addEventListener('keydown', function (e) {
       if (!items.length) return;
@@ -82,7 +96,7 @@
   }
   function chainHtml(ol, path) {
     ol.innerHTML = '';
-    if (ol.id === 'sdChain' && $('sdSteps')) $('sdSteps').textContent = Math.max(0, path.length - 1);
+    if (ol.id === 'sdChain') $('sdSteps').textContent = Math.max(0, path.length - 1);
     path.forEach(function (step) {
       var li = document.createElement('li');
       li.innerHTML = (step.via ? '<small></small>' : '') + '<b></b>';
@@ -91,17 +105,63 @@
       ol.appendChild(li);
     });
   }
+  // Skor tablosu
+  var daily = null;
+  function paintBoard(b) {
+    if (!b) { $('sdBoard').innerHTML = '<p class="muted small">Leaderboard unavailable.</p>'; return; }
+    $('sdNo').textContent = b.number ? '· #' + b.number : '';
+    var h = '';
+    if (daily && daily.mine) h += '<div class="gq-me"><small>Your result today</small><b>' + daily.mine.steps + ' steps · ' + mmss(daily.mine.secs) + '</b>' +
+      (daily.rank ? '<span>#' + daily.rank + ' of ' + daily.total + '</span>' : '') + '</div>';
+    h += '<div class="gq-sum"><span><b>' + (b.n || 0) + '</b>solved today</span><span><b>' + (daily && daily.best ? daily.best : '-') + '</b>best possible</span></div>';
+    if (b.dist && b.dist.length) {
+      var max = Math.max.apply(null, b.dist.map(function (x) { return x.n; }));
+      h += '<div class="sd-dist">' + b.dist.map(function (x) {
+        return '<div><span>' + x.steps + ' steps</span><i style="width:' + Math.max(6, x.n / max * 100) + '%"></i><b>' + x.n + '</b></div>';
+      }).join('') + '</div>';
+    }
+    if (b.top && b.top.length) {
+      h += '<ol class="gq-top5">' + b.top.map(function (r, i) {
+        return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + '</span><b>' + r.steps + ' steps</b><em>' + mmss(r.secs) + '</em></li>';
+      }).join('') + '</ol>';
+    } else h += '<p class="muted small">Nobody has solved today\'s pair yet.</p>';
+    $('sdBoard').innerHTML = h;
+  }
   // Oyun
   var game = null;
-  function newGame() {
-    $('sdMsg').textContent = ''; $('sdShare').hidden = true; $('sdIn').disabled = false;
-    api('/api/six-degrees/challenge').then(function (c) {
-      game = { a: c.a, b: c.b, best: c.best, chain: [{ player: c.a, via: null }], done: false };
-      $('sdA').textContent = c.a.name; $('sdB').textContent = c.b.name;
-      $('sdBest').textContent = c.best ? 'Best possible: ' + c.best : '';
-      chainHtml($('sdChain'), game.chain);
-      $('sdIn').focus();
+  function setup(c, mode) {
+    game = { mode: mode, a: c.a, b: c.b, best: c.best, chain: [{ player: c.a, via: null }], done: false, t0: Date.now(), gaveUp: false };
+    $('sdA').textContent = c.a.name; $('sdB').textContent = c.b.name;
+    $('sdBest').textContent = c.best ? 'Best possible: ' + c.best : '';
+    $('sdMode').textContent = mode === 'daily' ? "Today's pair #" + c.number + ': the same for everyone. Your first solve goes on the board.' : 'Free play: a random pair of stars. Not on the board.';
+    $('sdMsg').textContent = ''; $('sdShare').hidden = true; $('sdIn').disabled = false; $('sdInWrap').hidden = false;
+    $('sdNew').hidden = mode === 'daily';
+    chainHtml($('sdChain'), game.chain);
+  }
+  function loadDaily() {
+    api('/api/six-degrees/daily').then(function (c) {
+      daily = c; setup(c, 'daily'); paintBoard(c.board);
+      if (c.mine) {
+        game.done = true; $('sdIn').disabled = true; $('sdInWrap').hidden = true;
+        chainHtml($('sdChain'), c.mine.chain.map(function (n, i) { return { player: { name: n }, via: i ? '' : null }; }));
+        $('sdChain').querySelectorAll('small').forEach(function (s) { s.remove(); });
+        $('sdMsg').textContent = 'You solved today\'s pair in ' + c.mine.steps + ' steps. New pair tomorrow; try free play meanwhile.';
+      }
     });
+  }
+  function newFree() { api('/api/six-degrees/challenge').then(function (c) { setup(c, 'free'); }); }
+  function solved() {
+    var steps = game.chain.length - 1, secs = Math.round((Date.now() - game.t0) / 1000);
+    game.done = true; $('sdIn').disabled = true; $('sdShare').hidden = false;
+    var msg = 'Linked in ' + steps + ' step' + (steps === 1 ? '' : 's') + (game.best ? (steps <= game.best ? ': the shortest possible.' : '. The shortest takes ' + game.best + '.') : '.');
+    $('sdMsg').textContent = msg;
+    if (game.mode === 'daily' && !game.gaveUp) {
+      post('/api/six-degrees/daily', { chain: game.chain.map(function (s) { return s.player.id; }), secs: secs }).then(function (d) {
+        daily.mine = d.mine; daily.rank = d.rank; daily.total = d.total;
+        paintBoard(d.board);
+        $('sdMsg').textContent = msg + (d.rank ? ' You are #' + d.rank + ' of ' + d.total + ' today.' : '');
+      }).catch(function (e) { $('sdMsg').textContent = msg + ' ' + e.message; });
+    }
   }
   function add(p) {
     if (!game || game.done) return;
@@ -112,31 +172,27 @@
       game.chain.push({ player: p, via: d.shared[d.shared.length - 1].label });
       chainHtml($('sdChain'), game.chain);
       $('sdMsg').textContent = '';
-      if (p.id === game.b.id) {
-        var steps = game.chain.length - 1;
-        game.done = true; $('sdIn').disabled = true; $('sdShare').hidden = false;
-        $('sdMsg').textContent = 'Linked in ' + steps + ' step' + (steps === 1 ? '' : 's') + (game.best ? (steps <= game.best ? '. That is the shortest possible link.' : '. The shortest takes ' + game.best + '.') : '.');
-      } else {
-        // Hedefle dogrudan takim arkadasi mi? Ipucu
-        api('/api/six-degrees/link?a=' + p.id + '&b=' + game.b.id).then(function (x) {
-          if (x.shared && x.shared.length) $('sdMsg').textContent = p.name + ' played with ' + game.b.name + '. Add ' + game.b.name + ' to finish.';
-        });
-      }
+      if (p.id === game.b.id) solved();
+      else api('/api/six-degrees/link?a=' + p.id + '&b=' + game.b.id).then(function (x) {
+        if (x.shared && x.shared.length) $('sdMsg').textContent = p.name + ' played with ' + game.b.name + '. Add ' + game.b.name + ' to finish.';
+      });
     });
   }
   autocomplete($('sdIn'), $('sdSug'), add);
   $('sdUndo').addEventListener('click', function () { if (game && !game.done && game.chain.length > 1) { game.chain.pop(); chainHtml($('sdChain'), game.chain); $('sdMsg').textContent = ''; } });
-  $('sdNew').addEventListener('click', newGame);
+  $('sdNew').addEventListener('click', newFree);
   $('sdGive').addEventListener('click', function () {
-    if (!game) return;
+    if (!game || game.done) return;
+    if (game.mode === 'daily' && !confirm('Show the answer? You will not go on today\'s leaderboard.')) return;
     api('/api/six-degrees/path?a=' + game.a.id + '&b=' + game.b.id).then(function (d) {
       if (!d.path) { $('sdMsg').textContent = 'No link found in our rosters.'; return; }
-      game.done = true; $('sdIn').disabled = true;
+      game.done = true; game.gaveUp = true; $('sdIn').disabled = true;
       chainHtml($('sdChain'), d.path); $('sdMsg').textContent = 'The shortest link: ' + (d.path.length - 1) + ' steps.';
     });
   });
   $('sdShare').addEventListener('click', function () {
-    var text = 'Six Degrees: I linked ' + game.a.name + ' to ' + game.b.name + ' in ' + (game.chain.length - 1) + ' steps (' + game.chain.map(function (s) { return s.player.name; }).join(' > ') + ').';
+    var steps = game.chain.length - 1;
+    var text = (game.mode === 'daily' ? 'Six Degrees #' + daily.number + ': ' : 'Six Degrees: ') + game.a.name + ' to ' + game.b.name + ' in ' + steps + ' steps' + (game.best && steps <= game.best ? ', the shortest possible.' : '.');
     var url = location.origin + '/six-degrees';
     if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}
@@ -159,10 +215,13 @@
   document.querySelectorAll('.sd-tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.sd-tabs button').forEach(function (x) { x.classList.toggle('btn-ghost', x !== b); x.setAttribute('aria-selected', x === b); });
-      $('sdPlay').hidden = b.dataset.tab !== 'play'; $('sdFind').hidden = b.dataset.tab !== 'find';
+      var t = b.dataset.tab;
+      $('sdPlay').hidden = t === 'find'; $('sdFind').hidden = t !== 'find';
+      if (t === 'daily') loadDaily();
+      if (t === 'free') newFree();
     });
   });
-  newGame();
+  loadDaily();
 })();
 </script>
 {% endblock %}

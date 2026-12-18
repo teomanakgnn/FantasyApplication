@@ -136,7 +136,7 @@ def healthz():
 
 PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations",
                 "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
-                "/nba/history/scorigami", "/time-machine", "/fan-life", "/six-degrees", "/goat-quiz", "/virtual-gm",
+                "/nba/history/scorigami", "/time-machine", "/six-degrees", "/goat-quiz", "/virtual-gm",
                 "/nba/stats/teams", "/nba/stats/teams?view=advanced", "/nba/stats/teams?view=four", "/nba/stats/players", "/waiver-wire", "/over-under", "/bracket",
                 "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
 

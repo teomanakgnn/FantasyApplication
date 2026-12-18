@@ -41,10 +41,26 @@
   </div>
   <ol class="tm-games" id="tmGames"></ol>
   <div class="tm-result" id="tmResult" aria-live="polite"></div>
+  <div class="tm-count muted small" id="tmCount"></div>
+</section>
+
+<section class="card tm-pop" style="margin-top:14px">
+  <h2 class="card-title">Most-run matchups{% if total_runs %} <span class="dim">· {{ "{:,}".format(total_runs) }} series played</span>{% endif %}</h2>
+  {% if popular %}
+  <ol class="tm-pop-list">{% for m in popular %}
+    <li><a href="{{ m.href }}">
+      <span class="tm-pop-n">{{ loop.index }}</span>
+      <span class="tm-pop-t">{{ m.a.label }} {{ m.a.name.split()[-1] }} <i>vs</i> {{ m.b.label }} {{ m.b.name.split()[-1] }}</span>
+      <span class="tm-pop-bar"><i style="width: {{ (m.a_share * 100)|round(1) }}%"></i></span>
+      <span class="tm-pop-s">{{ m.a.name.split()[-1] }} win {{ (m.a_share * 100)|round|int }}%</span>
+      <b class="tm-pop-r">{{ "{:,}".format(m.runs) }} run{{ 's' if m.runs != 1 }}</b>
+    </a></li>{% endfor %}
+  </ol>
+  {% else %}<p class="muted small">No series played yet. Play one and it shows up here.</p>{% endif %}
 </section>
 
 <section class="card" style="margin-top:14px">
-  <h2 class="card-title">Classic what-ifs</h2>
+  <h2 class="card-title">Try a classic</h2>
   <div class="tm-famous">{% for x, y in famous %}<a href="/time-machine?a={{ x.key }}-{{ x.season }}&amp;b={{ y.key }}-{{ y.season }}">{{ x.label }} {{ x.name.split()[-1] }} <span>vs</span> {{ y.label }} {{ y.name.split()[-1] }}</a>{% endfor %}</div>
 </section>
 <p class="small muted" style="margin-top:16px">Ratings through 2014-15 are FiveThirtyEight's (CC BY 4.0); later seasons use the same method on ESPN results. Simulated games, not predictions. More: <a href="/nba/history/elo">greatest teams by Elo</a> · <a href="/goat-quiz">GOAT quiz</a></p>
@@ -125,7 +141,18 @@
     return { a: sa, b: sb, ot: ot };
   }
   var last = null;
-  function reset() { document.getElementById('tmGames').innerHTML = ''; document.getElementById('tmResult').textContent = ''; document.getElementById('tmShare').hidden = true; }
+  function key(t) { return t.key + '-' + t.season; }
+  function record(w) {
+    fetch('/api/time-machine/run', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ a: key(T.a), b: key(T.b), winner: key(w) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.runs) return;
+        document.getElementById('tmCount').textContent = 'This matchup has been run ' + d.runs.toLocaleString() + ' time' + (d.runs === 1 ? '' : 's') +
+          '. The ' + nick(T.a) + ' won ' + Math.round(d.share * 100) + '% of them.';
+      }).catch(function () {});
+  }
+  function reset() { document.getElementById('tmGames').innerHTML = ''; document.getElementById('tmResult').textContent = ''; document.getElementById('tmCount').textContent = ''; document.getElementById('tmShare').hidden = true; }
   document.getElementById('tmPlay').addEventListener('click', function () {
     reset();
     var aHome = T.a.elo >= T.b.elo, wa = 0, wb = 0, i = 0, list = document.getElementById('tmGames');
@@ -136,6 +163,7 @@
         last = { w: w, l: l, s: Math.max(wa, wb) + '-' + Math.min(wa, wb) };
         document.getElementById('tmResult').textContent = 'The ' + w.label + ' ' + w.name + ' win the series ' + last.s + '.';
         document.getElementById('tmShare').hidden = false; btn.disabled = false; btn.textContent = 'Play it again';
+        record(w);
         return;
       }
       var homeA = HOME[i] === aHome, g = game(homeA);

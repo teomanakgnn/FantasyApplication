@@ -42,5 +42,5 @@
   </table></div>
 </section>
 <nav class="hx-teams" style="margin-top:14px">{% for t in teams %}<a href="/nba/history/franchises/{{ t.key }}" title="{{ t.name }}"><img src="{{ t.logo }}" alt="{{ t.name }}" loading="lazy"></a>{% endfor %}</nav>
-<p class="small muted" style="margin-top:16px">Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. {% if f.abbr %}This season: <a href="/nba/teams">team page</a> · {% endif %}<a href="/fan-life?team={{ f.key }}">your fan life with the {{ f.name.split()[-1] }}</a></p>
+<p class="small muted" style="margin-top:16px">Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. {% if f.abbr %}This season: <a href="/nba/teams">team page</a> · {% endif %}<a href="/time-machine">time machine</a></p>
 {% endblock %}
