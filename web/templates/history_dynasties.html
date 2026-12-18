@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/elo_svg.html" import elo_svg %}
+{% block title %}NBA Dynasty Tracker: Every Dynasty, Title Drought &amp; Longest Wait{% endblock %}
+{% block description %}Every NBA dynasty since 1946 with its rise and fall in Elo, every franchise's current title and playoff drought, and the longest waits between championships.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <h1>Dynasty Tracker</h1>
+  <p>A dynasty here is two or more titles by one franchise with no more than three seasons between them. The line shows the team's Elo rating from four seasons before the first title to four after the last; dots are titles.</p>
+</div>
+<div class="hx-dyn">
+{% for d in dyn %}
+<section class="card hx-dyn-card">
+  <div class="hx-dyn-head">{% if d.logo %}<img src="{{ d.logo }}" alt="" loading="lazy">{% endif %}<div><b>{{ d.name }}</b><small>{{ label(d.start) }} to {{ label(d.end) }}</small></div><em>{{ d.n }}</em></div>
+  {{ elo_svg(d.chart, d.name ~ " Elo around the dynasty", small=true) }}
+  <div class="hx-dyn-meta"><span>Titles: {{ d.titles|join(', ') }}</span><span>{{ d.w }}-{{ d.l }} · peak Elo {{ d.peak }}</span></div>
+</section>
+{% endfor %}
+</div>
+
+<div class="hx-two">
+<section class="card">
+  <h2 class="card-title">Title droughts</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l sticky-col">Team</th><th>Titles</th><th>Last title</th><th>Seasons since</th></tr></thead>
+    <tbody>{% for r in title_dr %}<tr>
+      <td class="l sticky-col"><span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy"><a href="/nba/history/franchises/{{ r.key }}">{{ r.nick }}</a></span></td>
+      <td>{{ r.titles }}</td><td>{{ label(r.last_title) if r.last_title else 'Never' }}</td>
+      <td><b>{{ r.title_wait }}</b>{% if not r.last_title %}<small class="muted"> since {{ r.first - 1 }}</small>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="card">
+  <h2 class="card-title">Playoff droughts</h2>
+  <p class="small muted">Seasons in a row without a playoff series, through {{ label(last) }}. The play-in does not count.</p>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l sticky-col">Team</th><th>Last playoffs</th><th>Seasons</th></tr></thead>
+    <tbody>{% for r in po_dr %}<tr>
+      <td class="l sticky-col"><span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy"><a href="/nba/history/franchises/{{ r.key }}">{{ r.nick }}</a></span></td>
+      <td>{{ label(r.last_po) if r.last_po else 'Never' }}</td><td><b>{{ r.po_wait }}</b></td>
+    </tr>{% else %}<tr><td colspan="3">Every team made the playoffs last season.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <h2 class="card-title" style="margin-top:18px">Longest waits for a title</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l sticky-col">Team</th><th>From</th><th>To</th><th>Seasons</th></tr></thead>
+    <tbody>{% for r in waits %}<tr>
+      <td class="l sticky-col"><span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy"><a href="/nba/history/franchises/{{ r.key }}">{{ r.name.split()[-1] }}</a></span></td>
+      <td>{{ 'Founded' if r.first else label(r.from) }}</td><td>{{ label(r.to) if r.to else 'Still waiting' }}</td><td><b class="{{ 'warn' if r.ongoing }}">{{ r.years }}</b></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+</div>
+{% from "partials/faq.html" import faq %}
+{% set top = dyn[0] %}{% set dry = title_dr[0] %}
+{{ faq([
+  ("What is the greatest NBA dynasty?", "By titles in one run, the " ~ top.name ~ " won " ~ top.n ~ " championships from " ~ label(top.start) ~ " to " ~ label(top.end) ~ "."),
+  ("Which NBA team has gone the longest without a title?", "The " ~ dry.name ~ (" have never won a title in " ~ dry.title_wait ~ " seasons." if not dry.last_title else " have not won since " ~ label(dry.last_title) ~ ", " ~ dry.title_wait ~ " seasons ago."))
+], "Dynasties - questions") }}
+<p class="small muted" style="margin-top:16px">Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. More: <a href="/nba/history/elo">Elo history</a> · <a href="/nba/history/playoffs">playoff history</a> · <a href="/fan-life">your fan life</a></p>
+{% endblock %}

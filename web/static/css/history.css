@@ -1,0 +1,86 @@
+/* NBA tarihi sayfalari ve tarih oyunlari */
+.hx-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.hx-tile { display: flex; flex-direction: column; gap: 4px; color: var(--text); text-decoration: none; transition: transform .15s, border-color .15s; }
+.hx-tile:hover { transform: translateY(-2px); border-color: var(--accent); }
+.hx-tile b { font-size: 1.02rem; }
+.hx-tile span { color: var(--muted); font-size: .85rem; line-height: 1.45; }
+.hx-tile.is-play b::after { content: "Play"; margin-left: 8px; font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--gold); border: 1px solid currentColor; border-radius: 999px; padding: 1px 6px; vertical-align: 2px; }
+.hx-champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.hx-champs a { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.hx-champs small { color: var(--muted); font-size: .72rem; }
+
+.hx-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.hx-two > * { min-width: 0; }
+@media (max-width: 900px) { .hx-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* Elo cizgisi */
+.elo-svg { width: 100%; height: 240px; display: block; }
+.elo-svg.is-small { height: 90px; }
+.elo-line { fill: none; stroke: var(--accent); stroke-width: 2; }
+.elo-grid { stroke: var(--line-strong); stroke-dasharray: 3 4; }
+.elo-tick { fill: var(--muted); font-size: 11px; }
+.elo-title { fill: var(--gold); stroke: var(--surface); stroke-width: 1.5; }
+
+/* Hanedanlar */
+.hx-dyn { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.hx-dyn-head { display: flex; align-items: center; gap: 10px; }
+.hx-dyn-head img { width: 34px; height: 34px; }
+.hx-dyn-head div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.hx-dyn-head small { color: var(--muted); font-size: .75rem; }
+.hx-dyn-head em { font-style: normal; font-weight: 900; font-size: 1.5rem; color: var(--gold); }
+.hx-dyn-meta { display: flex; flex-direction: column; gap: 2px; font-size: .75rem; color: var(--muted); }
+
+/* Franchise */
+.hx-teams { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.hx-teams a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface-2); }
+.hx-teams a:hover { background: var(--surface-3); }
+.hx-teams img { width: 28px; height: 28px; }
+.hx-fr { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.hx-fr-card { display: flex; gap: 12px; align-items: center; color: var(--text); text-decoration: none; }
+.hx-fr-card:hover { border-color: var(--accent); }
+.hx-fr-card img { width: 44px; height: 44px; }
+.hx-fr-card div { display: flex; flex-direction: column; min-width: 0; }
+.hx-fr-card small { color: var(--muted); font-size: .75rem; }
+.hx-was { font-size: .7rem !important; }
+.hx-defunct { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; color: var(--muted); }
+.hx-defunct b { color: var(--text); font-weight: 700; }
+.hx-fhead { display: flex; gap: 14px; align-items: center; }
+.hx-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.hx-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; }
+.hx-stats b { font-size: 1.3rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.hx-stats span { color: var(--muted); font-size: .75rem; }
+.hx-best { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.hx-best div { display: flex; flex-direction: column; padding: 8px 10px; background: var(--surface-2); border-radius: 10px; }
+.hx-best small, .hx-best span { color: var(--muted); font-size: .72rem; }
+.hx-best b { font-size: 1.15rem; }
+tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+
+/* Playoff agaci */
+.hx-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.hx-pick select { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 7px 10px; font: inherit; }
+.hx-bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(220px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
+.hx-round { display: flex; flex-direction: column; gap: 8px; justify-content: space-around; }
+.hx-round h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0; }
+.hx-series { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
+.hx-series div { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.hx-series div.won { color: var(--text); font-weight: 700; }
+.hx-series img { width: 20px; height: 20px; }
+.hx-series span { flex: 1; min-width: 0; font-size: .85rem; }
+.hx-series b { font-variant-numeric: tabular-nums; }
+.hx-series.is-final { border-color: var(--gold); }
+@media (max-width: 700px) {
+  .hx-bracket { grid-auto-flow: row; grid-auto-columns: auto; }
+}
+
+/* Scorigami */
+.sg-wrap { overflow-x: auto; }
+#sg { display: block; cursor: crosshair; image-rendering: pixelated; }
+.sg-info { min-height: 2.6em; margin-top: 10px; font-weight: 600; }
+.sg-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
+.sg-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--accent); }
+.sg-k0 { background: var(--surface-2) !important; }
+.sg-k1 { opacity: .22; } .sg-k2 { opacity: .45; } .sg-k3 { opacity: .72; }
+.sg-knew { background: var(--good) !important; }
+.hx-list { margin: 0; padding-left: 18px; line-height: 1.7; color: var(--muted); }
+.hx-list b { color: var(--text); font-variant-numeric: tabular-nums; }

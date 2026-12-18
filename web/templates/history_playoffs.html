@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ label(season) }} NBA Playoffs: Bracket, Series Results &amp; Champion{% endblock %}
+{% block description %}The {{ label(season) }} NBA playoffs round by round: every series and result{% if champ %}, won by the {{ champ }}{% endif %}. Brackets for every postseason since 1947.{% endblock %}
+{% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <h1>{{ label(season) }} NBA Playoffs</h1>
+  <p>{% if champ %}Champions: <b>{{ champ }}</b>. {% endif %}Every series, round by round.</p>
+</div>
+<form class="hx-pick" method="get" action="/nba/history/playoffs">
+  <label for="season">Season</label>
+  <select id="season" name="season" onchange="this.form.submit()">{% for s in seasons %}<option value="{{ s }}" {{ 'selected' if s == season }}>{{ label(s) }}</option>{% endfor %}</select>
+  <noscript><button class="btn btn-sm">Go</button></noscript>
+  {% set i = seasons.index(season) %}
+  {% if i + 1 < seasons|length %}<a class="btn btn-sm btn-ghost" href="/nba/history/playoffs?season={{ seasons[i + 1] }}">&larr; {{ label(seasons[i + 1]) }}</a>{% endif %}
+  {% if i > 0 %}<a class="btn btn-sm btn-ghost" href="/nba/history/playoffs?season={{ seasons[i - 1] }}">{{ label(seasons[i - 1]) }} &rarr;</a>{% endif %}
+</form>
+<div class="hx-bracket">
+{% for r in rounds %}
+<section class="hx-round">
+  <h2>{{ r.name }}</h2>
+  {% for s in r.series %}
+  <div class="card hx-series {{ 'is-final' if r.stage == 0 }}">
+    <div class="won">{% if s.win_abbr %}<img src="https://a.espncdn.com/i/teamlogos/nba/500/{{ s.win_abbr }}.png" alt="" loading="lazy">{% endif %}<span>{{ s.win_name }}</span><b>{{ s.ww }}</b></div>
+    <div>{% if s.lose_abbr %}<img src="https://a.espncdn.com/i/teamlogos/nba/500/{{ s.lose_abbr }}.png" alt="" loading="lazy">{% endif %}<span>{{ s.lose_name }}</span><b>{{ s.lw }}</b></div>
+  </div>
+  {% endfor %}
+</section>
+{% endfor %}
+</div>
+<p class="small muted" style="margin-top:16px">Logos show today's franchise. Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. The play-in tournament is not shown. More: <a href="/nba/history/dynasties">dynasty tracker</a> · <a href="/bracket">this year's bracket game</a></p>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}NBA Elo History: Greatest Teams Ever &amp; Biggest Upsets Since 1946{% endblock %}
+{% block description %}The greatest NBA teams of all time by peak Elo rating, the worst teams, and the biggest regular-season and playoff upsets since 1946-47, with an Elo chart for every franchise.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <h1>Elo History</h1>
+  <p>Elo rates every team after every game: beat a strong team and you gain more, lose to a weak one and you drop more. 1500 is average; 1700 is a title contender; 1800 is rare air. Pick a franchise to see its rating through every season.</p>
+</div>
+<nav class="hx-teams">{% for t in teams %}<a href="/nba/history/franchises/{{ t.key }}" title="{{ t.name }}"><img src="{{ t.logo }}" alt="{{ t.name }}" loading="lazy"></a>{% endfor %}</nav>
+<div class="hx-two">
+<section class="card">
+  <h2 class="card-title">Greatest teams by peak Elo</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>#</th><th class="l sticky-col">Team</th><th>Record</th><th>Peak</th><th class="l">Finish</th></tr></thead>
+    <tbody>{% for r in best %}<tr>
+      <td>{{ loop.index }}</td>
+      <td class="l sticky-col">{% if r.active %}<a href="/nba/history/franchises/{{ r.key }}">{{ r.label }} {{ r.name }}</a>{% else %}{{ r.label }} {{ r.name }}{% endif %}</td>
+      <td>{{ r.w }}-{{ r.l }}</td><td><b>{{ r.ep }}</b></td><td class="l {{ 'good' if r.ch }}">{{ r.finish }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<section class="card">
+  <h2 class="card-title">Worst teams by final Elo</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>#</th><th class="l sticky-col">Team</th><th>Record</th><th>Elo</th></tr></thead>
+    <tbody>{% for r in worst %}<tr>
+      <td>{{ loop.index }}</td><td class="l sticky-col">{{ r.label }} {{ r.name }}</td><td>{{ r.w }}-{{ r.l }}</td><td><b>{{ r.e }}</b></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+</div>
+<div class="hx-two">
+{% for title, rows in (("Biggest playoff upsets", po_upsets), ("Biggest upsets, any game", upsets)) %}
+<section class="card">
+  <h2 class="card-title">{{ title }}</h2>
+  <p class="small muted">The winner's chance before tip-off, from the two teams' ratings and home court.</p>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>Chance</th><th class="l">Game</th><th>Date</th></tr></thead>
+    <tbody>{% for u in rows %}<tr>
+      <td><b>{{ (u.p * 100)|round(1) }}%</b></td>
+      <td class="l">{{ u.win_name }} {{ u.wp }}, {{ u.lose_name }} {{ u.lp }}</td>
+      <td class="muted">{{ u.date }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endfor %}
+</div>
+{% from "partials/faq.html" import faq %}
+{{ faq([
+  ("What is the greatest NBA team of all time by Elo?", "The " ~ best[0].label ~ " " ~ best[0].name ~ " reached an Elo rating of " ~ best[0].ep ~ ", the highest since 1946. They went " ~ best[0].w ~ "-" ~ best[0].l ~ " and " ~ best[0].finish|lower ~ "."),
+  ("How does NBA Elo work?", "Every team starts near 1500. After each game the winner takes points from the loser; more for an upset, a road win or a big margin. Between seasons ratings move a quarter of the way back toward average.")
+], "Elo - questions") }}
+<p class="small muted" style="margin-top:16px">Ratings through 2014-15 are FiveThirtyEight's (CC BY 4.0); later seasons continue with the same method on ESPN results. More: <a href="/nba/history/dynasties">dynasty tracker</a> · <a href="/time-machine">time machine</a> · <a href="/nba/forecast">this season's odds</a></p>
+{% endblock %}

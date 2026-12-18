@@ -47,6 +47,7 @@ NAV = [
     ("standings", "/nba/standings", "Standings"),
     ("forecast", "/nba/forecast", "Playoff Odds"),
     ("games65", "/nba/65-game-watch", "65-Game Watch"),
+    ("history", "/nba/history", "NBA History"),
     ("teams", "/nba/teams", "Teams"),
     ("rankings", "/rankings", "Rankings 2026-27"),
     ("waiver", "/waiver-wire", "Waiver Wire"),

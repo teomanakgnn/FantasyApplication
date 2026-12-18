@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "partials/elo_svg.html" import elo_svg %}
+{% block title %}{{ f.name }} History: Every Season, Titles &amp; Elo Since {{ label(rows[-1].season) }}{% endblock %}
+{% block description %}{{ f.name }} franchise history: {{ titles|length }} championship{{ 's' if titles|length != 1 }}, {{ po }} playoff seasons and a {{ w }}-{{ l }} all-time record. Every season's record and result, former names and the Elo rating through the years.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head hx-fhead">
+  {% if f.logo %}<img src="{{ f.logo }}" alt="" width="64" height="64">{% endif %}
+  <div>
+    <div class="eyebrow"><a href="/nba/history/franchises">Franchise hub</a></div>
+    <h1>{{ f.name }}</h1>
+    <p>{% for a, b, nm in f.names %}{{ nm }} ({{ a - 1 }}-{{ b if b < rows[0].season else 'now' }}){{ ' · ' if not loop.last }}{% endfor %}</p>
+  </div>
+</div>
+<div class="hx-stats">
+  <div><b>{{ titles|length }}</b><span>titles</span></div>
+  <div><b>{{ finals }}</b><span>Finals</span></div>
+  <div><b>{{ po }}</b><span>playoff seasons</span></div>
+  <div><b>{{ w }}-{{ l }}</b><span>regular season</span></div>
+  <div><b>{{ pw }}-{{ pl }}</b><span>playoff games</span></div>
+</div>
+<section class="card">
+  <h2 class="card-title">Elo rating, end of every season</h2>
+  {{ elo_svg(chart, f.name ~ " Elo rating by season") }}
+  <p class="small muted">Dots mark championships.{% if titles %} Titles: {{ titles|join(', ') }}.{% endif %}</p>
+</section>
+<section class="card" style="margin-top:14px">
+  <h2 class="card-title">Best seasons</h2>
+  <div class="hx-best">{% for r in best %}<div><small>{{ r.label }}</small><b>{{ r.w }}-{{ r.l }}</b><span>Peak Elo {{ r.ep }} · {{ r.finish }}</span></div>{% endfor %}</div>
+</section>
+<section class="card" style="margin-top:14px">
+  <h2 class="card-title">Every season</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l sticky-col">Season</th><th class="l">Team</th><th>W</th><th>L</th><th>Margin</th><th>Elo</th><th class="l">Result</th></tr></thead>
+    <tbody>{% for r in rows %}<tr class="{{ 'hx-champ' if r.ch }}">
+      <td class="l sticky-col">{% if r.po %}<a href="/nba/history/playoffs?season={{ r.season }}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
+      <td class="l">{{ r.name }}</td><td><b>{{ r.w }}</b></td><td>{{ r.l }}</td>
+      <td class="{{ 'good' if r.mov > 0 else 'bad' if r.mov < 0 }}">{{ '%+.1f'|format(r.mov) }}</td><td>{{ r.e }}</td>
+      <td class="l {{ 'good' if r.ch }}">{{ r.finish }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<nav class="hx-teams" style="margin-top:14px">{% for t in teams %}<a href="/nba/history/franchises/{{ t.key }}" title="{{ t.name }}"><img src="{{ t.logo }}" alt="{{ t.name }}" loading="lazy"></a>{% endfor %}</nav>
+<p class="small muted" style="margin-top:16px">Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. {% if f.abbr %}This season: <a href="/nba/teams">team page</a> · {% endif %}<a href="/fan-life?team={{ f.key }}">your fan life with the {{ f.name.split()[-1] }}</a></p>
+{% endblock %}

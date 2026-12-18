@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}NBA Franchise Hub: All 30 Teams' History, Names &amp; Titles{% endblock %}
+{% block description %}Every NBA franchise since 1946: former names and cities, championships, best seasons and a season-by-season record, plus the defunct teams of the early NBA.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <h1>Franchise Hub</h1>
+  <p>All 30 franchises, every name they played under, and every season since they joined the league.</p>
+</div>
+<div class="hx-fr">
+{% for t in teams %}
+<a class="card hx-fr-card" href="/nba/history/franchises/{{ t.key }}">
+  <img src="{{ t.logo }}" alt="" loading="lazy">
+  <div><b>{{ t.name }}</b><small>Since {{ label(t.since) }} · {{ t.titles }} title{{ 's' if t.titles != 1 }}</small>
+  {% if t.names|length > 1 %}<small class="hx-was">Was {{ t.names[:-1]|map(attribute=2)|unique|reject('equalto', t.name)|join(', ') }}</small>{% endif %}</div>
+</a>
+{% endfor %}
+</div>
+<section class="card" style="margin-top:14px">
+  <h2 class="card-title">Gone but counted</h2>
+  <p class="small muted">Teams from the BAA and early NBA that folded. Their games and titles are part of the record.</p>
+  <div class="hx-defunct">{% for t in defunct %}<span><b>{{ t.names[-1][2] }}</b> {{ t.names[0][0] - 1 }}-{{ t.names[-1][1] }}{% if t.titles %} · {{ t.titles }} title{% endif %}</span>{% endfor %}</div>
+</section>
+{% endblock %}

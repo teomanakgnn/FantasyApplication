@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}NBA Scorigami: Every Final Score Since 1946{% endblock %}
+{% block description %}Every NBA final score since 1946-47 on one grid: {{ "{:,}".format(n_scores) }} different scores, the most common results, the ones that happened only once and the scores never seen{% if new %}, plus this season's {{ new|length }} brand-new scorigami{% endif %}.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <h1>Scorigami</h1>
+  <p>A scorigami is a final score that has never happened before. {{ "{:,}".format(total) }} NBA games have produced {{ "{:,}".format(n_scores) }} different final scores. Each square is one score: winner's points down, loser's points across. Brighter means more often. Tap a square for its story.</p>
+</div>
+<section class="card">
+  <div class="sg-wrap"><canvas id="sg" aria-label="Grid of every NBA final score" role="img"></canvas></div>
+  <div class="sg-info" id="sgInfo" aria-live="polite">Tap or hover a square.</div>
+  <div class="sg-legend small muted"><span><i class="sg-k0"></i>never</span><span><i class="sg-k1"></i>once</span><span><i class="sg-k2"></i>2-9</span><span><i class="sg-k3"></i>10-49</span><span><i class="sg-k4"></i>50+</span><span><i class="sg-knew"></i>first time this season</span></div>
+</section>
+<div class="hx-two">
+<section class="card">
+  <h2 class="card-title">New this season</h2>
+  {% if new %}<ul class="hx-list">{% for n in new %}<li><b>{{ n.hs if n.hs > n.as else n.as }}-{{ n.as if n.hs > n.as else n.hs }}</b> {{ n.away }} at {{ n.home }}, {{ n.date }}</li>{% endfor %}</ul>
+  {% else %}<p class="muted small">No new scores yet this season.</p>{% endif %}
+  <h2 class="card-title" style="margin-top:16px">Most common final scores</h2>
+  <ul class="hx-list">{% for k, c in common %}<li><b>{{ k }}</b> {{ c }} times</li>{% endfor %}</ul>
+</section>
+<section class="card">
+  <h2 class="card-title">Most recent one-of-a-kind scores</h2>
+  <p class="small muted">Scores that have happened exactly once.</p>
+  <ul class="hx-list">{% for k, v in recent_once %}<li><b>{{ k }}</b> {{ v[1][1] }} over {{ v[1][2] }}, {{ v[1][0] }}</li>{% endfor %}</ul>
+</section>
+</div>
+<script>
+(function () {
+  var counts = {{ counts|tojson }};
+  var base = {{ base|tojson }};
+  var fresh = {}; {{ new|tojson }}.forEach(function (n) { fresh[n.key] = n; });
+  var W0 = {{ wmin }}, W1 = {{ wmax }}, L0 = {{ lmin }}, L1 = {{ lmax }};
+  var cv = document.getElementById('sg'), info = document.getElementById('sgInfo');
+  var cols = L1 - L0 + 1, rows = W1 - W0 + 1, cell = 6;
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim() || '#888'; }
+  function draw() {
+    var w = cv.parentNode.clientWidth;
+    cell = Math.max(3, Math.floor(w / cols));
+    cv.width = cols * cell; cv.height = rows * cell;
+    var x = cv.getContext('2d');
+    var c0 = css('--surface-2'), acc = css('--accent'), good = css('--good');
+    x.fillStyle = css('--surface'); x.fillRect(0, 0, cv.width, cv.height);
+    for (var wpt = W0; wpt <= W1; wpt++) {
+      for (var lpt = L0; lpt <= L1 && lpt < wpt; lpt++) {
+        var k = wpt + '-' + lpt, n = counts[k] || 0;
+        var px = (lpt - L0) * cell, py = (wpt - W0) * cell;
+        if (fresh[k]) { x.fillStyle = good; x.globalAlpha = 1; }
+        else if (!n) { x.fillStyle = c0; x.globalAlpha = 1; }
+        else { x.fillStyle = acc; x.globalAlpha = n >= 50 ? 1 : n >= 10 ? 0.72 : n >= 2 ? 0.45 : 0.22; }
+        x.fillRect(px, py, cell - (cell > 4 ? 1 : 0), cell - (cell > 4 ? 1 : 0));
+      }
+    }
+    x.globalAlpha = 1;
+  }
+  function show(ev) {
+    var r = cv.getBoundingClientRect();
+    var lpt = L0 + Math.floor((ev.clientX - r.left) / (r.width / cols));
+    var wpt = W0 + Math.floor((ev.clientY - r.top) / (r.height / rows));
+    if (lpt >= wpt) { info.textContent = 'A winner needs more points than the loser.'; return; }
+    var k = wpt + '-' + lpt, n = counts[k] || 0, b = base[k];
+    if (fresh[k]) { var f = fresh[k]; info.textContent = k + ': first time ever, this season (' + f.away + ' at ' + f.home + ', ' + f.date + ').'; return; }
+    if (!n) { info.textContent = k + ': never happened. Scorigami waiting.'; return; }
+    var txt = k + ': ' + n + (n === 1 ? ' time' : ' times');
+    if (b) { txt += '. First: ' + b[1][1] + ' over ' + b[1][2] + ', ' + b[1][0]; if (b[0] > 1) txt += '. Latest: ' + b[2][1] + ' over ' + b[2][2] + ', ' + b[2][0]; }
+    info.textContent = txt + '.';
+  }
+  draw();
+  window.addEventListener('resize', draw);
+  cv.addEventListener('mousemove', show);
+  cv.addEventListener('click', show);
+})();
+</script>
+<p class="small muted" style="margin-top:16px">Includes playoffs. Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons and this season from ESPN.</p>
+{% endblock %}

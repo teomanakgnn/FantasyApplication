@@ -105,11 +105,11 @@ def _count_visit(request, response):
 
 # ==================== SAYFALAR ====================
 
-from web.routes import (account, auction, auth, ez_room, games, grid, home, injuries, league,  # noqa: E402
+from web.routes import (account, auction, auth, ez_room, games, grid, history, home, injuries, league,  # noqa: E402
                         nba, outreach, over_under, players, survey, trade, trends, watch,
                         watchlist)
 
-for module in (home, nba, auth, account, watchlist, over_under, games, grid, ez_room, auction,
+for module in (home, nba, history, auth, account, watchlist, over_under, games, grid, ez_room, auction,
                injuries, trade, league, trends, outreach, players, watch, survey):
     app.include_router(module.router)
 
@@ -134,7 +134,9 @@ def healthz():
     return JSONResponse({"ok": False, "warming": True}, status_code=503)
 
 
-PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations", "/waiver-wire", "/over-under", "/bracket",
+PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations",
+                "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
+                "/nba/history/scorigami", "/waiver-wire", "/over-under", "/bracket",
                 "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
 
 
@@ -202,7 +204,10 @@ def _extra_pages():
     siralamalari ayni sayfanin sorgulu hali (canonical /rankings), haritaya konmuyor."""
     from services.nba_pages import indexed_games
     from services.team_pages import sitemap_paths as team_paths
-    return players.sitemap_paths() + team_paths() + [path for path, _ in indexed_games()]
+    from services import history as hs
+    hist = [f"/nba/history/franchises/{f['key']}" for f in hs.franchises()]
+    hist += [f"/nba/history/playoffs?season={s}" for s in hs.seasons_with_playoffs()[1:]]
+    return players.sitemap_paths() + team_paths() + hist + [path for path, _ in indexed_games()]
 
 
 @app.get("/llms.txt", include_in_schema=False)

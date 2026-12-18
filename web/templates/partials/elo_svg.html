@@ -1,0 +1,9 @@
+{#- Sunucuda hesaplanmis Elo cizgisi (web/routes/history.elo_points). -#}
+{% macro elo_svg(c, label="Elo rating by season", small=false) -%}
+<svg class="elo-svg{{ ' is-small' if small }}" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="{{ label }}" preserveAspectRatio="none">
+  {% if not small %}{% for l in c.levels %}<line x1="34" x2="{{ c.w - 8 }}" y1="{{ l.y }}" y2="{{ l.y }}" class="elo-grid"/><text x="0" y="{{ l.y + 4 }}" class="elo-tick">{{ l.label }}</text>{% endfor %}
+  {% for t in c.ticks %}<text x="{{ t.x }}" y="{{ c.h - 6 }}" class="elo-tick" text-anchor="middle">{{ t.label }}</text>{% endfor %}{% endif %}
+  <path d="{{ c.path }}" class="elo-line" vector-effect="non-scaling-stroke"/>
+  {% for d in c.dots %}<circle cx="{{ d.x }}" cy="{{ d.y }}" r="{{ 3 if small else 4.5 }}" class="elo-title"><title>Champions {{ d.s - 1 }}-{{ (d.s|string)[2:] }}</title></circle>{% endfor %}
+</svg>
+{%- endmacro %}
