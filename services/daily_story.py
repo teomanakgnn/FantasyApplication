@@ -83,7 +83,7 @@ def facts(day, wait=40):
         from services.database import db
         fc = forecast.forecast()
         now = {r["abbr"]: round(r["title"] * 100, 1) for r in fc["teams"]} if fc else {}
-        prev = json.loads(db.get_setting(f"odds:{(day - timedelta(days=1)).isoformat()}") or "{}") if db.available else {}
+        prev = json.loads(db.setting(f"odds:{(day - timedelta(days=1)).isoformat()}") or "{}") if db.available else {}
         if now and db.available:
             db.set_setting(f"odds:{day.isoformat()}", json.dumps(now))
         moves = []
@@ -209,8 +209,8 @@ def build(day, force=False):
     from services.database import db
     if not db.available:
         return None
-    if not force and db.get_setting(_key(day)):
-        return json.loads(db.get_setting(_key(day)))
+    if not force and db.setting(_key(day)):
+        return json.loads(db.setting(_key(day)))
     f = facts(day)
     if not f:
         return None
@@ -234,7 +234,7 @@ def get(day):
     from services.database import db
     if not db.available:
         return None
-    raw = db.get_setting(_key(day))
+    raw = db.setting(_key(day))
     return json.loads(raw) if raw else None
 
 
