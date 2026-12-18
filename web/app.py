@@ -105,11 +105,11 @@ def _count_visit(request, response):
 
 # ==================== SAYFALAR ====================
 
-from web.routes import (account, auction, auth, ez_room, games, grid, history, home, injuries, league,  # noqa: E402
+from web.routes import (account, auction, auth, ez_room, games, grid, history, history_games, home, injuries, league,  # noqa: E402
                         nba, outreach, over_under, players, survey, trade, trends, watch,
                         watchlist)
 
-for module in (home, nba, history, auth, account, watchlist, over_under, games, grid, ez_room, auction,
+for module in (home, nba, history, history_games, auth, account, watchlist, over_under, games, grid, ez_room, auction,
                injuries, trade, league, trends, outreach, players, watch, survey):
     app.include_router(module.router)
 
@@ -136,7 +136,7 @@ def healthz():
 
 PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations",
                 "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
-                "/nba/history/scorigami", "/waiver-wire", "/over-under", "/bracket",
+                "/nba/history/scorigami", "/time-machine", "/fan-life", "/six-degrees", "/goat-quiz", "/waiver-wire", "/over-under", "/bracket",
                 "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
 
 

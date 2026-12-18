@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/elo_svg.html" import elo_svg %}
+{% block title %}{% if res %}{{ res.team.name }} Fan Since {{ res.born }}: Your Fan Life{% else %}Your NBA Fan Life: Your Team Since You Were Born{% endif %}{% endblock %}
+{% block description %}{% if res %}Being a {{ res.team.name }} fan since {{ res.born }}: {{ res.champs|length }} titles, {{ res.po }} playoff seasons, a {{ res.w }}-{{ res.l }} record and the scars.{% else %}Pick your NBA team and the year you were born: every title, Finals run, playoff drought and heartbreak of your fan life, with a card to share.{% endif %}{% endblock %}
+{% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <h1>Your Fan Life</h1>
+  <p>Your team, every season since you were born: the joy, the scars and a card to share.</p>
+</div>
+<form class="card fl-form" method="get" action="/fan-life">
+  <label>Team
+    <select name="team" required>
+      <option value="">Pick your team</option>
+      {% for t in teams %}<option value="{{ t.key }}" {{ 'selected' if t.key == team }}>{{ t.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Born in
+    <select name="born">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == born }}>{{ y }}</option>{% endfor %}</select>
+  </label>
+  <button class="btn" type="submit">Show my fan life</button>
+</form>
+
+{% if team and born and not res %}<div class="empty" style="margin-top:14px">No seasons for that team after {{ born }} yet.</div>{% endif %}
+{% if res %}
+<section class="card fl-card" id="flCard">
+  <div class="fl-head">
+    {% if res.team.logo %}<img src="{{ res.team.logo }}" alt="" width="64" height="64">{% endif %}
+    <div><small>A {{ res.team.name }} fan since {{ res.born }}</small><b>{{ res.seasons }} seasons, {{ label(res.from) }} to {{ label(res.to) }}</b></div>
+  </div>
+  <div class="hx-stats fl-stats">
+    <div><b>{{ res.champs|length }}</b><span>title{{ 's' if res.champs|length != 1 }}{% if res.champs %}: {{ res.champs|map('string')|join(', ') }}{% endif %}</span></div>
+    <div><b>{{ res.finals_lost|length }}</b><span>Finals lost{% if res.finals_lost %}: {{ res.finals_lost|map('string')|join(', ') }}{% endif %}</span></div>
+    <div><b>{{ res.po }}</b><span>playoff seasons of {{ res.seasons }}</span></div>
+    <div><b>{{ res.w }}-{{ res.l }}</b><span>{{ '%.3f'|format(res.pct)|replace('0.', '.', 1) }} in the regular season</span></div>
+  </div>
+  {{ elo_svg(res.chart, res.team.name ~ " Elo since " ~ res.born) }}
+  <div class="fl-moments">
+    <div class="fl-joy"><small>Best season</small><b>{{ res.best.label }}: {{ res.best.w }}-{{ res.best.l }}</b><span>{{ res.best.finish }}</span></div>
+    <div class="fl-scar"><small>Worst season</small><b>{{ res.worst.label }}: {{ res.worst.w }}-{{ res.worst.l }}</b></div>
+    {% if res.drought %}<div class="fl-scar"><small>Longest playoff drought</small><b>{{ res.drought.n }} season{{ 's' if res.drought.n != 1 }}</b><span>{{ label(res.drought.from) }} to {{ label(res.drought.to) }}</span></div>{% endif %}
+    {% for s in res.scars %}<div class="fl-scar"><small>Scar · {{ s.label }}</small><b>Lost {{ s.lw }}-{{ s.ww }} to the {{ s.opp }}</b><span>after a {{ s.my_w }}-win season, against a {{ s.opp_w }}-win team</span></div>{% endfor %}
+  </div>
+  <div class="tm-actions"><button class="btn" type="button" id="flShare">Share my fan life</button></div>
+</section>
+<script>
+document.getElementById('flShare').addEventListener('click', function () {
+  var text = {{ ("A " ~ res.team.name ~ " fan since " ~ res.born ~ ": " ~ (res.champs|length) ~ " title" ~ ("s" if res.champs|length != 1 else "") ~ ", " ~ res.po ~ " playoff seasons in " ~ res.seasons ~ ", " ~ res.w ~ "-" ~ res.l ~ ". Yours:")|tojson }};
+  var url = location.origin + '/fan-life?team={{ res.team.key }}&born={{ res.born }}';
+  if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
+  try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}
+});
+</script>
+{% endif %}
+<p class="small muted" style="margin-top:16px">Seasons start with the one after your birth year. A scar is a playoff series lost to a team with at least five fewer wins. Results 1946-47 to 2014-15 from FiveThirtyEight's NBA Elo archive (CC BY 4.0); later seasons from ESPN. More: <a href="/nba/history/dynasties">dynasty tracker</a> · <a href="/time-machine">time machine</a></p>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}NBA Time Machine: Any Two Teams in History, Head to Head{% endblock %}
+{% block description %}Pick any two NBA teams since 1946 and play a best-of-seven series between them: the 1995-96 Bulls against the 2016-17 Warriors, the 1985-86 Celtics against the Showtime Lakers. Ratings from every game in NBA history.{% endblock %}
+{% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <h1>Time Machine</h1>
+  <p>Any two teams in NBA history, best of seven. Each team plays at its peak Elo rating; the better team gets home court. Points follow each team's own era.</p>
+</div>
+
+<section class="card tm-pick">
+  {% for side, T in (('a', A), ('b', B)) %}
+  <div class="tm-side" data-side="{{ side }}">
+    <label for="tm-{{ side }}-team">{{ 'Team one' if side == 'a' else 'Team two' }}</label>
+    <select id="tm-{{ side }}-team" class="tm-team">
+      <optgroup label="Today's franchises">{% for o in opts if o.active %}<option value="{{ o.key }}" {{ 'selected' if o.key == T.key }}>{{ o.name }}</option>{% endfor %}</optgroup>
+      <optgroup label="Gone">{% for o in opts if not o.active %}<option value="{{ o.key }}" {{ 'selected' if o.key == T.key }}>{{ o.name }}</option>{% endfor %}</optgroup>
+    </select>
+    <select id="tm-{{ side }}-season" class="tm-season" aria-label="Season"></select>
+  </div>
+  {% if side == 'a' %}<div class="tm-vs">vs</div>{% endif %}
+  {% endfor %}
+</section>
+
+<section class="card tm-board" id="tmBoard">
+  <div class="tm-teams">
+    {% for side, T in (('a', A), ('b', B)) %}
+    <div class="tm-t" id="tm-{{ side }}">
+      {% if T.logo %}<img src="{{ T.logo }}" alt="" width="56" height="56">{% endif %}
+      <b>{{ T.label }} {{ T.name }}</b>
+      <small>{{ T.w }}-{{ T.l }} · Elo {{ T.elo }} · {{ T.finish }}</small>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="tm-odds" id="tmOdds"></div>
+  <div class="tm-actions">
+    <button class="btn" id="tmPlay" type="button">Play the series</button>
+    <button class="btn btn-ghost" id="tmShare" type="button" hidden>Share result</button>
+  </div>
+  <ol class="tm-games" id="tmGames"></ol>
+  <div class="tm-result" id="tmResult" aria-live="polite"></div>
+</section>
+
+<section class="card" style="margin-top:14px">
+  <h2 class="card-title">Classic what-ifs</h2>
+  <div class="tm-famous">{% for x, y in famous %}<a href="/time-machine?a={{ x.key }}-{{ x.season }}&amp;b={{ y.key }}-{{ y.season }}">{{ x.label }} {{ x.name.split()[-1] }} <span>vs</span> {{ y.label }} {{ y.name.split()[-1] }}</a>{% endfor %}</div>
+</section>
+<p class="small muted" style="margin-top:16px">Ratings through 2014-15 are FiveThirtyEight's (CC BY 4.0); later seasons use the same method on ESPN results. Simulated games, not predictions. More: <a href="/nba/history/elo">greatest teams by Elo</a> · <a href="/goat-quiz">GOAT quiz</a></p>
+
+<script>
+(function () {
+  var OPTS = {{ opts|tojson }};
+  var T = { a: {{ A|tojson }}, b: {{ B|tojson }} };
+  var byKey = {}; OPTS.forEach(function (o) { byKey[o.key] = o; });
+  function label(s) { return (s - 1) + '-' + String(s).slice(2); }
+  function fillSeasons(side, pick) {
+    var key = document.getElementById('tm-' + side + '-team').value;
+    var sel = document.getElementById('tm-' + side + '-season');
+    sel.innerHTML = '';
+    byKey[key].seasons.forEach(function (s) {
+      var o = document.createElement('option'); o.value = s; o.textContent = label(s);
+      if (s === pick) o.selected = true; sel.appendChild(o);
+    });
+  }
+  function load(side) {
+    var key = document.getElementById('tm-' + side + '-team').value;
+    var season = document.getElementById('tm-' + side + '-season').value;
+    fetch('/api/time-machine/team?key=' + encodeURIComponent(key) + '&season=' + season)
+      .then(function (r) { return r.json(); })
+      .then(function (t) { if (t.error) return; T[side] = t; paint(); reset(); syncUrl(); });
+  }
+  function syncUrl() {
+    try { history.replaceState(null, '', '/time-machine?a=' + T.a.key + '-' + T.a.season + '&b=' + T.b.key + '-' + T.b.season); } catch (e) {}
+  }
+  ['a', 'b'].forEach(function (side) {
+    fillSeasons(side, T[side].season);
+    document.getElementById('tm-' + side + '-team').addEventListener('change', function () { fillSeasons(side, null); load(side); });
+    document.getElementById('tm-' + side + '-season').addEventListener('change', function () { load(side); });
+  });
+  function p(eA, eB, homeA) { return 1 / (1 + Math.pow(10, -((eA - eB + (homeA ? 100 : -100)) / 400))); }
+  var HOME = [true, true, false, false, true, false, true];   // 2-2-1-1-1, iyi takim evinde baslar
+  function seriesOdds() {
+    var aHome = T.a.elo >= T.b.elo;
+    var memo = {};
+    function f(i, wa, wb) {
+      if (wa === 4) return 1; if (wb === 4) return 0;
+      var k = i + ':' + wa + ':' + wb; if (k in memo) return memo[k];
+      var homeA = HOME[i] === aHome;
+      var q = p(T.a.elo, T.b.elo, homeA);
+      return (memo[k] = q * f(i + 1, wa + 1, wb) + (1 - q) * f(i + 1, wa, wb + 1));
+    }
+    return f(0, 0, 0);
+  }
+  function nick(t) { return t.name.split(' ').slice(-1)[0]; }
+  function paint() {
+    ['a', 'b'].forEach(function (side) {
+      var t = T[side], el = document.getElementById('tm-' + side);
+      el.innerHTML = (t.logo ? '<img src="' + t.logo + '" alt="" width="56" height="56">' : '') +
+        '<b></b><small></small>';
+      el.querySelector('b').textContent = t.label + ' ' + t.name;
+      el.querySelector('small').textContent = t.w + '-' + t.l + ' · Elo ' + t.elo + ' · ' + t.finish;
+    });
+    var o = seriesOdds();
+    document.getElementById('tmOdds').innerHTML = '<div class="tm-bar"><i style="width:' + (o * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="tm-odd-l"><span></span><span></span></div>';
+    var sp = document.querySelectorAll('.tm-odd-l span');
+    sp[0].textContent = nick(T.a) + ' ' + Math.round(o * 100) + '%';
+    sp[1].textContent = Math.round((1 - o) * 100) + '% ' + nick(T.b);
+  }
+  function gauss() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function game(homeA) {
+    var baseA = (T.a.pf + T.b.pa) / 2, baseB = (T.b.pf + T.a.pa) / 2;
+    var total = baseA + baseB + gauss() * 9;
+    var exp = (T.a.elo - T.b.elo + (homeA ? 100 : -100)) / 28;
+    var m = exp + gauss() * 12;
+    var sa = Math.round((total + m) / 2), sb = Math.round((total - m) / 2), ot = 0;
+    while (sa === sb) {
+      ot++;
+      var q = p(T.a.elo, T.b.elo, homeA);
+      sa += 5 + Math.floor(Math.random() * 8); sb += 5 + Math.floor(Math.random() * 8);
+      if (sa === sb) { if (Math.random() < q) sa += 2; else sb += 2; }
+    }
+    return { a: sa, b: sb, ot: ot };
+  }
+  var last = null;
+  function reset() { document.getElementById('tmGames').innerHTML = ''; document.getElementById('tmResult').textContent = ''; document.getElementById('tmShare').hidden = true; }
+  document.getElementById('tmPlay').addEventListener('click', function () {
+    reset();
+    var aHome = T.a.elo >= T.b.elo, wa = 0, wb = 0, i = 0, list = document.getElementById('tmGames');
+    var btn = this; btn.disabled = true;
+    (function next() {
+      if (wa === 4 || wb === 4) {
+        var w = wa === 4 ? T.a : T.b, l = wa === 4 ? T.b : T.a;
+        last = { w: w, l: l, s: Math.max(wa, wb) + '-' + Math.min(wa, wb) };
+        document.getElementById('tmResult').textContent = 'The ' + w.label + ' ' + w.name + ' win the series ' + last.s + '.';
+        document.getElementById('tmShare').hidden = false; btn.disabled = false; btn.textContent = 'Play it again';
+        return;
+      }
+      var homeA = HOME[i] === aHome, g = game(homeA);
+      if (g.a > g.b) wa++; else wb++;
+      var li = document.createElement('li');
+      var host = homeA ? nick(T.a) : nick(T.b);
+      li.innerHTML = '<span class="tm-g">Game ' + (i + 1) + '</span><b></b><small></small>';
+      li.querySelector('b').textContent = nick(T.a) + ' ' + g.a + ', ' + nick(T.b) + ' ' + g.b + (g.ot ? (g.ot > 1 ? ' (' + g.ot + 'OT)' : ' (OT)') : '');
+      li.querySelector('small').textContent = 'at ' + host + ' · series ' + wa + '-' + wb;
+      if (g.a > g.b) li.classList.add('a-won');
+      list.appendChild(li);
+      i++;
+      setTimeout(next, 420);
+    })();
+  });
+  document.getElementById('tmShare').addEventListener('click', function () {
+    if (!last) return;
+    var url = location.origin + '/time-machine?a=' + T.a.key + '-' + T.a.season + '&b=' + T.b.key + '-' + T.b.season;
+    var text = 'NBA Time Machine: the ' + last.w.label + ' ' + last.w.name + ' beat the ' + last.l.label + ' ' + last.l.name + ' ' + last.s + '. Run it yourself:';
+    if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}
+  });
+  paint();
+})();
+</script>
+{% endblock %}

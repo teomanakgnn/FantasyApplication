@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}NBA Six Degrees: Link Any Two Players Through Teammates{% endblock %}
+{% block description %}Connect any two NBA players through teammates since {{ label(first) }}: find the shortest chain from Michael Jordan to Victor Wembanyama, or play the daily-style challenge and beat the best path.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <h1>Six Degrees</h1>
+  <p>Link two NBA players through teammates. Two players are linked if they played for the same team in the same season. {{ "{:,}".format(n_players) }} players since {{ label(first) }}.</p>
+</div>
+<div class="sd-tabs" role="tablist">
+  <button class="btn btn-sm" role="tab" aria-selected="true" data-tab="play">Play</button>
+  <button class="btn btn-sm btn-ghost" role="tab" aria-selected="false" data-tab="find">Find a link</button>
+</div>
+
+<section class="card sd-panel" id="sdPlay">
+  <div class="sd-goal"><div><small>From</small><b id="sdA">...</b></div><span>&rarr;</span><div><small>To</small><b id="sdB">...</b></div></div>
+  <p class="small muted" id="sdBest"></p>
+  <ol class="sd-chain" id="sdChain"></ol>
+  <div class="sd-input">
+    <input id="sdIn" type="text" autocomplete="off" placeholder="Type a teammate of the last player" aria-label="Next player">
+    <ul class="sd-sug" id="sdSug" role="listbox"></ul>
+  </div>
+  <div class="sd-msg" id="sdMsg" aria-live="polite"></div>
+  <div class="tm-actions">
+    <button class="btn btn-ghost btn-sm" type="button" id="sdUndo">Undo</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="sdGive">Show the shortest link</button>
+    <button class="btn btn-sm" type="button" id="sdNew">New pair</button>
+    <button class="btn btn-ghost btn-sm" type="button" id="sdShare" hidden>Share</button>
+  </div>
+</section>
+
+<section class="card sd-panel" id="sdFind" hidden>
+  <div class="sd-find">
+    <div class="sd-input"><input id="sdF1" type="text" autocomplete="off" placeholder="First player" aria-label="First player"><ul class="sd-sug" role="listbox"></ul></div>
+    <div class="sd-input"><input id="sdF2" type="text" autocomplete="off" placeholder="Second player" aria-label="Second player"><ul class="sd-sug" role="listbox"></ul></div>
+  </div>
+  <ol class="sd-chain" id="sdFound"></ol>
+  <div class="sd-msg" id="sdFmsg" aria-live="polite"></div>
+</section>
+<p class="small muted" style="margin-top:16px">Rosters come from ESPN season stats. A player traded during a season is listed with his last team that season, and before 1994-95 only the more prominent players are included, so some real links are missing. More: <a href="/goat-quiz">GOAT quiz</a> · <a href="/grid">3x3 Grid</a> · <a href="/time-machine">time machine</a></p>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function api(path) { return fetch(path).then(function (r) { return r.json(); }); }
+  function years(p) { return p.from === p.to ? (p.from - 1) + '-' + String(p.from).slice(2) : (p.from - 1) + '-' + String(p.to).slice(2); }
+  // Otomatik tamamlama
+  function autocomplete(input, list, onPick) {
+    var timer = null, items = [], active = -1;
+    function close() { list.innerHTML = ''; items = []; active = -1; }
+    function render() {
+      list.innerHTML = '';
+      items.forEach(function (p, i) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option');
+        li.innerHTML = '<b></b> <small></small>'; li.querySelector('b').textContent = p.name; li.querySelector('small').textContent = years(p);
+        if (i === active) li.className = 'on';
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(p); });
+        list.appendChild(li);
+      });
+    }
+    function pick(p) { close(); input.value = ''; onPick(p); }
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 2) { close(); return; }
+      timer = setTimeout(function () {
+        api('/api/six-degrees/search?q=' + encodeURIComponent(q)).then(function (d) { items = d.players || []; active = items.length ? 0 : -1; render(); });
+      }, 160);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { active = (active + 1) % items.length; render(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { active = (active - 1 + items.length) % items.length; render(); e.preventDefault(); }
+      else if (e.key === 'Enter' && active >= 0) { pick(items[active]); e.preventDefault(); }
+      else if (e.key === 'Escape') close();
+    });
+    input.addEventListener('blur', function () { setTimeout(close, 150); });
+  }
+  function chainHtml(ol, path) {
+    ol.innerHTML = '';
+    path.forEach(function (step) {
+      var li = document.createElement('li');
+      li.innerHTML = (step.via ? '<small></small>' : '') + '<b></b>';
+      if (step.via) li.querySelector('small').textContent = 'teammates on the ' + step.via;
+      li.querySelector('b').textContent = step.player.name;
+      ol.appendChild(li);
+    });
+  }
+  // Oyun
+  var game = null;
+  function newGame() {
+    $('sdMsg').textContent = ''; $('sdShare').hidden = true; $('sdIn').disabled = false;
+    api('/api/six-degrees/challenge').then(function (c) {
+      game = { a: c.a, b: c.b, best: c.best, chain: [{ player: c.a, via: null }], done: false };
+      $('sdA').textContent = c.a.name; $('sdB').textContent = c.b.name;
+      $('sdBest').textContent = c.best ? 'The shortest link takes ' + c.best + ' step' + (c.best === 1 ? '' : 's') + '. Can you match it?' : '';
+      chainHtml($('sdChain'), game.chain);
+      $('sdIn').focus();
+    });
+  }
+  function add(p) {
+    if (!game || game.done) return;
+    var last = game.chain[game.chain.length - 1].player;
+    if (game.chain.some(function (s) { return s.player.id === p.id; })) { $('sdMsg').textContent = p.name + ' is already in your chain.'; return; }
+    api('/api/six-degrees/link?a=' + last.id + '&b=' + p.id).then(function (d) {
+      if (!d.shared || !d.shared.length) { $('sdMsg').textContent = p.name + ' never played with ' + last.name + '. Try someone else.'; return; }
+      game.chain.push({ player: p, via: d.shared[d.shared.length - 1].label });
+      chainHtml($('sdChain'), game.chain);
+      $('sdMsg').textContent = '';
+      if (p.id === game.b.id) {
+        var steps = game.chain.length - 1;
+        game.done = true; $('sdIn').disabled = true; $('sdShare').hidden = false;
+        $('sdMsg').textContent = 'Linked in ' + steps + ' step' + (steps === 1 ? '' : 's') + (game.best ? (steps <= game.best ? '. That is the shortest possible link.' : '. The shortest takes ' + game.best + '.') : '.');
+      } else {
+        // Hedefle dogrudan takim arkadasi mi? Ipucu
+        api('/api/six-degrees/link?a=' + p.id + '&b=' + game.b.id).then(function (x) {
+          if (x.shared && x.shared.length) $('sdMsg').textContent = p.name + ' played with ' + game.b.name + '. Add ' + game.b.name + ' to finish.';
+        });
+      }
+    });
+  }
+  autocomplete($('sdIn'), $('sdSug'), add);
+  $('sdUndo').addEventListener('click', function () { if (game && !game.done && game.chain.length > 1) { game.chain.pop(); chainHtml($('sdChain'), game.chain); $('sdMsg').textContent = ''; } });
+  $('sdNew').addEventListener('click', newGame);
+  $('sdGive').addEventListener('click', function () {
+    if (!game) return;
+    api('/api/six-degrees/path?a=' + game.a.id + '&b=' + game.b.id).then(function (d) {
+      if (!d.path) { $('sdMsg').textContent = 'No link found in our rosters.'; return; }
+      game.done = true; $('sdIn').disabled = true;
+      chainHtml($('sdChain'), d.path); $('sdMsg').textContent = 'The shortest link: ' + (d.path.length - 1) + ' steps.';
+    });
+  });
+  $('sdShare').addEventListener('click', function () {
+    var text = 'Six Degrees: I linked ' + game.a.name + ' to ' + game.b.name + ' in ' + (game.chain.length - 1) + ' steps (' + game.chain.map(function (s) { return s.player.name; }).join(' > ') + ').';
+    var url = location.origin + '/six-degrees';
+    if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}
+  });
+  // Bul
+  var f1 = null, f2 = null;
+  function find() {
+    if (!f1 || !f2) return;
+    $('sdFmsg').textContent = 'Searching...';
+    api('/api/six-degrees/path?a=' + f1.id + '&b=' + f2.id).then(function (d) {
+      if (!d.path) { $('sdFound').innerHTML = ''; $('sdFmsg').textContent = 'No link found between ' + f1.name + ' and ' + f2.name + ' in our rosters.'; return; }
+      chainHtml($('sdFound'), d.path);
+      $('sdFmsg').textContent = (d.path.length - 1) + ' step' + (d.path.length === 2 ? '' : 's') + ' from ' + f1.name + ' to ' + f2.name + '.';
+    });
+  }
+  var fl = document.querySelectorAll('#sdFind .sd-sug');
+  autocomplete($('sdF1'), fl[0], function (p) { f1 = p; $('sdF1').placeholder = p.name; find(); });
+  autocomplete($('sdF2'), fl[1], function (p) { f2 = p; $('sdF2').placeholder = p.name; find(); });
+  // Sekmeler
+  document.querySelectorAll('.sd-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.sd-tabs button').forEach(function (x) { x.classList.toggle('btn-ghost', x !== b); x.setAttribute('aria-selected', x === b); });
+      $('sdPlay').hidden = b.dataset.tab !== 'play'; $('sdFind').hidden = b.dataset.tab !== 'find';
+    });
+  });
+  newGame();
+})();
+</script>
+{% endblock %}
