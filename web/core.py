@@ -44,7 +44,6 @@ ASSET_VERSION = str(int(time.time()))
 NAV = [
     ("home", "/", "Home"),
     ("scores", "/nba/scores", "Scores"),
-    ("story", "/nba/story", "Story of the Day"),
     ("standings", "/nba/standings", "Standings"),
     ("forecast", "/nba/forecast", "Playoff Odds"),
     ("games65", "/nba/65-game-watch", "65-Game Watch"),
@@ -64,6 +63,7 @@ NAV = [
     ("auction", "/auction", "NBA Auction"),
     ("tiers", "/tier-list", "Tier List"),
     ("bracket", "/bracket", "Playoff Bracket"),
+    ("vgm", "/virtual-gm", "Virtual GM"),
     ("goat", "/goat-quiz", "GOAT Quiz"),
     ("sixdeg", "/six-degrees", "Six Degrees"),
     ("timemachine", "/time-machine", "Time Machine"),

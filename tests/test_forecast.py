@@ -39,19 +39,17 @@ def test_watch_rating_skips_unfinished_and_missing_data():
     assert watchability.rate_summary(_summary([0.5] * 10))["score"] is None
 
 
-def test_story_template_uses_only_given_facts():
-    from services import daily_story as ds
-    p = lambda name, team, pts, reb=4, ast=3, td=False: {"player": name, "team": team, "pts": pts, "reb": reb, "ast": ast,
-                                                         "stl": 0, "blk": 0, "triple_double": td}
-    f = {"date": "Monday, December 14", "scorigami": ["151-149 (Kings at Hawks)"], "title_odds_moves": [],
-         "title_favorites": [{"team": "Spurs", "title_odds": 33.0}],
-         "games": [
-             {"away": "Nets", "home": "Pistons", "away_pts": 108, "home_pts": 106, "watch_rating": 9.3, "watch_tags": ["comeback"],
-              "top_players": [p("A One", "BKN", 25, 11)], "id": "1"},
-             {"away": "Warriors", "home": "Grizzlies", "away_pts": 129, "home_pts": 135, "watch_rating": 6.3, "watch_tags": [],
-              "top_players": [p("B Two", "MEM", 44), p("C Three", "GS", 40)], "id": "2"}]}
-    t = ds._template(f)
-    text = " ".join(t["paragraphs"])
-    assert t["headline"] == "B Two scores 44 as the Grizzlies beat the Warriors"
-    assert "Nets came back to beat the Pistons 108-106" in text
-    assert "151-149" in text and "1 assists" not in text
+
+def test_virtual_gm_rejects_lopsided_trades(monkeypatch):
+    from services import virtual_gm as vg
+    mk = lambda i, v: {"id": i, "name": i, "pos": "G", "gp": 10, "min": 30, "pts": 10, "reb": 5, "ast": 5, "v": v}
+    ros = {"AAA": [mk(f"a{i}", 20 - i) for i in range(10)], "BBB": [mk(f"b{i}", 20 - i) for i in range(10)]}
+    monkeypatch.setattr(vg, "rosters", lambda: ros)
+    monkeypatch.setattr(vg.forecast, "forecast", lambda: {"teams": []})
+    err, _ = vg.evaluate("AAA", [{"partner": "BBB", "give": ["a9"], "get": ["b0"]}])
+    assert "say no" in err
+    err, _ = vg.evaluate("AAA", [{"partner": "AAA", "give": ["a9"], "get": ["a0"]}])
+    assert err
+    # Birlestirme (2'ye 1) en iyi oyuncuyu agirlastirir: guc artar
+    two = [p for p in ros["AAA"] if p["id"] not in ("a4", "a5")] + [mk("x", 31)]
+    assert vg.strength(two) > vg.strength(ros["AAA"])

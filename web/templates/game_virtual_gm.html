@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Virtual GM: Trade for Your NBA Team and Replay the Season{% endblock %}
+{% block description %}Take over any NBA team, make up to three value-for-value trades and replay the rest of the 2026-27 season 4,000 times: see how your playoff and title odds change.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">2026-27 season · Play</div>
+  <h1>Virtual GM</h1>
+  <p>Take over a team, make up to {{ rules.trades }} trades and replay the rest of the season. Trades must be fair: you can't take back more than {{ ((rules.slack - 1) * 100)|round|int }}% more value than you send. The edge comes from turning depth into stars, or the other way round.</p>
+</div>
+{% if not ready %}
+<div class="empty">Rosters could not be loaded right now. Try again shortly.</div>
+{% else %}
+<section class="card vg-pick" id="vgPick">
+  <label for="vgTeam">Your team</label>
+  <select id="vgTeam"><option value="">Pick a team</option>{% for t in teams %}<option value="{{ t.abbr }}" {{ 'selected' if t.abbr == team }}>{{ t.nick }} ({{ t.w }}-{{ t.l }})</option>{% endfor %}</select>
+</section>
+
+<div id="vgGame" hidden>
+  <section class="card vg-head">
+    <img id="vgLogo" alt="" width="56" height="56">
+    <div><b id="vgName"></b><small id="vgNow"></small></div>
+    <div class="vg-odds" id="vgOdds"></div>
+  </section>
+
+  <div class="vg-grid">
+    <section class="card">
+      <h2 class="card-title">Your roster <span class="dim" id="vgStr"></span></h2>
+      <p class="small muted">Value is game score per game this season. Tick players to send.</p>
+      <ul class="vg-list" id="vgMine"></ul>
+    </section>
+    <section class="card">
+      <h2 class="card-title">Trade with</h2>
+      <select id="vgPartner" aria-label="Trade partner"></select>
+      <ul class="vg-list" id="vgTheirs"></ul>
+    </section>
+  </div>
+
+  <section class="card vg-deal">
+    <div class="vg-meter"><span>You send <b id="vgOut">0.0</b></span><span>You get <b id="vgIn">0.0</b></span><span id="vgVerdict" class="muted">Pick players on both sides.</span></div>
+    <div class="tm-actions">
+      <button class="btn" type="button" id="vgPropose" disabled>Make the trade</button>
+      <span class="muted small" id="vgLeft"></span>
+    </div>
+    <ol class="vg-trades" id="vgTrades"></ol>
+    <div class="sd-msg" id="vgMsg" aria-live="polite"></div>
+    <div class="tm-actions">
+      <button class="btn btn-primary" type="button" id="vgRun">Replay the season</button>
+      <button class="btn btn-ghost" type="button" id="vgReset">Start over</button>
+    </div>
+  </section>
+
+  <section class="card vg-result" id="vgResult" hidden>
+    <h2 class="card-title">Your season</h2>
+    <div class="vg-sample" id="vgSample"></div>
+    <div class="table-wrap"><table class="table small"><thead><tr><th class="l">Odds</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="vgTable"></tbody></table></div>
+    <p class="small muted" id="vgPartners"></p>
+    <div class="tm-actions"><button class="btn btn-ghost" type="button" id="vgShare">Share</button></div>
+  </section>
+</div>
+{% endif %}
+<p class="small muted" style="margin-top:16px">Rosters are this season's players with three or more games, on their current team. A team's strength is its top ten players' value, stars weighted most; each point of strength is worth about 9 Elo. The rest of the season, the play-in and the playoffs are then played 4,000 times. Injured players who have not played are not listed. More: <a href="/nba/forecast">real playoff odds</a> · <a href="/trade-analyzer">fantasy trade analyzer</a> · <a href="/time-machine">time machine</a></p>
+
+<script>
+(function () {
+  var TEAMS = {{ teams|tojson }}, ROS = {{ rosters|tojson }}, RULES = {{ rules|tojson }};
+  if (!TEAMS.length) return;
+  function $(id) { return document.getElementById(id); }
+  var byAbbr = {}; TEAMS.forEach(function (t) { byAbbr[t.abbr] = t; });
+  var st = null;
+  function pct(p) { return p <= 0 ? '0%' : p < 0.01 ? '<1%' : p > 0.99 && p < 1 ? '>99%' : Math.round(p * 100) + '%'; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function strength(list) {
+    var W = [1.0, 0.95, 0.9, 0.8, 0.7, 0.55, 0.45, 0.35, 0.25, 0.15];
+    return list.map(function (p) { return p.v; }).sort(function (a, b) { return b - a; }).reduce(function (s, v, i) { return s + (W[i] || 0) * v; }, 0);
+  }
+  function start(abbr) {
+    if (!abbr) { $('vgGame').hidden = true; return; }
+    st = { team: abbr, ros: clone(ROS), trades: [], give: {}, get: {} };
+    var t = byAbbr[abbr];
+    $('vgLogo').src = t.logo; $('vgName').textContent = t.nick;
+    $('vgNow').textContent = t.w + '-' + t.l + ' · projected ' + Math.round(t.proj_w) + ' wins · Elo ' + t.elo;
+    $('vgOdds').innerHTML = '<span><b>' + pct(t.playoffs) + '</b>playoffs</span><span><b>' + pct(t.title) + '</b>title</span>';
+    var sel = $('vgPartner'); sel.innerHTML = '';
+    TEAMS.forEach(function (o) { if (o.abbr !== abbr) { var op = document.createElement('option'); op.value = o.abbr; op.textContent = o.nick; sel.appendChild(op); } });
+    $('vgResult').hidden = true; $('vgMsg').textContent = '';
+    $('vgGame').hidden = false;
+    try { history.replaceState(null, '', '/virtual-gm?team=' + abbr); } catch (e) {}
+    draw();
+  }
+  function row(p, checked, side) {
+    var li = document.createElement('li');
+    li.innerHTML = '<label><input type="checkbox"><span class="vg-n"><b></b><small></small></span><span class="vg-v"><i></i><em></em></span></label>';
+    var cb = li.querySelector('input'); cb.checked = !!checked;
+    li.querySelector('b').textContent = p.name;
+    li.querySelector('small').textContent = p.pos + ' · ' + p.pts + ' pts, ' + p.reb + ' reb, ' + p.ast + ' ast · ' + p.gp + ' g';
+    li.querySelector('i').style.width = Math.min(100, p.v / 30 * 100) + '%';
+    li.querySelector('em').textContent = p.v.toFixed(1);
+    cb.addEventListener('change', function () { if (cb.checked) side[p.id] = p; else delete side[p.id]; meter(); });
+    return li;
+  }
+  function draw() {
+    var mine = st.ros[st.team], partner = $('vgPartner').value, theirs = st.ros[partner];
+    $('vgStr').textContent = '· strength ' + strength(mine).toFixed(1);
+    var a = $('vgMine'); a.innerHTML = ''; mine.slice().sort(function (x, y) { return y.v - x.v; }).forEach(function (p) { a.appendChild(row(p, st.give[p.id], st.give)); });
+    var b = $('vgTheirs'); b.innerHTML = ''; theirs.slice().sort(function (x, y) { return y.v - x.v; }).forEach(function (p) { b.appendChild(row(p, st.get[p.id], st.get)); });
+    $('vgLeft').textContent = (RULES.trades - st.trades.length) + ' trade' + (RULES.trades - st.trades.length === 1 ? '' : 's') + ' left';
+    var ol = $('vgTrades'); ol.innerHTML = '';
+    st.trades.forEach(function (t, i) {
+      var li = document.createElement('li'); li.textContent = 'With the ' + byAbbr[t.partner].nick + ': send ' + t.giveNames.join(', ') + ' for ' + t.getNames.join(', ');
+      ol.appendChild(li);
+    });
+    meter();
+  }
+  function meter() {
+    var g = Object.values(st.give), r = Object.values(st.get);
+    var out = g.reduce(function (s, p) { return s + p.v; }, 0), inn = r.reduce(function (s, p) { return s + p.v; }, 0);
+    $('vgOut').textContent = out.toFixed(1); $('vgIn').textContent = inn.toFixed(1);
+    var ok = g.length >= 1 && r.length >= 1 && g.length <= RULES.side && r.length <= RULES.side && inn <= out * RULES.slack + 0.5 && st.trades.length < RULES.trades;
+    var v = $('vgVerdict');
+    if (!g.length || !r.length) { v.textContent = 'Pick players on both sides.'; v.className = 'muted'; }
+    else if (g.length > RULES.side || r.length > RULES.side) { v.textContent = 'Up to ' + RULES.side + ' players a side.'; v.className = 'bad'; }
+    else if (inn > out * RULES.slack + 0.5) { v.textContent = 'They say no: add value or ask for less.'; v.className = 'bad'; }
+    else if (st.trades.length >= RULES.trades) { v.textContent = 'No trades left.'; v.className = 'muted'; }
+    else { v.textContent = 'They would take this.'; v.className = 'good'; }
+    $('vgPropose').disabled = !ok;
+  }
+  $('vgTeam').addEventListener('change', function () { start(this.value); });
+  $('vgPartner').addEventListener('change', function () { st.get = {}; draw(); });
+  $('vgPropose').addEventListener('click', function () {
+    var partner = $('vgPartner').value;
+    var g = Object.values(st.give), r = Object.values(st.get);
+    var mineAfter = st.ros[st.team].filter(function (p) { return !st.give[p.id]; }).concat(r);
+    var theirsAfter = st.ros[partner].filter(function (p) { return !st.get[p.id]; }).concat(g);
+    if (mineAfter.length < RULES.min || theirsAfter.length < RULES.min) { $('vgMsg').textContent = 'Both teams need at least ' + RULES.min + ' players.'; return; }
+    if (mineAfter.length > ROS[st.team].length + RULES.growth || theirsAfter.length > ROS[partner].length + RULES.growth) { $('vgMsg').textContent = 'No roster room for that many players.'; return; }
+    st.ros[st.team] = mineAfter; st.ros[partner] = theirsAfter;
+    st.trades.push({ partner: partner, give: g.map(function (p) { return p.id; }), get: r.map(function (p) { return p.id; }),
+      giveNames: g.map(function (p) { return p.name; }), getNames: r.map(function (p) { return p.name; }) });
+    st.give = {}; st.get = {}; $('vgMsg').textContent = 'Done. Replay the season or keep dealing.';
+    draw();
+  });
+  $('vgReset').addEventListener('click', function () { start(st.team); });
+  var last = null;
+  $('vgRun').addEventListener('click', function () {
+    var btn = this; btn.disabled = true; $('vgMsg').textContent = 'Playing the season 4,000 times...';
+    fetch('/api/virtual-gm/evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ team: st.team, trades: st.trades.map(function (t) { return { partner: t.partner, give: t.give, get: t.get }; }) }) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        btn.disabled = false;
+        if (d.error) { $('vgMsg').textContent = d.error; return; }
+        $('vgMsg').textContent = ''; last = d;
+        $('vgSample').innerHTML = '<small>One of those seasons</small><b></b><span></span>';
+        $('vgSample').querySelector('b').textContent = d.sample.w + '-' + d.sample.l;
+        $('vgSample').querySelector('span').textContent = d.sample.finish;
+        var rows = [['Projected wins', 'proj_w', false], ['Make the playoffs', 'playoffs', true], ['#1 seed', 'seed1', true], ['Reach the Finals', 'finals', true], ['Win the title', 'title', true], ['Elo', 'elo', false]];
+        $('vgTable').innerHTML = '';
+        rows.forEach(function (r) {
+          var b = d.before[r[1]], a = d.after[r[1]], diff = a - b;
+          var tr = document.createElement('tr');
+          var f = r[2] ? pct : function (x) { return (Math.round(x * 10) / 10).toString(); };
+          var dd = r[2] ? (diff >= 0 ? '+' : '') + Math.round(diff * 100) + ' pts' : (diff >= 0 ? '+' : '') + (Math.round(diff * 10) / 10);
+          tr.innerHTML = '<td class="l"></td><td></td><td><b></b></td><td></td>';
+          tr.cells[0].textContent = r[0]; tr.cells[1].textContent = f(b); tr.cells[2].firstChild.textContent = f(a);
+          tr.cells[3].textContent = dd; tr.cells[3].className = diff > 0.0005 ? 'good' : diff < -0.0005 ? 'bad' : 'muted';
+          $('vgTable').appendChild(tr);
+        });
+        $('vgPartners').textContent = d.partners.length ? 'Your trade partners: ' + d.partners.map(function (p) {
+          return 'the ' + p.nick + ' go from ' + pct(p.before) + ' to ' + pct(p.after) + ' to win the title';
+        }).join('; ') + '.' : 'No trades: this is your team as it is.';
+        $('vgResult').hidden = false;
+        $('vgResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(function () { btn.disabled = false; $('vgMsg').textContent = 'Something went wrong. Try again.'; });
+  });
+  $('vgShare').addEventListener('click', function () {
+    if (!last) return;
+    var deals = st.trades.map(function (t) { return t.giveNames.join(' + ') + ' for ' + t.getNames.join(' + '); }).join('; ');
+    var text = 'Virtual GM: as the ' + last.nick + ' GM' + (deals ? ' I traded ' + deals + '.' : ' I stood pat.') +
+      ' Title odds ' + pct(last.before.title) + ' to ' + pct(last.after.title) + '. My season: ' + last.sample.w + '-' + last.sample.l + ', ' + last.sample.finish.toLowerCase() + '.';
+    var url = location.origin + '/virtual-gm';
+    if (navigator.share) { navigator.share({ text: text, url: url }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(text + ' ' + url); this.textContent = 'Copied'; } catch (e) {}
+  });
+  if ($('vgTeam').value) start($('vgTeam').value);
+})();
+</script>
+{% endblock %}

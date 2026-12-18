@@ -131,6 +131,12 @@ def _series(p):
 
 @cache_data(ttl=3 * 3600, show_spinner=False, copy_result=False)
 def forecast():
+    return simulate()
+
+
+def simulate(adjust=None, sims=SIMS, track=None):
+    """Sezonun kalani + playoff. adjust: {takim: Elo farki} (Virtual GM takaslari);
+    track: bir takimin rastgele bir simule sezonu da donsun (galibiyet ve nereye kadar gitti)."""
     season = get_current_season_year()
     games = season_games(season)
     if not games:
@@ -143,6 +149,9 @@ def forecast():
     T = len(teams)
     elo = _ratings(games, season)
     E = np.array([elo[t] for t in teams])
+    for t, d in (adjust or {}).items():
+        if t in idx:
+            E[idx[t]] += d
 
     wins = np.zeros(T)
     losses = np.zeros(T)
@@ -156,7 +165,9 @@ def forecast():
             rest.append(g)
 
     rng = np.random.default_rng()
-    N = SIMS
+    N = sims
+    ti = idx.get(track) if track else None
+    tr = {k: np.zeros(N, dtype=bool) for k in ("po", "r1", "r2", "conf", "title")}
     # Her simule sezonda takim gucu biraz farkli: puanlarin kendisi de kesin degil
     ES = (E[None, :] + rng.normal(0, RATING_SD, (N, T))).astype(np.float32)
     final = np.tile(wins, (N, 1)).astype(np.float32)
@@ -214,10 +225,15 @@ def forecast():
         seeds = [ranks[:, 0], ranks[:, 1], ranks[:, 2], ranks[:, 3], ranks[:, 4], ranks[:, 5], seven, eight]
         for s in seeds:
             np.add.at(playoffs, s, 1)
+            if ti is not None:
+                tr["po"] |= s == ti
         # Ilk tur: 1-8, 4-5, 3-6, 2-7 ; agacta 1/8 ile 4/5, 2/7 ile 3/6 karsilasir
         def adv(a, b):
             return np.where(series(a, b), a, b)
         r1 = [adv(seeds[0], seeds[7]), adv(seeds[3], seeds[4]), adv(seeds[2], seeds[5]), adv(seeds[1], seeds[6])]
+        if ti is not None:
+            for r in r1:
+                tr["r1"] |= r == ti
         seed_no = np.empty((N, T), dtype=np.int16)
         for k, s in enumerate(seeds):
             seed_no[rows, s] = k
@@ -232,6 +248,9 @@ def forecast():
         bottom = adv(x, y)
         x, y = better(top, bottom)
         champ = adv(x, y)
+        if ti is not None:
+            tr["r2"] |= (top == ti) | (bottom == ti)
+            tr["conf"] |= champ == ti
         np.add.at(conf_win, champ, 1)
         champs[cname] = champ
     e, w = champs["East"], champs["West"]
@@ -239,6 +258,15 @@ def forecast():
     x, y = np.where(e_first, e, w), np.where(e_first, w, e)
     winner = np.where(series(x, y), x, y)
     np.add.at(title, winner, 1)
+    sample = None
+    if ti is not None:
+        tr["title"] = winner == ti
+        k = int(rng.integers(N))
+        w_ = int(final[k, ti])
+        finish = ("Won the title" if tr["title"][k] else "Lost in the Finals" if tr["conf"][k] else
+                  "Lost in the conference finals" if tr["r2"][k] else "Lost in the second round" if tr["r1"][k] else
+                  "Lost in the first round" if tr["po"][k] else "Missed the playoffs")
+        sample = {"w": w_, "l": SEASON_GAMES - w_, "finish": finish}
 
     out = []
     for t in teams:
@@ -258,7 +286,7 @@ def forecast():
     for g in rest:
         remaining[g["home"]] += 1
         remaining[g["away"]] += 1
-    return {"teams": out, "played": len(games) - len(rest), "left": len(rest), "sims": N,
+    return {"teams": out, "played": len(games) - len(rest), "left": len(rest), "sims": N, "sample": sample,
             "remaining": remaining, "season": season, "built": datetime.now(EASTERN)}
 
 

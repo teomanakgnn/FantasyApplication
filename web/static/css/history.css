@@ -187,16 +187,36 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .st-table tfoot td { font-weight: 700; color: var(--muted); border-top: 1px solid var(--line-strong); }
 @media (max-width: 700px) { .st-views { margin-left: 0; } }
 
-/* Gunun hikayesi */
-.sy { max-width: 760px; }
-.sy-h { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.15; margin: 6px 0 8px; }
-.sy-dek { color: var(--muted); font-size: 1.05rem; margin: 0 0 18px; }
-.sy-p { line-height: 1.7; font-size: 1.02rem; margin: 0 0 14px; }
-.sy-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-.sy-g { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); text-decoration: none; }
-.sy-g:hover { background: var(--surface-3); }
-.sy-g span { display: flex; justify-content: space-between; }
-.sy-g small { color: var(--muted); font-size: .72rem; }
-.home-story { display: block; margin-bottom: 14px; color: var(--text); text-decoration: none; border-left: 3px solid var(--brand); }
-.home-story small { color: var(--muted); font-size: .72rem; text-transform: uppercase; font-weight: 800; letter-spacing: .04em; }
-.home-story b { display: block; font-size: 1.05rem; margin-top: 2px; }
+/* Virtual GM */
+.vg-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vg-pick label { font-weight: 800; }
+.vg-pick select, #vgPartner { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 10px; font: inherit; min-width: 220px; }
+#vgPartner { width: 100%; margin-bottom: 8px; }
+.vg-head { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+.vg-head > div:first-of-type { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
+.vg-head small { color: var(--muted); }
+.vg-odds { display: flex; gap: 16px; }
+.vg-odds span { display: flex; flex-direction: column; align-items: center; font-size: .72rem; color: var(--muted); text-transform: uppercase; font-weight: 800; }
+.vg-odds b { font-size: 1.3rem; color: var(--text); }
+.vg-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+@media (max-width: 800px) { .vg-grid { grid-template-columns: minmax(0, 1fr); } }
+.vg-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 520px; overflow-y: auto; }
+.vg-list label { display: grid; grid-template-columns: auto minmax(0, 1fr) 90px; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
+.vg-list label:hover { background: var(--surface-2); }
+.vg-list input { width: 18px; height: 18px; accent-color: var(--accent); }
+.vg-list input:checked ~ .vg-n b { color: var(--accent); }
+.vg-n { display: flex; flex-direction: column; min-width: 0; }
+.vg-n b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vg-n small { color: var(--muted); font-size: .72rem; }
+.vg-v { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 6px; }
+.vg-v i { display: block; height: 6px; border-radius: 3px; background: var(--accent); }
+.vg-v em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.vg-deal { margin-top: 14px; }
+.vg-meter { display: flex; gap: 18px; flex-wrap: wrap; align-items: baseline; font-weight: 600; }
+.vg-meter b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.vg-trades { margin: 12px 0 0; padding-left: 20px; color: var(--muted); line-height: 1.6; }
+.vg-result { margin-top: 14px; }
+.vg-sample { display: flex; flex-direction: column; align-items: center; padding: 14px; margin-bottom: 12px; border-radius: 12px; background: var(--surface-2); text-align: center; }
+.vg-sample small { color: var(--muted); text-transform: uppercase; font-weight: 800; font-size: .72rem; }
+.vg-sample b { font-size: 2rem; font-weight: 900; }
+.vg-sample span { font-weight: 700; color: var(--gold); }

@@ -2,7 +2,6 @@
 {% from "macros.html" import player_table %}
 {% from "partials/gate.html" import gate with context %}
 {% block title %}NBA Box Scores, Scores & Fantasy Stats 2026-27 · HoopLife NBA{% endblock %}
-{% block head %}{{ super() }}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="card install-card" id="install-card" hidden>
   <img src="/static/img/logo.png" alt="" width="52" height="52">
@@ -10,7 +9,6 @@
   <button class="btn btn-primary" type="button" data-install>Add to Home Screen</button>
   <button class="install-x" type="button" aria-label="Dismiss" data-install-dismiss>&times;</button>
 </div>
-{% if story %}<a class="card home-story" href="/nba/story"><small>Story of the day · {{ story.date }}</small><b>{{ story.headline }}</b><span class="muted small">{{ story.dek }}</span></a>{% endif %}
 <div class="page-head row-between">
   <div>
     <div class="eyebrow">2026-27 NBA season</div>

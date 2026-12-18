@@ -220,6 +220,13 @@ def standings(request: Request):
     return render(request, "nba_standings.html", active="standings", confs=confs, today=nb.today_et())
 
 
+@router.get("/nba/story")
+@router.get("/nba/story/{day}")
+def story_removed(day: str = ""):
+    """Gunun hikayesi kaldirildi: eski baglantilar skorlara gider."""
+    return RedirectResponse("/nba/scores", status_code=301)
+
+
 @router.get("/nba/forecast")
 def forecast_page(request: Request):
     from services import forecast
