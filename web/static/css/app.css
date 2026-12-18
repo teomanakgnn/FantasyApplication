@@ -100,6 +100,19 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 1.4rem 0; }
 .nav-link.is-active { background: var(--surface-3); color: var(--text); box-shadow: inset 3px 0 0 var(--brand); }
 .nav-button { border: 0; background: transparent; font: inherit; cursor: pointer; }
 .nav-sep { height: 1px; background: var(--line); margin: 10px 6px; }
+.nav-group { border-top: 1px solid var(--line); padding-top: 4px; margin-top: 4px; }
+.nav-head { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); user-select: none; }
+.nav-head::-webkit-details-marker { display: none; }
+.nav-head span { flex: 1; }
+.nav-head:hover { color: var(--text); background: var(--surface-2); }
+.nav-chev { transition: transform .15s; flex: none; }
+.nav-group[open] > .nav-head .nav-chev { transform: rotate(180deg); }
+.nav-group[data-here] > .nav-head { color: var(--muted); }
+.nav-dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.nav-group.has-todo:not([open]) .nav-dot { display: block; }
+.nav-items { display: flex; flex-direction: column; gap: 1px; padding-bottom: 4px; }
+.nav-items .nav-link { min-height: 38px; padding: 7px 12px; font-size: .9rem; }
 .drawer-user { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
 .user-card { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 12px; margin-bottom: 4px; }
 .user-name { font-weight: 800; }

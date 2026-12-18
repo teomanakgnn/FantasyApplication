@@ -3,13 +3,13 @@
 {% block description %}The greatest NBA teams of all time by peak Elo rating, the worst teams, and the biggest regular-season and playoff upsets since 1946-47, with an Elo chart for every franchise.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <div class="eyebrow">NBA history</div>
   <h1>Elo History</h1>
   <p>Elo rates every team after every game: beat a strong team and you gain more, lose to a weak one and you drop more. 1500 is average; 1700 is a title contender; 1800 is rare air. Pick a franchise to see its rating through every season.</p>
 </div>
 <nav class="hx-teams">{% for t in teams %}<a href="/nba/history/franchises/{{ t.key }}" title="{{ t.name }}"><img src="{{ t.logo }}" alt="{{ t.name }}" loading="lazy"></a>{% endfor %}</nav>
-<div class="hx-two">
 <section class="card">
   <h2 class="card-title">Greatest teams by peak Elo</h2>
   <div class="table-wrap"><table class="table small">
@@ -21,16 +21,7 @@
     </tr>{% endfor %}</tbody>
   </table></div>
 </section>
-<section class="card">
-  <h2 class="card-title">Worst teams by final Elo</h2>
-  <div class="table-wrap"><table class="table small">
-    <thead><tr><th>#</th><th class="l sticky-col">Team</th><th>Record</th><th>Elo</th></tr></thead>
-    <tbody>{% for r in worst %}<tr>
-      <td>{{ loop.index }}</td><td class="l sticky-col">{{ r.label }} {{ r.name }}</td><td>{{ r.w }}-{{ r.l }}</td><td><b>{{ r.e }}</b></td>
-    </tr>{% endfor %}</tbody>
-  </table></div>
-</section>
-</div>
+
 <div class="hx-two">
 {% for title, rows in (("Biggest playoff upsets", po_upsets), ("Biggest upsets, any game", upsets)) %}
 <section class="card">
@@ -47,6 +38,15 @@
 </section>
 {% endfor %}
 </div>
+<section class="card" style="margin-top:14px">
+  <h2 class="card-title">Worst teams by final Elo</h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th>#</th><th class="l sticky-col">Team</th><th>Record</th><th>Elo</th></tr></thead>
+    <tbody>{% for r in worst %}<tr>
+      <td>{{ loop.index }}</td><td class="l sticky-col">{{ r.label }} {{ r.name }}</td><td>{{ r.w }}-{{ r.l }}</td><td><b>{{ r.e }}</b></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
 {% from "partials/faq.html" import faq %}
 {{ faq([
   ("What is the greatest NBA team of all time by Elo?", "The " ~ best[0].label ~ " " ~ best[0].name ~ " reached an Elo rating of " ~ best[0].ep ~ ", the highest since 1946. They went " ~ best[0].w ~ "-" ~ best[0].l ~ " and " ~ best[0].finish|lower ~ "."),

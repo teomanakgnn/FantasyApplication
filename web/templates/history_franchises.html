@@ -3,8 +3,9 @@
 {% block description %}Every NBA franchise since 1946: former names and cities, championships, best seasons and a season-by-season record, plus the defunct teams of the early NBA.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <div class="eyebrow">NBA history</div>
   <h1>Franchise Hub</h1>
   <p>All 30 franchises, every name they played under, and every season since they joined the league.</p>
 </div>

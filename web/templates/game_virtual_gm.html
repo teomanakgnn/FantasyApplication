@@ -4,24 +4,24 @@
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow">2026-27 season · Play</div>
+  <div class="eyebrow">Game · 2026-27 season</div>
   <h1>Virtual GM</h1>
   <p>Take over a team, make up to {{ rules.trades }} trades and replay the rest of the season. Trades must be fair: you can't take back more than {{ ((rules.slack - 1) * 100)|round|int }}% more value than you send. The edge comes from turning depth into stars, or the other way round.</p>
 </div>
 {% if not ready %}
 <div class="empty">Rosters could not be loaded right now. Try again shortly.</div>
 {% else %}
-<section class="card vg-pick" id="vgPick">
-  <label for="vgTeam">Your team</label>
-  <select id="vgTeam"><option value="">Pick a team</option>{% for t in teams %}<option value="{{ t.abbr }}" {{ 'selected' if t.abbr == team }}>{{ t.nick }} ({{ t.w }}-{{ t.l }})</option>{% endfor %}</select>
+<section class="card vg-head">
+  <img id="vgLogo" alt="" width="56" height="56" hidden>
+  <div class="vg-who">
+    <label for="vgTeam">Your team</label>
+    <select id="vgTeam"><option value="">Pick a team to run</option>{% for t in teams %}<option value="{{ t.abbr }}" {{ 'selected' if t.abbr == team }}>{{ t.nick }} ({{ t.w }}-{{ t.l }})</option>{% endfor %}</select>
+    <small id="vgNow"></small>
+  </div>
+  <div class="vg-odds" id="vgOdds"></div>
 </section>
 
 <div id="vgGame" hidden>
-  <section class="card vg-head">
-    <img id="vgLogo" alt="" width="56" height="56">
-    <div><b id="vgName"></b><small id="vgNow"></small></div>
-    <div class="vg-odds" id="vgOdds"></div>
-  </section>
 
   <div class="vg-grid">
     <section class="card">
@@ -38,15 +38,14 @@
 
   <section class="card vg-deal">
     <div class="vg-meter"><span>You send <b id="vgOut">0.0</b></span><span>You get <b id="vgIn">0.0</b></span><span id="vgVerdict" class="muted">Pick players on both sides.</span></div>
-    <div class="tm-actions">
-      <button class="btn" type="button" id="vgPropose" disabled>Make the trade</button>
-      <span class="muted small" id="vgLeft"></span>
-    </div>
     <ol class="vg-trades" id="vgTrades"></ol>
     <div class="sd-msg" id="vgMsg" aria-live="polite"></div>
-    <div class="tm-actions">
-      <button class="btn btn-primary" type="button" id="vgRun">Replay the season</button>
+    <div class="tm-actions vg-actions">
+      <button class="btn btn-accent" type="button" id="vgPropose" disabled>Make the trade</button>
+      <span class="muted small" id="vgLeft"></span>
+      <span class="vg-spacer"></span>
       <button class="btn btn-ghost" type="button" id="vgReset">Start over</button>
+      <button class="btn btn-primary" type="button" id="vgRun">Replay the season</button>
     </div>
   </section>
 
@@ -75,10 +74,10 @@
     return list.map(function (p) { return p.v; }).sort(function (a, b) { return b - a; }).reduce(function (s, v, i) { return s + (W[i] || 0) * v; }, 0);
   }
   function start(abbr) {
-    if (!abbr) { $('vgGame').hidden = true; return; }
+    if (!abbr) { $('vgGame').hidden = true; $('vgLogo').hidden = true; $('vgOdds').innerHTML = ''; $('vgNow').textContent = ''; return; }
     st = { team: abbr, ros: clone(ROS), trades: [], give: {}, get: {} };
     var t = byAbbr[abbr];
-    $('vgLogo').src = t.logo; $('vgName').textContent = t.nick;
+    $('vgLogo').src = t.logo; $('vgLogo').hidden = false;
     $('vgNow').textContent = t.w + '-' + t.l + ' · projected ' + Math.round(t.proj_w) + ' wins · Elo ' + t.elo;
     $('vgOdds').innerHTML = '<span><b>' + pct(t.playoffs) + '</b>playoffs</span><span><b>' + pct(t.title) + '</b>title</span>';
     var sel = $('vgPartner'); sel.innerHTML = '';

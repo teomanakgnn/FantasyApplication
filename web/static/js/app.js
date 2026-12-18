@@ -334,9 +334,24 @@
     if (changed) { try { localStorage.setItem("hl_streaks", JSON.stringify(streaks)); } catch (e) {} }
     const burger = document.getElementById("menu-open");
     if (burger) burger.classList.toggle("has-todo", pending > 0);
+    // Kapali grupta bugun oynanmamis oyun varsa grup basliginda nokta
+    document.querySelectorAll(".nav-group").forEach((g) => g.classList.toggle("has-todo", !!g.querySelector(".nav-badge.cold")));
   }
   dailyBadges();
   oneGameGate();
+  // Menu gruplari: kullanicinin actigi/kapattigi hatirlanir (bulunulan sayfanin grubu hep acik)
+  (function navGroups() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("hl_nav") || "{}") || {}; } catch (e) {}
+    document.querySelectorAll(".nav-group").forEach((g) => {
+      const key = g.dataset.group;
+      if (!g.hasAttribute("data-here") && key in saved) g.open = !!saved[key];
+      g.addEventListener("toggle", () => {
+        saved[key] = g.open;
+        try { localStorage.setItem("hl_nav", JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  })();
   window.addEventListener("storage", dailyBadges);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) dailyBadges(); });
   setInterval(dailyBadges, 5000);

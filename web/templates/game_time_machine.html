@@ -5,7 +5,7 @@
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <div class="eyebrow">Game · any two teams in history</div>
   <h1>Time Machine</h1>
   <p>Any two teams in NBA history, best of seven. Each team plays at its peak Elo rating; the better team gets home court. Points follow each team's own era.</p>
 </div>
@@ -36,7 +36,7 @@
   </div>
   <div class="tm-odds" id="tmOdds"></div>
   <div class="tm-actions">
-    <button class="btn" id="tmPlay" type="button">Play the series</button>
+    <button class="btn btn-primary" id="tmPlay" type="button">Play the series</button>
     <button class="btn btn-ghost" id="tmShare" type="button" hidden>Share result</button>
   </div>
   <ol class="tm-games" id="tmGames"></ol>

@@ -4,7 +4,7 @@
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <div class="eyebrow">Game · since 1985-86</div>
   <h1>Six Degrees</h1>
   <p>Link two NBA players through teammates. Two players are linked if they played for the same team in the same season. {{ "{:,}".format(n_players) }} players since {{ label(first) }}.</p>
 </div>
@@ -14,8 +14,11 @@
 </div>
 
 <section class="card sd-panel" id="sdPlay">
-  <div class="sd-goal"><div><small>From</small><b id="sdA">...</b></div><span>&rarr;</span><div><small>To</small><b id="sdB">...</b></div></div>
-  <p class="small muted" id="sdBest"></p>
+  <div class="sd-goal">
+    <div class="sd-end"><small>Start</small><b id="sdA">...</b></div>
+    <div class="sd-par"><b id="sdSteps">0</b><small>steps</small><span id="sdBest"></span></div>
+    <div class="sd-end is-target"><small>Reach</small><b id="sdB">...</b></div>
+  </div>
   <ol class="sd-chain" id="sdChain"></ol>
   <div class="sd-input">
     <input id="sdIn" type="text" autocomplete="off" placeholder="Type a teammate of the last player" aria-label="Next player">
@@ -25,7 +28,7 @@
   <div class="tm-actions">
     <button class="btn btn-ghost btn-sm" type="button" id="sdUndo">Undo</button>
     <button class="btn btn-ghost btn-sm" type="button" id="sdGive">Show the shortest link</button>
-    <button class="btn btn-sm" type="button" id="sdNew">New pair</button>
+    <button class="btn btn-sm btn-primary" type="button" id="sdNew">New pair</button>
     <button class="btn btn-ghost btn-sm" type="button" id="sdShare" hidden>Share</button>
   </div>
 </section>
@@ -79,6 +82,7 @@
   }
   function chainHtml(ol, path) {
     ol.innerHTML = '';
+    if (ol.id === 'sdChain' && $('sdSteps')) $('sdSteps').textContent = Math.max(0, path.length - 1);
     path.forEach(function (step) {
       var li = document.createElement('li');
       li.innerHTML = (step.via ? '<small></small>' : '') + '<b></b>';
@@ -94,7 +98,7 @@
     api('/api/six-degrees/challenge').then(function (c) {
       game = { a: c.a, b: c.b, best: c.best, chain: [{ player: c.a, via: null }], done: false };
       $('sdA').textContent = c.a.name; $('sdB').textContent = c.b.name;
-      $('sdBest').textContent = c.best ? 'The shortest link takes ' + c.best + ' step' + (c.best === 1 ? '' : 's') + '. Can you match it?' : '';
+      $('sdBest').textContent = c.best ? 'Best possible: ' + c.best : '';
       chainHtml($('sdChain'), game.chain);
       $('sdIn').focus();
     });

@@ -4,14 +4,31 @@
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <div class="eyebrow">Game · NBA history quiz</div>
   <h1>Can You Be the GOAT?</h1>
   <p>15 questions from 80 years of NBA history, easy to hard. 30 seconds each, one wrong answer ends the run. Three jokers: 50:50, a skip and extra time.</p>
 </div>
 <section class="card gq" id="gq">
   <div class="gq-start" id="gqStart">
-    <p class="muted">Your best: <b id="gqBest">-</b></p>
-    <button class="btn" id="gqGo" type="button">Start</button>
+    <div class="gq-hero">
+      <div class="gq-how">
+        <div><b>1</b><span><strong>15 questions</strong>Champions, Finals, old team names, records and scores, from easy to hard.</span></div>
+        <div><b>2</b><span><strong>30 seconds each</strong>One wrong answer or an empty clock ends the run.</span></div>
+        <div><b>3</b><span><strong>3 jokers</strong>Cut it to 50:50, skip a question or buy 15 more seconds. Once each.</span></div>
+      </div>
+      <ol class="gq-tiers" aria-label="Levels">
+        <li data-n="15"><span>GOAT</span><em>15</em></li>
+        <li data-n="13"><span>MVP</span><em>13+</em></li>
+        <li data-n="10"><span>All-Star</span><em>10+</em></li>
+        <li data-n="7"><span>Starter</span><em>7+</em></li>
+        <li data-n="4"><span>Role player</span><em>4+</em></li>
+        <li data-n="0"><span>Bench warmer</span><em>0+</em></li>
+      </ol>
+    </div>
+    <div class="gq-go">
+      <button class="btn btn-primary gq-big" id="gqGo" type="button">Start the quiz</button>
+      <span class="muted small">Your best: <b id="gqBest">-</b></span>
+    </div>
   </div>
   <div id="gqPlay" hidden>
     <div class="gq-top">
@@ -31,7 +48,7 @@
     <small>Your level</small>
     <b id="gqTier"></b>
     <p id="gqSum" class="muted"></p>
-    <div class="tm-actions"><button class="btn" type="button" id="gqAgain">Play again</button><button class="btn btn-ghost" type="button" id="gqShare">Share</button></div>
+    <div class="tm-actions"><button class="btn btn-primary" type="button" id="gqAgain">Play again</button><button class="btn btn-ghost" type="button" id="gqShare">Share</button></div>
   </div>
 </section>
 <p class="small muted" style="margin-top:16px">Questions are built from every final score since 1946-47 and player careers since 1979-80. More: <a href="/six-degrees">Six Degrees</a> · <a href="/time-machine">time machine</a> · <a href="/daily">daily mystery player</a></p>
@@ -43,7 +60,9 @@
   var st = null, timer = null;
   var best = 0;
   try { best = parseInt(localStorage.getItem('hl_goat_best') || '0', 10) || 0; } catch (e) {}
-  $('gqBest').textContent = best ? best + ' / 15 (' + tier(best) + ')' : '-';
+  $('gqBest').textContent = best ? best + ' / 15 (' + tier(best) + ')' : 'not played yet';
+  function markTier() { document.querySelectorAll('.gq-tiers li').forEach(function (li) { li.classList.toggle('mine', best > 0 && tier(best) === li.querySelector('span').textContent); }); }
+  markTier();
   function ladder() {
     var h = '';
     for (var i = 0; i < 15; i++) h += '<i class="' + (i < st.i ? 'ok' : i === st.i ? 'now' : '') + '"></i>';
@@ -53,6 +72,7 @@
     fetch('/api/goat-quiz').then(function (r) { return r.json(); }).then(function (d) {
       st = { qs: d.questions, spare: d.spare, i: 0, jokers: { half: 1, skip: 1, time: 1 }, seed: d.seed };
       $('gqStart').hidden = true; $('gqEnd').hidden = true; $('gqPlay').hidden = false;
+      $('gq').scrollIntoView({ behavior: 'smooth', block: 'start' });
       document.querySelectorAll('[data-j]').forEach(function (b) { b.disabled = false; });
       show();
     });
@@ -89,7 +109,7 @@
     else if (!won) txt += ' Time ran out.';
     $('gqSum').textContent = txt;
     if (n > best) { best = n; try { localStorage.setItem('hl_goat_best', String(n)); } catch (e) {} }
-    $('gqBest').textContent = best + ' / 15 (' + tier(best) + ')';
+    $('gqBest').textContent = best + ' / 15 (' + tier(best) + ')'; markTier();
     st.score = n;
   }
   document.querySelectorAll('[data-j]').forEach(function (b) {

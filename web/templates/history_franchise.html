@@ -4,10 +4,11 @@
 {% block description %}{{ f.name }} franchise history: {{ titles|length }} championship{{ 's' if titles|length != 1 }}, {{ po }} playoff seasons and a {{ w }}-{{ l }} all-time record. Every season's record and result, former names and the Elo rating through the years.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head hx-fhead">
   {% if f.logo %}<img src="{{ f.logo }}" alt="" width="64" height="64">{% endif %}
   <div>
-    <div class="eyebrow"><a href="/nba/history/franchises">Franchise hub</a></div>
+    <div class="eyebrow">Franchise history</div>
     <h1>{{ f.name }}</h1>
     <p>{% for a, b, nm in f.names %}{{ nm }} ({{ a - 1 }}-{{ b if b < rows[0].season else 'now' }}){{ ' · ' if not loop.last }}{% endfor %}</p>
   </div>

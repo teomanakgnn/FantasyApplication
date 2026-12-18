@@ -80,14 +80,21 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
+    {% macro nav_link(item) -%}
+      <a href="{{ item[1] }}" data-nav="{{ item[0] }}" class="nav-link{% if active == item[0] %} is-active{% endif %}"{% if active == item[0] %} aria-current="page"{% endif %}>
+        {{ item[2] }}{% if item[0] == 'trends' %}<span class="chip chip-pro">PRO</span>{% endif %}
+      </a>
+    {%- endmacro %}
     <nav class="nav">
       {% for item in nav %}
-        {% if item %}
-          <a href="{{ item[1] }}" data-nav="{{ item[0] }}" class="nav-link{% if active == item[0] %} is-active{% endif %}"{% if active == item[0] %} aria-current="page"{% endif %}>
-            {{ item[2] }}{% if item[0] == 'trends' %}<span class="chip chip-pro">PRO</span>{% endif %}
-          </a>
+        {% if item is mapping %}
+          {% set here = active in item['items']|map('first')|list %}
+          <details class="nav-group" data-group="{{ item.key }}" {{ 'open' if here or item.open }}{{ ' data-here' if here }}>
+            <summary class="nav-head"><span>{{ item.label }}</span><i class="nav-dot" aria-hidden="true"></i><svg class="nav-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="nav-items">{% for sub in item['items'] %}{{ nav_link(sub) }}{% endfor %}</div>
+          </details>
         {% else %}
-          <div class="nav-sep"></div>
+          {{ nav_link(item) }}
         {% endif %}
       {% endfor %}
     </nav>

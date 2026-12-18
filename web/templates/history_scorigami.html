@@ -3,8 +3,9 @@
 {% block description %}Every NBA final score since 1946-47 on one grid: {{ "{:,}".format(n_scores) }} different scores, the most common results, the ones that happened only once and the scores never seen{% if new %}, plus this season's {{ new|length }} brand-new scorigami{% endif %}.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <div class="eyebrow">NBA history</div>
   <h1>Scorigami</h1>
   <p>A scorigami is a final score that has never happened before. {{ "{:,}".format(total) }} NBA games have produced {{ "{:,}".format(n_scores) }} different final scores. Each square is one score: winner's points down, loser's points across. Brighter means more often. Tap a square for its story.</p>
 </div>

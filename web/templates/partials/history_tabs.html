@@ -1,0 +1,7 @@
+{#- Tarih bolumunun sekmeleri: her tarih sayfasinin basinda. -#}
+{% set tabs = [("history", "/nba/history", "Overview"), ("dynasties", "/nba/history/dynasties", "Dynasties"),
+               ("elo", "/nba/history/elo", "Greatest Teams"), ("franchises", "/nba/history/franchises", "Franchises"),
+               ("playoffs", "/nba/history/playoffs", "Playoffs"), ("scorigami", "/nba/history/scorigami", "Scorigami")] %}
+<nav class="sec-tabs" aria-label="NBA history">
+  {% for key, href, name in tabs %}<a href="{{ href }}" class="{{ 'on' if active == key }}"{% if active == key %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+</nav>

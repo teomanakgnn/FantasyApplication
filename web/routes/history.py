@@ -48,13 +48,13 @@ def dynasties(request: Request):
     dr = hs.droughts()
     title_dr = sorted(dr, key=lambda r: -r["title_wait"])
     po_dr = sorted([r for r in dr if r["po_wait"] > 0], key=lambda r: -r["po_wait"])
-    return render(request, "history_dynasties.html", active="history", dyn=dyn, title_dr=title_dr, po_dr=po_dr,
+    return render(request, "history_dynasties.html", active="dynasties", dyn=dyn, title_dr=title_dr, po_dr=po_dr,
                   waits=hs.longest_waits(), last=hs.last_season(), label=hs.label)
 
 
 @router.get("/nba/history/elo")
 def elo(request: Request):
-    return render(request, "history_elo.html", active="history", best=hs.greatest(25), worst=hs.worst(12),
+    return render(request, "history_elo.html", active="elo", best=hs.greatest(25), worst=hs.worst(12),
                   upsets=hs.upsets(False, 15), po_upsets=hs.upsets(True, 15), teams=hs.franchises(), label=hs.label)
 
 
@@ -67,7 +67,7 @@ def franchises(request: Request):
     defunct = [f for f in hs.franchises(active_only=False) if not f["active"]]
     for t in defunct:
         t["titles"] = len(hs.titles(t["key"]))
-    return render(request, "history_franchises.html", active="history", teams=teams, defunct=defunct, label=hs.label)
+    return render(request, "history_franchises.html", active="franchises", teams=teams, defunct=defunct, label=hs.label)
 
 
 @router.get("/nba/history/franchises/{key}")
@@ -88,7 +88,7 @@ def franchise(request: Request, key: str):
     pw = sum(r["pw"] for r in rows)
     pl = sum(r["pl"] for r in rows)
     titles = sorted(hs.titles(key))
-    return render(request, "history_franchise.html", active="history", f=f, rows=rows, best=best, titles=titles,
+    return render(request, "history_franchise.html", active="franchises", f=f, rows=rows, best=best, titles=titles,
                   chart=elo_points(series), w=w, l=l, pw=pw, pl=pl, po=sum(1 for r in rows if r["po"]),
                   finals=sum(1 for r in rows if r["finish"] in ("Won the title", "Lost in the Finals")), label=hs.label,
                   teams=hs.franchises())
@@ -103,7 +103,7 @@ def playoffs(request: Request, season: int = 0):
     if rounds is None:
         return RedirectResponse("/nba/history/playoffs", status_code=302)
     champ = hs.data()["champions"].get(str(season))
-    return render(request, "history_playoffs.html", active="history", season=season, rounds=rounds, seasons=seasons,
+    return render(request, "history_playoffs.html", active="playoffs", season=season, rounds=rounds, seasons=seasons,
                   champ=hs.name_in(champ, season) if champ else None, label=hs.label,
                   canonical="/nba/history/playoffs" if season == seasons[0] else f"/nba/history/playoffs?season={season}")
 
@@ -124,6 +124,6 @@ def scorigami(request: Request):
     common = sorted(counts.items(), key=lambda kv: -kv[1])[:10]
     once = [(k, base[k]) for k, c in counts.items() if c == 1 and k in base]
     once.sort(key=lambda kv: kv[1][1][0], reverse=True)
-    return render(request, "history_scorigami.html", active="history", counts=counts, base=base, new=new, total=total,
+    return render(request, "history_scorigami.html", active="scorigami", counts=counts, base=base, new=new, total=total,
                   wmin=min(ws), wmax=max(ws), lmin=min(ls), lmax=max(ls), common=common, recent_once=once[:12],
                   n_scores=len(counts))

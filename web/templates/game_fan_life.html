@@ -6,7 +6,7 @@
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a> · Play</div>
+  <div class="eyebrow">Game · your team since you were born</div>
   <h1>Your Fan Life</h1>
   <p>Your team, every season since you were born: the joy, the scars and a card to share.</p>
 </div>
@@ -20,7 +20,7 @@
   <label>Born in
     <select name="born">{% for y in years %}<option value="{{ y }}" {{ 'selected' if y == born }}>{{ y }}</option>{% endfor %}</select>
   </label>
-  <button class="btn" type="submit">Show my fan life</button>
+  <button class="btn btn-primary" type="submit">Show my fan life</button>
 </form>
 
 {% if team and born and not res %}<div class="empty" style="margin-top:14px">No seasons for that team after {{ born }} yet.</div>{% endif %}

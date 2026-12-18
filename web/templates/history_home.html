@@ -3,6 +3,7 @@
 {% block description %}Every NBA season since 1946-47 in one place: dynasties and title droughts, Elo ratings for every franchise, every playoff bracket, Scorigami and history games like the Time Machine and Your Fan Life.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
   <div class="eyebrow">1946-47 to today</div>
   <h1>NBA History</h1>

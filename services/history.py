@@ -209,10 +209,21 @@ def playoff_rounds(season):
              2: "Conference Semifinals" if season >= 1971 else "Division Semifinals", 3: "First Round"}
     if season <= 1949:
         names = {0: "BAA Finals" if season < 1950 else "NBA Finals", 1: "Semifinals", 2: "Quarterfinals"}
+    # Agac sirasi: finalden geriye, her serinin iki besleyicisi yan yana (sutunlar hizalanir)
+    order = {st: [] for st in by}
+
+    def walk(series, stage):
+        order[stage].append(series)
+        feeders = [x for x in by.get(stage + 1, []) if x["win"] in (series["win"], series["lose"])]
+        for f in sorted(feeders, key=lambda x: (x["win"] != series["win"], x["start"])):
+            walk(f, stage + 1)
+    for final in by.get(0, []):
+        walk(final, 0)
     out = []
     for stage in sorted(by, reverse=True):
-        out.append({"stage": stage, "name": names.get(stage, f"Round {max(by) - stage + 1}"),
-                    "series": sorted(by[stage], key=lambda s: s["start"])})
+        placed = order.get(stage) or []
+        rest = [x for x in sorted(by[stage], key=lambda s: s["start"]) if x not in placed]
+        out.append({"stage": stage, "name": names.get(stage, f"Round {max(by) - stage + 1}"), "series": placed + rest})
     return out
 
 

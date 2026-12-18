@@ -4,8 +4,9 @@
 {% block description %}Every NBA dynasty since 1946 with its rise and fall in Elo, every franchise's current title and playoff drought, and the longest waits between championships.{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <div class="eyebrow">NBA history</div>
   <h1>Dynasty Tracker</h1>
   <p>A dynasty here is two or more titles by one franchise with no more than three seasons between them. The line shows the team's Elo rating from four seasons before the first title to four after the last; dots are titles.</p>
 </div>

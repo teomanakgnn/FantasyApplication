@@ -22,7 +22,7 @@
   <h2 class="card-title">{{ grp.name }} <span class="dim">· {{ grp.rows|length }}</span></h2>
   <div class="table-wrap"><table class="table small">
     <thead><tr><th class="l sticky-col">Player</th><th>Team</th><th>Counted</th><th class="g65-prog-h">Progress</th><th>Left</th><th>{{ 'Short by' if grp.key == 'out' else 'Can miss' }}</th></tr></thead>
-    <tbody>{% for r in grp.rows %}<tr>
+    <tbody>{% for r in grp.rows %}<tr class="{{ 'g65-more' if loop.index > 12 }}">
       <td class="l sticky-col">{% if r.page %}<a href="{{ r.page }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
       <td>{% if r.team_page %}<a href="{{ r.team_page }}">{{ r.team }}</a>{% else %}{{ r.team }}{% endif %}</td>
       <td><b>{{ r.counted }}</b>{% if r.short %}<small class="muted" title="Games of 15-20 minutes; at most two count"> +{{ r.short }} short</small>{% endif %}</td>
@@ -31,6 +31,7 @@
       <td>{% if grp.key == 'safe' %}<span class="good">Eligible</span>{% elif grp.key == 'out' %}<span class="bad">{{ -r.spare }}</span>{% else %}<b class="{{ 'warn' if grp.key == 'danger' }}">{{ r.spare }}</b>{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
+  {% if grp.rows|length > 12 %}<button class="btn btn-sm btn-ghost g65-all" type="button" onclick="this.closest('.g65').classList.add('show-all'); this.remove()">Show all {{ grp.rows|length }}</button>{% endif %}
 </section>
 {% endfor %}
 

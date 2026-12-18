@@ -190,7 +190,7 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 /* Virtual GM */
 .vg-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .vg-pick label { font-weight: 800; }
-.vg-pick select, #vgPartner { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 10px; font: inherit; min-width: 220px; }
+.vg-who select, #vgPartner { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 9px 10px; font: inherit; min-width: 220px; }
 #vgPartner { width: 100%; margin-bottom: 8px; }
 .vg-head { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
 .vg-head > div:first-of-type { display: flex; flex-direction: column; flex: 1; min-width: 160px; }
@@ -220,3 +220,75 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .vg-sample small { color: var(--muted); text-transform: uppercase; font-weight: 800; font-size: .72rem; }
 .vg-sample b { font-size: 2rem; font-weight: 900; }
 .vg-sample span { font-weight: 700; color: var(--gold); }
+
+/* ---------- Duzen duzeltmeleri ve ortak parcalar ---------- */
+/* Izgaralardaki kartlar ust bosluk almasin (genel .card + .card kurali kaydiriyordu) */
+.hx-hub > .card, .hx-two > .card, .hx-dyn > .card, .hx-fr > .card, .hx-round .card, .vg-grid > .card,
+.nb-confs > .card, .hx-champs > *, .fl-moments > * { margin-top: 0 !important; }
+.hx-two > .card, .vg-grid > .card { height: 100%; }
+
+/* Bolum sekmeleri */
+.sec-tabs { display: flex; gap: 4px; overflow-x: auto; margin: -4px 0 18px; padding: 4px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line); scrollbar-width: none; }
+.sec-tabs::-webkit-scrollbar { display: none; }
+.sec-tabs a { flex: none; padding: 8px 14px; border-radius: 9px; color: var(--muted); font-weight: 700; font-size: .88rem; white-space: nowrap; text-decoration: none; }
+.sec-tabs a:hover { color: var(--text); background: var(--surface-2); }
+.sec-tabs a.on { color: var(--text); background: var(--surface-3); box-shadow: inset 0 -2px 0 var(--brand); }
+
+/* Playoff agaci: sutunlar esit yukseklikte, seriler ortalanir */
+.hx-bracket { align-items: stretch; }
+.hx-round { justify-content: flex-start; gap: 10px; }
+.hx-rb { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+
+/* 65 mac: uzun listeler kisaltilir */
+.g65 tr.g65-more { display: none; }
+.g65.show-all tr.g65-more { display: table-row; }
+.g65-all { margin-top: 10px; }
+
+/* GOAT quiz baslangic */
+.gq-start { align-items: stretch; text-align: left; padding: 8px 0; }
+.gq-hero { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 760px) { .gq-hero { grid-template-columns: minmax(0, 1fr); } }
+.gq-how { display: flex; flex-direction: column; gap: 10px; }
+.gq-how > div { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.gq-how b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; font-weight: 900; }
+.gq-how span { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.gq-how strong { display: block; color: var(--text); font-size: 1rem; }
+.gq-tiers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.gq-tiers li { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); font-weight: 700; }
+.gq-tiers li:first-child { border-color: var(--gold); color: var(--gold); }
+.gq-tiers li em { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.gq-tiers li.mine { background: var(--accent-soft); border-color: var(--accent); }
+.gq-go { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+.gq-big { min-height: 48px; padding: 0 28px; font-size: 1.05rem; }
+.gq-play-head { display: flex; justify-content: space-between; }
+
+/* Six Degrees: hedef kartlari ve zincir */
+.sd-goal { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; }
+.sd-end { padding: 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); }
+.sd-end.is-target { border-color: var(--gold); }
+.sd-par { display: flex; flex-direction: column; align-items: center; min-width: 90px; }
+.sd-par b { font-size: 1.8rem; font-weight: 900; line-height: 1; }
+.sd-par small { color: var(--muted); font-size: .7rem; text-transform: uppercase; font-weight: 800; }
+.sd-par span { margin-top: 4px; font-size: .72rem; color: var(--gold); font-weight: 700; }
+.sd-chain { position: relative; padding-left: 6px; }
+.sd-chain li { position: relative; border-left: 0; padding: 4px 0 10px 26px; }
+.sd-chain li::before { content: ""; position: absolute; left: 4px; top: 8px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sd-chain li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 22px; bottom: -6px; width: 2px; background: var(--line-strong); }
+.sd-chain li small { display: block; }
+@media (max-width: 560px) {
+  .sd-goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .sd-goal .sd-par { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: baseline; gap: 8px; justify-content: center; }
+}
+
+/* Virtual GM: tek baslik karti, sabit takas cubugu */
+.vg-head { margin-top: 0; }
+.vg-who { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 200px; }
+.vg-who label { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.vg-who select { max-width: 320px; }
+.vg-deal { position: sticky; bottom: 10px; z-index: 5; box-shadow: 0 -8px 30px rgba(0, 0, 0, .45); border-color: var(--line-strong); }
+.vg-deal .vg-trades:empty { display: none; }
+.vg-actions { align-items: center; margin-top: 6px; }
+.vg-spacer { flex: 1; }
+.vg-deal .sd-msg:empty { display: none; }

@@ -4,8 +4,9 @@
 {% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
+{% include "partials/history_tabs.html" %}
 <div class="page-head">
-  <div class="eyebrow"><a href="/nba/history">NBA history</a></div>
+  <div class="eyebrow">NBA history</div>
   <h1>{{ label(season) }} NBA Playoffs</h1>
   <p>{% if champ %}Champions: <b>{{ champ }}</b>. {% endif %}Every series, round by round.</p>
 </div>
@@ -21,12 +22,14 @@
 {% for r in rounds %}
 <section class="hx-round">
   <h2>{{ r.name }}</h2>
+  <div class="hx-rb">
   {% for s in r.series %}
   <div class="card hx-series {{ 'is-final' if r.stage == 0 }}">
     <div class="won">{% if s.win_abbr %}<img src="https://a.espncdn.com/i/teamlogos/nba/500/{{ s.win_abbr }}.png" alt="" loading="lazy">{% endif %}<span>{{ s.win_name }}</span><b>{{ s.ww }}</b></div>
     <div>{% if s.lose_abbr %}<img src="https://a.espncdn.com/i/teamlogos/nba/500/{{ s.lose_abbr }}.png" alt="" loading="lazy">{% endif %}<span>{{ s.lose_name }}</span><b>{{ s.lw }}</b></div>
   </div>
   {% endfor %}
+  </div>
 </section>
 {% endfor %}
 </div>

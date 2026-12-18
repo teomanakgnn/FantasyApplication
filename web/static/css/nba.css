@@ -264,3 +264,6 @@
   .g65 th:nth-child(2), .g65 td:nth-child(2) { display: none; }
   .g65 td:first-child { white-space: normal; }
 }
+
+/* Izgaralardaki kartlar: genel .card + .card ust boslugu kaydiriyordu */
+.nb-games > .card, .nb-confs > .card { margin-top: 0; }
