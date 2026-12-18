@@ -178,3 +178,11 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .gq-opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
 .gq-opt.gone { opacity: .25; }
 .gq-jokers { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+
+/* Istatistik tablolari */
+.st-views { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.st-num { width: 70px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; padding: 7px 8px; font: inherit; }
+.st-table td, .st-table th { white-space: nowrap; }
+.st-table th.st-grp { border-left: 1px solid var(--line-strong); }
+.st-table tfoot td { font-weight: 700; color: var(--muted); border-top: 1px solid var(--line-strong); }
+@media (max-width: 700px) { .st-views { margin-left: 0; } }

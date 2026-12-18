@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set sl = label(season) %}
+{% block title %}NBA Team Stats {{ sl }}: {{ views[view] }}{% if view != 'basic' %} · Offensive &amp; Defensive Ratings{% endif %}{% endblock %}
+{% block description %}{{ sl }} NBA team stats for all 30 teams: {% if view == 'four' %}the Four Factors on offense and defense - effective FG%, turnover rate, rebounding and free throw rate{% elif view == 'advanced' %}offensive and defensive rating, net rating, pace, true shooting and assist rate{% else %}points, shooting, rebounds, assists, turnovers, steals and blocks per game{% endif %}. Sortable, every season since 2002-03.{% endblock %}
+{% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}"><link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% macro n(v, fmt='%.1f') %}<td data-v="{{ v }}">{{ fmt|format(v) }}</td>{% endmacro %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">{{ sl }} NBA season</div>
+  <h1>Team Stats <span class="dim">· {{ views[view] }}</span></h1>
+  <p>Every team, sortable: tap a column to sort. Ratings are points per 100 possessions.</p>
+</div>
+<form class="hx-pick" method="get" action="/nba/stats/teams">
+  <label for="season">Season</label>
+  <select id="season" name="season" onchange="this.form.submit()">{% for s in seasons %}<option value="{{ s }}" {{ 'selected' if s == season }}>{{ label(s) }}</option>{% endfor %}</select>
+  <input type="hidden" name="view" value="{{ view }}">
+  <noscript><button class="btn btn-sm">Go</button></noscript>
+  <nav class="st-views">{% for k, v in views.items() %}<a class="btn btn-sm {{ '' if k == view else 'btn-ghost' }}" href="/nba/stats/teams?season={{ season }}&amp;view={{ k }}">{{ v }}</a>{% endfor %}</nav>
+</form>
+{% if not data %}<div class="empty">Team stats could not be loaded. Try again shortly.</div>{% else %}
+<section class="card">
+  <div class="table-wrap"><table class="table small st-table">
+    <thead><tr><th class="l sticky-col sortable" data-first="asc">Team</th><th class="sortable">W</th><th class="sortable">L</th>
+    {% if view == 'basic' %}
+      <th class="sortable">PTS</th><th class="sortable">OPP</th><th class="sortable">DIFF</th><th class="sortable">FG%</th><th class="sortable">3PM</th><th class="sortable">3PA</th><th class="sortable">3P%</th><th class="sortable">FT%</th><th class="sortable">REB</th><th class="sortable">OREB</th><th class="sortable">AST</th><th class="sortable">TOV</th><th class="sortable">STL</th><th class="sortable">BLK</th>
+    {% elif view == 'advanced' %}
+      <th class="sortable" title="Points scored per 100 possessions">ORtg</th><th class="sortable" title="Points allowed per 100 possessions">DRtg</th><th class="sortable">Net</th><th class="sortable" title="Possessions per game">Pace</th><th class="sortable" title="True shooting %">TS%</th><th class="sortable" title="Share of field goals assisted">AST%</th><th class="sortable" title="Share of shots that are threes">3PAr</th>
+    {% else %}
+      <th class="sortable st-grp" title="Effective FG%">eFG%</th><th class="sortable" title="Turnovers per 100 possessions">TOV%</th><th class="sortable" title="Offensive rebound %">ORB%</th><th class="sortable" title="Free throws made per shot">FT/FGA</th>
+      <th class="sortable st-grp" title="Opponent effective FG%">Opp eFG%</th><th class="sortable" title="Opponent turnover %">Opp TOV%</th><th class="sortable" title="Defensive rebound %">DRB%</th><th class="sortable" title="Opponent FT/FGA">Opp FT/FGA</th>
+    {% endif %}</tr></thead>
+    <tbody>{% for r in data.rows %}<tr>
+      <td class="l sticky-col"><span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy">{% if r.page %}<a href="{{ r.page }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</span></td>
+      <td data-v="{{ r.w or 0 }}">{{ r.w if r.w is not none else '-' }}</td><td data-v="{{ r.l or 0 }}">{{ r.l if r.l is not none else '-' }}</td>
+      {% if view == 'basic' %}
+        {{ n(r.pts) }}{{ n(r.opp_pts) }}<td data-v="{{ r.diff }}" class="{{ 'good' if r.diff > 0 else 'bad' }}">{{ '%+.1f'|format(r.diff) }}</td>{{ n(r.fg) }}{{ n(r.tpm) }}{{ n(r.tpa) }}{{ n(r.tp) }}{{ n(r.ft) }}{{ n(r.reb) }}{{ n(r.oreb) }}{{ n(r.ast) }}{{ n(r.tov) }}{{ n(r.stl) }}{{ n(r.blk) }}
+      {% elif view == 'advanced' %}
+        {{ n(r.ortg) }}{{ n(r.drtg) }}<td data-v="{{ r.net }}" class="{{ 'good' if r.net > 0 else 'bad' }}"><b>{{ '%+.1f'|format(r.net) }}</b></td>{{ n(r.pace) }}{{ n(r.ts) }}{{ n(r.ast_pct) }}{{ n(r.tpar) }}
+      {% else %}
+        {{ n(r.efg) }}{{ n(r.tov_pct) }}{{ n(r.orb_pct) }}{{ n(r.ftr, '%.3f') }}{{ n(r.o_efg) }}{{ n(r.o_tov_pct) }}{{ n(r.drb_pct) }}{{ n(r.o_ftr, '%.3f') }}
+      {% endif %}
+    </tr>{% endfor %}</tbody>
+    <tfoot><tr><td class="l sticky-col">League average</td><td></td><td></td>
+      {% set a = data.avg %}
+      {% if view == 'basic' %}{% for k in ('pts','opp_pts','diff','fg','tpm','tpa','tp','ft','reb','oreb','ast','tov','stl','blk') %}<td>{{ '%.1f'|format(a[k]) }}</td>{% endfor %}
+      {% elif view == 'advanced' %}{% for k in ('ortg','drtg','net','pace','ts','ast_pct','tpar') %}<td>{{ '%.1f'|format(a[k]) }}</td>{% endfor %}
+      {% else %}{% for k in ('efg','tov_pct','orb_pct','ftr','o_efg','o_tov_pct','drb_pct','o_ftr') %}<td>{{ ('%.3f' if 'ftr' in k else '%.1f')|format(a[k]) }}</td>{% endfor %}{% endif %}
+    </tr></tfoot>
+  </table></div>
+</section>
+{% if view == 'four' %}<p class="small muted" style="margin-top:10px">The Four Factors explain most of winning: shoot well (eFG%), keep the ball (TOV%), grab your misses (ORB%) and get to the line (FT/FGA). The second four are the same things allowed to opponents.</p>{% endif %}
+{% endif %}
+<p class="small muted" style="margin-top:16px">Source: ESPN team and opponent season totals. Possessions are estimated from shots, free throws, offensive rebounds and turnovers. More: <a href="/nba/stats/players">player stats</a> · <a href="/nba/forecast">playoff odds</a> · <a href="/nba/standings">standings</a></p>
+{% endblock %}

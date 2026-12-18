@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% set sl = label(season) %}
+{% block title %}NBA Player Stats {{ sl }}: {{ views[view] }}{% endblock %}
+{% block description %}{{ sl }} NBA player stats, {{ views[view]|lower }}: points, rebounds, assists, steals, blocks, shooting splits, true shooting and more for every player. Sortable, every season since 1985-86.{% endblock %}
+{% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}"><link rel="stylesheet" href="/static/css/history.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">{{ sl }} NBA season</div>
+  <h1>Player Stats <span class="dim">· {{ views[view] }}</span></h1>
+  <p>{{ rows|length }} players with at least {{ need }} game{{ 's' if need != 1 }} ({{ total }} in all). Tap a column to sort.{% if partial %} Before 1994-95 the source lists only the more prominent players.{% endif %}</p>
+</div>
+<form class="hx-pick" method="get" action="/nba/stats/players">
+  <label for="season">Season</label>
+  <select id="season" name="season" onchange="this.form.submit()">{% for s in seasons %}<option value="{{ s }}" {{ 'selected' if s == season }}>{{ label(s) }}</option>{% endfor %}</select>
+  <input type="hidden" name="view" value="{{ view }}">
+  <label for="min_gp">Min games</label>
+  <input id="min_gp" name="min_gp" type="number" min="0" max="82" value="{{ need }}" class="st-num" onchange="this.form.submit()">
+  <nav class="st-views">{% for k, v in views.items() %}<a class="btn btn-sm {{ '' if k == view else 'btn-ghost' }}" href="/nba/stats/players?season={{ season }}&amp;view={{ k }}">{{ v }}</a>{% endfor %}</nav>
+</form>
+{% if not rows %}<div class="empty">No player stats for this season.</div>{% else %}
+<section class="card">
+  <div class="table-wrap"><table class="table small st-table">
+    <thead><tr><th>#</th><th class="l sticky-col sortable" data-first="asc">Player</th><th class="sortable" data-first="asc">Team</th><th class="sortable">GP</th><th class="sortable">MIN</th>
+    {% if view == 'shooting' %}
+      <th class="sortable">FGM</th><th class="sortable">FGA</th><th class="sortable">FG%</th><th class="sortable">3PM</th><th class="sortable">3PA</th><th class="sortable">3P%</th><th class="sortable">FTM</th><th class="sortable">FTA</th><th class="sortable">FT%</th><th class="sortable" title="Effective FG%">eFG%</th><th class="sortable" title="True shooting %">TS%</th><th class="sortable" title="Share of shots that are threes">3PAr</th><th class="sortable" title="Free throw attempts per shot">FTr</th>
+    {% else %}
+      <th class="sortable">PTS</th><th class="sortable">REB</th><th class="sortable">AST</th><th class="sortable">STL</th><th class="sortable">BLK</th><th class="sortable">TOV</th><th class="sortable">3PM</th><th class="sortable">FG%</th><th class="sortable">3P%</th><th class="sortable">FT%</th><th class="sortable">TS%</th>{% if view != 'per36' %}<th class="sortable">DD</th><th class="sortable">TD</th>{% endif %}
+    {% endif %}</tr></thead>
+    <tbody>{% for r in rows %}
+      {% set k = r.gp if view == 'totals' else (36 / r.min if view == 'per36' and r.min else 1) %}
+      {% set f = '%.0f' if view == 'totals' else '%.1f' %}
+      <tr>
+      <td class="muted">{{ loop.index }}</td>
+      <td class="l sticky-col">{% if r.page %}<a href="{{ r.page }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+      <td>{{ r.team }}</td><td>{{ r.gp }}</td><td data-v="{{ r.min * (r.gp if view == 'totals' else 1) }}">{{ ('%.0f' if view == 'totals' else '%.1f')|format(r.min * (r.gp if view == 'totals' else 1)) }}</td>
+      {% if view == 'shooting' %}
+        {% for key in ('fgm','fga') %}<td data-v="{{ r[key] }}">{{ '%.1f'|format(r[key]) }}</td>{% endfor %}<td data-v="{{ r.fg }}">{{ '%.1f'|format(r.fg) }}</td>
+        {% for key in ('tpm','tpa') %}<td data-v="{{ r[key] }}">{{ '%.1f'|format(r[key]) }}</td>{% endfor %}<td data-v="{{ r.tp }}">{{ '%.1f'|format(r.tp) }}</td>
+        {% for key in ('ftm','fta') %}<td data-v="{{ r[key] }}">{{ '%.1f'|format(r[key]) }}</td>{% endfor %}<td data-v="{{ r.ft }}">{{ '%.1f'|format(r.ft) }}</td>
+        {% for key in ('efg','ts','tpar','ftr') %}<td data-v="{{ r[key] }}">{{ '%.1f'|format(r[key]) }}</td>{% endfor %}
+      {% else %}
+        {% for key in ('pts','reb','ast','stl','blk','tov','tpm') %}<td data-v="{{ r[key] * k }}">{{ f|format(r[key] * k) }}</td>{% endfor %}
+        {% for key in ('fg','tp','ft','ts') %}<td data-v="{{ r[key] }}">{{ '%.1f'|format(r[key]) }}</td>{% endfor %}
+        {% if view != 'per36' %}<td>{{ r.dd }}</td><td>{{ r.td }}</td>{% endif %}
+      {% endif %}
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+<p class="small muted" style="margin-top:16px">Source: ESPN season stats. A player traded during the season is listed with his last team. More: <a href="/nba/stats/teams">team stats</a> · <a href="/rankings">fantasy rankings</a> · <a href="/nba/65-game-watch">65-game watch</a></p>
+{% endblock %}
