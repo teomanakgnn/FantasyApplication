@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}NBA 65-Game Rule Tracker 2026-27 · Who Can Still Win Awards{% endblock %}
+{% block description %}Which NBA stars can still reach 65 games for MVP, All-NBA and Defensive Player of the Year in 2026-27: games counted with 20+ minutes, team games left and how many more each player can miss.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">2026-27 NBA season</div>
+  <h1>65-Game Watch</h1>
+  <p>Players need {{ need }} qualifying games to be eligible for MVP, All-NBA, Defensive Player of the Year and most other awards. This tracks the league's top players: who is safe, who is on the edge and who is already out. Updated {{ today.strftime('%B') }} {{ today.day }}, {{ today.year }}.</p>
+</div>
+
+{% if not gw %}
+<div class="empty">The tracker could not be built right now. Try again shortly.</div>
+{% else %}
+<div class="g65-legend small muted">
+  <span><b>Counted</b> games of 20+ minutes, plus up to two games of 15-20 minutes</span>
+  <span><b>Left</b> team games still to play</span>
+  <span><b>Can miss</b> how many of those he can sit out and still reach {{ need }}</span>
+</div>
+{% for grp in groups %}
+<section class="card g65 g65-{{ grp.key }}">
+  <h2 class="card-title">{{ grp.name }} <span class="dim">· {{ grp.rows|length }}</span></h2>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l sticky-col">Player</th><th>Team</th><th>Counted</th><th class="g65-prog-h">Progress</th><th>Left</th><th>{{ 'Short by' if grp.key == 'out' else 'Can miss' }}</th></tr></thead>
+    <tbody>{% for r in grp.rows %}<tr>
+      <td class="l sticky-col">{% if r.page %}<a href="{{ r.page }}">{{ r.name }}</a>{% else %}{{ r.name }}{% endif %}</td>
+      <td>{% if r.team_page %}<a href="{{ r.team_page }}">{{ r.team }}</a>{% else %}{{ r.team }}{% endif %}</td>
+      <td><b>{{ r.counted }}</b>{% if r.short %}<small class="muted" title="Games of 15-20 minutes; at most two count"> +{{ r.short }} short</small>{% endif %}</td>
+      <td class="g65-prog-c"><div class="g65-prog" role="img" aria-label="{{ r.counted }} of {{ need }} games"><i style="width: {{ [r.counted / need * 100, 100]|min }}%"></i><u style="left: {{ [r.counted / need * 100, 100]|min }}%; width: {{ [[r.left / need * 100, 100 - r.counted / need * 100]|min, 0]|max }}%"></u></div></td>
+      <td>{{ r.left if grp.key != 'safe' else '-' }}</td>
+      <td>{% if grp.key == 'safe' %}<span class="good">Eligible</span>{% elif grp.key == 'out' %}<span class="bad">{{ -r.spare }}</span>{% else %}<b class="{{ 'warn' if grp.key == 'danger' }}">{{ r.spare }}</b>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endfor %}
+
+<section class="card fc-how">
+  <h2 class="card-title">How the rule works</h2>
+  <ul>
+    <li>Since 2023-24, players need {{ need }} games to be eligible for MVP, Defensive Player of the Year, Most Improved, Clutch Player, All-NBA and All-Defensive teams.</li>
+    <li>A game counts when he plays at least 20 minutes. Up to two games of 15 to 20 minutes also count.</li>
+    <li>There are exceptions this page does not model: a season-ending injury after 62 games, and games missed for bad-faith circumstances. Games for two teams after a trade all count.</li>
+    <li>The list covers about 130 of the league's best players by this season's production, plus well-rated players who have missed time. Data comes from each player's game log.</li>
+  </ul>
+</section>
+
+{% from "partials/faq.html" import faq %}
+{% set edge = (groups|selectattr('key', 'equalto', 'danger')|first) %}
+{{ faq([
+  ("What is the NBA 65-game rule?",
+   "To win MVP, Defensive Player of the Year or make an All-NBA team, a player must appear in at least 65 games, playing 20 minutes or more in each. Two games of 15 to 20 minutes can also count."),
+  ("Which stars are close to missing the 65-game cutoff?",
+   (edge.rows[:4]|map(attribute='name')|join(', ') ~ " can miss only a handful more games.") if edge else "Nobody tracked here is within four games of the cutoff right now."),
+  ("Do games with a different team count after a trade?",
+   "Yes. Games played for every team in the same season count toward the 65.")
+], "65-game rule - questions") }}
+{% endif %}
+<p class="small muted" style="margin-top:16px">More: <a href="/nba/forecast">playoff &amp; title odds</a> · <a href="/injuries">injury report</a> · <a href="/rankings">fantasy rankings</a> · <a href="/nba/standings">NBA standings</a></p>
+{% endblock %}

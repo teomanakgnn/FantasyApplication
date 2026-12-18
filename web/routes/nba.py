@@ -1,4 +1,5 @@
-"""Herkese acik NBA sayfalari: /nba/scores, /nba/game/{id}/{slug}, /nba/standings."""
+"""Herkese acik NBA sayfalari: /nba/scores, /nba/game/{id}/{slug}, /nba/standings,
+/nba/forecast, /nba/65-game-watch."""
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Request
@@ -36,6 +37,13 @@ def scores(request: Request, date: str = ""):
     simmed = db.sim_ids([g["game_id"] for g in games]) if db.available and games else set()
     for g in games:
         g["sim"] = g["game_id"] in simmed
+    # Biten maclara spoilersiz izlenme puani (ozetler paralel, bir hafta saklanir)
+    finals = [g for g in games if g["final"]]
+    if finals:
+        from services import watchability
+        got = watchability.ratings([g["game_id"] for g in finals])
+        for g in finals:
+            g["watch"] = got.get(g["game_id"])
     return render(request, "nba_scores.html", active="scores", day=day, today=today, games=games,
                   prev=day - timedelta(days=1), next=day + timedelta(days=1),
                   canonical="/nba/scores" if day == today or not date else f"/nba/scores?date={day.isoformat()}")
@@ -210,3 +218,46 @@ def standings(request: Request):
         for r in c["rows"]:
             r["page"] = tp.path(r["abbr"])
     return render(request, "nba_standings.html", active="standings", confs=confs, today=nb.today_et())
+
+
+@router.get("/nba/forecast")
+def forecast_page(request: Request):
+    from services import forecast
+    from services import team_pages as tp
+    try:
+        fc = forecast.forecast()
+    except Exception as exc:
+        print(f"forecast failed: {exc}")
+        fc = None
+    confs = []
+    if fc:
+        for r in fc["teams"]:
+            r["page"] = tp.path(r["abbr"])
+        confs = [{"name": n, "rows": [r for r in fc["teams"] if r["conf"] == n]} for n in ("East", "West")]
+        title = sorted(fc["teams"], key=lambda r: -r["title"])
+        fc["contenders"] = [r for r in title if r["title"] >= 0.005][:10]
+    return render(request, "nba_forecast.html", active="forecast", fc=fc, confs=confs, today=nb.today_et())
+
+
+@router.get("/nba/65-game-watch")
+def games_watch_page(request: Request):
+    from services import forecast
+    from services import team_pages as tp
+    try:
+        gw = forecast.games_watch()
+    except Exception as exc:
+        print(f"65-game watch failed: {exc}")
+        gw = None
+    _, by_slug = pp.table() if gw else ({}, {})
+    groups = []
+    if gw:
+        for r in gw["rows"]:
+            r["page"] = f"/players/{r['slug']}" if r.get("slug") in by_slug else None
+            r["team_page"] = tp.path(r["team"])
+        labels = {"danger": "On the edge", "alive": "Still alive", "safe": "Locked in", "out": "Out of the award race"}
+        for key in ("danger", "alive", "safe", "out"):
+            rows = [r for r in gw["rows"] if r["status"] == key]
+            if rows:
+                groups.append({"key": key, "name": labels[key], "rows": rows})
+    return render(request, "nba_65.html", active="games65", gw=gw, groups=groups, need=forecast.AWARD_GAMES,
+                  today=nb.today_et())

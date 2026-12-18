@@ -15,7 +15,9 @@
   <a class="btn btn-sm btn-ghost" href="/nba/scores?date={{ prev.isoformat() }}">&larr; {{ prev.strftime('%b') }} {{ prev.day }}</a>
   {% if day != today %}<a class="btn btn-sm" href="/nba/scores">Today</a>{% endif %}
   <a class="btn btn-sm btn-ghost" href="/nba/scores?date={{ next.isoformat() }}">{{ next.strftime('%b') }} {{ next.day }} &rarr;</a>
+  {% if games|selectattr('watch')|list %}<button type="button" class="btn btn-sm btn-ghost nb-spoil-btn" id="spoilBtn" aria-pressed="false">Spoiler-free: off</button>{% endif %}
 </nav>
+{% if games|selectattr('watch')|list %}<p class="small muted nb-watch-note">Finished games get a spoiler-free <b>watch rating</b> from 1 to 10: how close it stayed, how late it was decided, comebacks, overtime and big individual nights. Turn on spoiler-free to hide the scores and pick a replay.</p>{% endif %}
 
 {% if not games %}
 <div class="empty">No NBA games on {{ nice }}.</div>
@@ -30,6 +32,7 @@
       <img src="{{ g[side ~ '_logo'] }}" alt="" loading="lazy"><b>{{ g[side ~ '_nick'] }}</b><span>{{ sc if g.final or g.live else '' }}</span>
     </div>
     {% endfor %}
+    {% if g.watch %}<div class="nb-watch w{{ (g.watch.score // 1)|int }}"><b>{{ g.watch.score }}</b><span>{{ g.watch.label }}</span>{% if g.watch.tags %}<small>{{ g.watch.tags|join(' · ') }}</small>{% endif %}</div>{% endif %}
     <div class="nb-cta">{% if g.sim and not g.final %}5,000 simulations &rarr;{% else %}{{ 'Box score & shot charts' if g.final or g.live else 'Preview' }} &rarr;{% endif %}</div>
     {% if g.sim %}<span class="sim-chip">5,000 sims</span>{% endif %}
   </a>
@@ -37,5 +40,24 @@
 </div>
 {% endif %}
 
-<p class="small muted" style="margin-top:16px">More: <a href="/nba/standings">NBA standings</a> · <a href="/injuries">injury report</a> · <a href="/">fantasy stats by day</a> · <a href="/rankings">fantasy rankings</a></p>
+<script>
+(function () {
+  var btn = document.getElementById('spoilBtn');
+  if (!btn) return;
+  function set(on) {
+    document.body.classList.toggle('no-spoilers', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.textContent = 'Spoiler-free: ' + (on ? 'on' : 'off');
+  }
+  var on = false;
+  try { on = localStorage.getItem('hl_nospoil') === '1'; } catch (e) {}
+  set(on);
+  btn.addEventListener('click', function () {
+    on = !on; set(on);
+    try { localStorage.setItem('hl_nospoil', on ? '1' : '0'); } catch (e) {}
+  });
+})();
+</script>
+
+<p class="small muted" style="margin-top:16px">More: <a href="/nba/forecast">playoff &amp; title odds</a> · <a href="/nba/65-game-watch">65-game watch</a> · <a href="/nba/standings">NBA standings</a> · <a href="/injuries">injury report</a> · <a href="/">fantasy stats by day</a> · <a href="/rankings">fantasy rankings</a></p>
 {% endblock %}

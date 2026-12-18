@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% macro pct(p) -%}
+{%- if p <= 0 -%}<span class="muted">-</span>
+{%- elif p < 0.01 -%}&lt;1%
+{%- elif p >= 1 -%}100%
+{%- elif p > 0.99 -%}&gt;99%
+{%- else -%}{{ (p * 100)|round|int }}%{%- endif -%}
+{%- endmacro %}
+{% block title %}NBA Playoff &amp; Title Odds 2026-27 · Season Forecast{% endblock %}
+{% block description %}2026-27 NBA playoff and championship odds: the rest of the season simulated 10,000 times. Projected records, #1 seed, top-6, play-in, playoff, Finals and title chances for all 30 teams, updated through the day.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">2026-27 NBA season</div>
+  <h1>NBA Playoff &amp; Title Odds</h1>
+  <p>The rest of the regular season, the play-in and the playoffs played 10,000 times.{% if fc %} {{ fc.played }} games are in, {{ fc.left }} to go.{% endif %} Updated {{ today.strftime('%B') }} {{ today.day }}, {{ today.year }}.</p>
+</div>
+
+{% if not fc %}
+<div class="empty">The forecast could not be built right now. Try again shortly.</div>
+{% else %}
+<section class="card">
+  <h2 class="card-title">Championship odds</h2>
+  <div class="fc-bars">
+    {% for r in fc.contenders %}
+    <div class="fc-bar">
+      <span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy">{% if r.page %}<a href="{{ r.page }}">{{ r.nick }}</a>{% else %}{{ r.nick }}{% endif %}</span>
+      <div class="fc-track"><i style="width: {{ [r.title / fc.contenders[0].title * 100, 2]|max }}%"></i></div>
+      <b>{{ pct(r.title) }}</b>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="nb-confs fc-confs">
+{% for c in confs %}
+<section class="card">
+  <h2 class="card-title">{{ c.name }}ern Conference</h2>
+  <div class="table-wrap"><table class="table small fc-table">
+    <thead><tr><th class="l sticky-col">Team</th><th>Now</th><th title="Elo rating">Elo</th><th title="Average projected record, with the 10th-90th percentile win range">Proj.</th>
+      <th title="Finishes with the best record in the conference">#1 seed</th><th title="Top six: straight into the playoffs">Top 6</th><th title="Seeds 7-10">Play-in</th>
+      <th title="Makes the first round, directly or through the play-in">Playoffs</th><th title="Wins the conference">Finals</th><th>Title</th></tr></thead>
+    <tbody>{% for r in c.rows %}<tr>
+      <td class="l sticky-col"><span class="nb-tm"><img src="{{ r.logo }}" alt="" loading="lazy">{% if r.page %}<a href="{{ r.page }}">{{ r.nick }}</a>{% else %}{{ r.nick }}{% endif %}</span></td>
+      <td>{{ r.w }}-{{ r.l }}</td>
+      <td class="muted">{{ r.elo }}</td>
+      <td><b>{{ r.proj_w|round|int }}-{{ 82 - r.proj_w|round|int }}</b><small class="fc-range">{{ r.lo }}-{{ r.hi }} W</small></td>
+      <td>{{ pct(r.seed1) }}</td>
+      <td>{{ pct(r.top6) }}</td>
+      <td>{{ pct(r.playin) }}</td>
+      <td class="fc-po" style="--p: {{ r.playoffs }}">{{ pct(r.playoffs) }}</td>
+      <td>{{ pct(r.finals) }}</td>
+      <td><b>{{ pct(r.title) }}</b></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endfor %}
+</div>
+
+<section class="card fc-how">
+  <h2 class="card-title">How the forecast works</h2>
+  <ul>
+    <li><b>Ratings.</b> Every team carries an Elo rating. It starts from last season's record, pulled halfway back to average, and moves after every game this season: more for a win over a strong team, more for a big margin. Home court is worth about 3.5 points.</li>
+    <li><b>Simulations.</b> Each of the {{ fc.left }} remaining games is played 10,000 times with win chances from those ratings. Every simulated season also nudges each team's rating a little up or down, because a rating after {{ (fc.played * 2 / 30)|round|int }} games is an estimate, not a fact.</li>
+    <li><b>Postseason.</b> Seeds 1-6 go through; 7-10 play the real play-in format (7 v 8, 9 v 10, then the loser of 7 v 8 against the winner of 9 v 10). Playoff series are best of seven with home court for the better seed. Ties in the standings are settled by a coin flip, not the NBA's tiebreak rules.</li>
+    <li><b>Not included.</b> Injuries, trades and rest are not modelled until they show up in results. The NBA Cup final does not count toward the standings and is left out.</li>
+  </ul>
+</section>
+
+{% from "partials/faq.html" import faq %}
+{% set top = fc.contenders[0] if fc.contenders else none %}
+{% if top %}
+{{ faq([
+  ("Who is the favorite to win the 2027 NBA title?",
+   "The " ~ top.nick ~ " win the championship in " ~ ((top.title * 100)|round|int) ~ "% of 10,000 simulated seasons, ahead of the " ~ (fc.contenders[1].nick if fc.contenders|length > 1 else "rest of the league") ~ ". They are " ~ top.w ~ "-" ~ top.l ~ " and project to about " ~ (top.proj_w|round|int) ~ " wins."),
+  ("How are NBA playoff odds calculated?",
+   "HoopLife rates every team with Elo from this season's results, then plays the remaining schedule, the play-in tournament and all four playoff rounds 10,000 times. A team's playoff odds are the share of those seasons in which it reaches the first round."),
+  ("How does the NBA play-in tournament work?",
+   "Seeds 7 and 8 meet, the winner takes the 7 seed. Seeds 9 and 10 meet, the loser is eliminated. The loser of 7 v 8 then plays the winner of 9 v 10 for the 8 seed."),
+  ("How often is the forecast updated?",
+   "Every few hours during the season, as results come in.")
+], "NBA forecast - questions") }}
+{% endif %}
+{% endif %}
+<p class="small muted" style="margin-top:16px">More: <a href="/nba/standings">NBA standings</a> · <a href="/nba/65-game-watch">65-game award watch</a> · <a href="/nba/simulations">single-game simulations</a> · <a href="/nba/scores">NBA scores</a></p>
+{% endblock %}

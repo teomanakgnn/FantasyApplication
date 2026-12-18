@@ -134,7 +134,7 @@ def healthz():
     return JSONResponse({"ok": False, "warming": True}, status_code=503)
 
 
-PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/simulations", "/waiver-wire", "/over-under", "/bracket",
+PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations", "/waiver-wire", "/over-under", "/bracket",
                 "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
 
 
@@ -220,6 +220,9 @@ def llms():
 - [Game pages]({base}/nba/scores): one page per game - box score, quarter scores, top performers, team and player shot charts, recap.
 - [NBA teams]({base}/nba/teams): all 30 teams - roster with stats, schedule and results, team leaders, injury report (e.g. {base}/nba/teams/boston-celtics).
 - [NBA standings]({base}/nba/standings): Eastern and Western Conference tables with games behind, home/road, last 10, streak.
+- [NBA playoff and title odds]({base}/nba/forecast): the rest of the season simulated 10,000 times with Elo ratings - every team's projected record, #1 seed, top-6, play-in, playoff, Finals and championship chances.
+- [65-game watch]({base}/nba/65-game-watch): which stars can still reach the 65 games (20+ minutes) needed for MVP, All-NBA and other awards, and how many more games each can miss.
+- Spoiler-free watch ratings: every finished game on the scores page gets a 1-10 rating (closeness, late drama, comebacks, overtime, big nights) with an option to hide scores.
 - [Player stats and game logs]({base}/players/victor-wembanyama): 2026-27 season averages, every game this season, fantasy outlook.
 - [NBA injury report]({base}/injuries): every injured player by team, updated through the day.
 - [Box scores and fantasy scoring]({base}/): yesterday's games with every player scored the way your fantasy league scores; tap a player for his shot chart.
@@ -397,9 +400,24 @@ def _warm():
                 try:
                     fresh = nba_pages.refresh_index()
                     if fresh and config.PRODUCTION:
-                        _ping_indexnow(fresh + ["/nba/scores", "/nba/standings", "/waiver-wire", "/"])
+                        _ping_indexnow(fresh + ["/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch",
+                                                "/waiver-wire", "/"])
                 except Exception as exc:
                     print(f"game index failed: {exc}")
+                # Tahmin ve 65 mac listesi onbellekte hazir dursun (ziyaretci hesap beklemesin)
+                try:
+                    from services import forecast
+                    forecast.forecast()
+                    forecast.games_watch()
+                except Exception as exc:
+                    print(f"forecast warm failed: {exc}")
+                try:
+                    from datetime import timedelta
+                    from services import watchability
+                    from services.nba_pages import today_et
+                    watchability.warm([today_et() - timedelta(days=1), today_et()])
+                except Exception as exc:
+                    print(f"watch rating warm failed: {exc}")
         threading.Thread(target=games_loop, daemon=True).start()
     finally:
         _WARM_DONE.set()
