@@ -186,3 +186,17 @@ tr.hx-champ td { background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .st-table th.st-grp { border-left: 1px solid var(--line-strong); }
 .st-table tfoot td { font-weight: 700; color: var(--muted); border-top: 1px solid var(--line-strong); }
 @media (max-width: 700px) { .st-views { margin-left: 0; } }
+
+/* Gunun hikayesi */
+.sy { max-width: 760px; }
+.sy-h { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.15; margin: 6px 0 8px; }
+.sy-dek { color: var(--muted); font-size: 1.05rem; margin: 0 0 18px; }
+.sy-p { line-height: 1.7; font-size: 1.02rem; margin: 0 0 14px; }
+.sy-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.sy-g { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); text-decoration: none; }
+.sy-g:hover { background: var(--surface-3); }
+.sy-g span { display: flex; justify-content: space-between; }
+.sy-g small { color: var(--muted); font-size: .72rem; }
+.home-story { display: block; margin-bottom: 14px; color: var(--text); text-decoration: none; border-left: 3px solid var(--brand); }
+.home-story small { color: var(--muted); font-size: .72rem; text-transform: uppercase; font-weight: 800; letter-spacing: .04em; }
+.home-story b { display: block; font-size: 1.05rem; margin-top: 2px; }

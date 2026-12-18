@@ -106,10 +106,10 @@ def _count_visit(request, response):
 # ==================== SAYFALAR ====================
 
 from web.routes import (account, auction, auth, ez_room, games, grid, history, history_games, home, injuries, league,  # noqa: E402
-                        nba, outreach, over_under, players, stats, survey, trade, trends, watch,
+                        nba, outreach, over_under, players, stats, story, survey, trade, trends, watch,
                         watchlist)
 
-for module in (home, nba, stats, history, history_games, auth, account, watchlist, over_under, games, grid, ez_room, auction,
+for module in (home, nba, story, stats, history, history_games, auth, account, watchlist, over_under, games, grid, ez_room, auction,
                injuries, trade, league, trends, outreach, players, watch, survey):
     app.include_router(module.router)
 
@@ -135,7 +135,7 @@ def healthz():
 
 
 PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-game-watch", "/nba/simulations",
-                "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
+                "/nba/story", "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
                 "/nba/history/scorigami", "/time-machine", "/fan-life", "/six-degrees", "/goat-quiz",
                 "/nba/stats/teams", "/nba/stats/teams?view=advanced", "/nba/stats/teams?view=four", "/nba/stats/players", "/waiver-wire", "/over-under", "/bracket",
                 "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
@@ -417,6 +417,12 @@ def _warm():
                     forecast.games_watch()
                 except Exception as exc:
                     print(f"forecast warm failed: {exc}")
+                try:
+                    from services import daily_story
+                    if daily_story.maybe_build() and config.PRODUCTION:
+                        _ping_indexnow(["/nba/story"])
+                except Exception as exc:
+                    print(f"daily story failed: {exc}")
                 try:
                     from datetime import timedelta
                     from services import watchability

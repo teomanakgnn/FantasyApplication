@@ -117,8 +117,14 @@ def home(request: Request):
                               "recent completed games.")
 
     range_start, range_end = stats.date_range(period)
+    story = None
+    try:
+        from services import daily_story
+        story = daily_story.recent()
+    except Exception:
+        story = None
     return render(
-        request, "home.html", active="home",
+        request, "home.html", active="home", story=story,
         period=period, periods=stats.PERIODS, build=build, locked=locked,
         builds=stats.PUNT_BUILDS, pro_builds=stats.PRO_PUNT_BUILDS,
         weights=weights, base_weights=stats.BASE_WEIGHTS, overrides=overrides,
