@@ -142,7 +142,7 @@
     {% endif %}
     {% block content %}{% endblock %}
     <details class="theme-picker" id="theme-picker">
-      <summary aria-label="Choose a site theme"><span class="tp-sw" aria-hidden="true">{% for c in (theme_choices|selectattr(0, 'equalto', theme)|first)[3] %}<i style="background:{{ c }}"></i>{% endfor %}</span><span class="tp-name">Theme: {{ theme_label }}</span><b class="tp-new" hidden>New</b></summary>
+      <summary aria-label="Choose a site theme"><span class="tp-sw" aria-hidden="true">{% for c in theme_swatch %}<i style="background:{{ c }}"></i>{% endfor %}</span><span class="tp-name">Theme: {{ theme_label }}</span><b class="tp-new" hidden>New</b></summary>
       <div class="tp-list" role="menu">
         <div class="tp-head">Pick a look for HoopLife<small>Saved on this device. Change it any time.</small></div>
         {% for key, label, note, sw in theme_choices %}

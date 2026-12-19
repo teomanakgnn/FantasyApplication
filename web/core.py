@@ -87,6 +87,7 @@ def _theme_context(request, user):
     return {"theme": name, "theme_css": css, "theme_class": cls, "theme_color": color, "theme_fonts": fonts,
             "alt_theme": name != "classic", "site_admin": is_admin(user),
             "theme_label": THEME_LABELS[name],
+            "theme_swatch": next(sw for k, _, sw in THEME_INFO if k == name),
             "theme_choices": [(k, THEME_LABELS[k], note, sw) for k, note, sw in THEME_INFO
                               if k in PUBLIC_THEMES or is_admin(user)]}
 
