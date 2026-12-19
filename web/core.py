@@ -292,10 +292,8 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "pro": is_pro(user),
         "nav": NAV,
         "daily_games": DAILY_GAMES,
-        # Deneme temasi: yalnizca yonetici, cerezle acilir (baska kimse gormez)
-        "site_admin": bool(user and user.get("username") in config.ADMIN_USERNAMES),
-        "alt_theme": bool(user and user.get("username") in config.ADMIN_USERNAMES
-                          and request.cookies.get(THEME_COOKIE) == "print"),
+        # Varsayilan tema "Program"; isteyen tek dugmeyle eski koyu temaya doner (cerezde hatirlanir)
+        "alt_theme": request.cookies.get(THEME_COOKIE) != "classic",
         "active": active,
         "flash": pop_flash(request),
         "asset_version": ASSET_VERSION,

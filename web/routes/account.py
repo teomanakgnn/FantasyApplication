@@ -162,21 +162,19 @@ def delete(request: Request, confirm: str = Form("")):
     return response
 
 
-@router.post("/admin/theme")
-async def admin_theme(request: Request):
-    """Deneme temasini ac/kapat: yalnizca yonetici, yalnizca kendi tarayicisinda (cerez)."""
+
+@router.post("/theme")
+async def switch_theme(request: Request):
+    """Yeni tema (varsayilan) ile eski koyu tema arasinda gecis; tercih cerezde."""
     from web.core import THEME_COOKIE
-    user = current_user(request)
-    if not user or user.get("username") not in config.ADMIN_USERNAMES:
-        raise HTTPException(404)
     form = await request.form()
     nxt = str(form.get("next") or "/")
     if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
         nxt = "/"
     resp = RedirectResponse(nxt, status_code=303)
-    if request.cookies.get(THEME_COOKIE) == "print":
+    if request.cookies.get(THEME_COOKIE) == "classic":
         resp.delete_cookie(THEME_COOKIE, path="/")
     else:
-        resp.set_cookie(THEME_COOKIE, "print", max_age=365 * 86400, httponly=True, secure=config.PRODUCTION,
+        resp.set_cookie(THEME_COOKIE, "classic", max_age=2 * 365 * 86400, secure=config.PRODUCTION,
                         samesite="lax", path="/")
     return resp

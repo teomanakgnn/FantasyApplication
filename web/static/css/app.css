@@ -542,3 +542,8 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .today-g.is-here { border-color: var(--brand); background: rgba(208, 17, 43, .12); }
 .today-row:not(.is-ready) .today-g::before { background: var(--line-strong); }
 @media (max-width: 960px) { .today { margin: -4px 0 14px; } }
+
+/* Tema degistirme: menude ve altbilgide */
+.theme-form { margin: 0; }
+.footer-theme { border: 0; background: transparent; padding: 0; font: inherit; color: var(--dim); cursor: pointer; text-decoration: underline; }
+.footer-theme:hover { color: var(--text); }
