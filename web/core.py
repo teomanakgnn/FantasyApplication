@@ -58,7 +58,16 @@ THEMES = {
              "family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Martian+Mono:wght@500"),
 }
 THEME_LABELS = {"program": "Program", "classic": "Classic", "riso": "Riso", "motion": "Motion", "hardwood": "Hardwood"}
-PREVIEW_THEMES = {"riso", "motion", "hardwood"}
+# Secicide sira, kisa tarif ve uc renkli onizleme
+THEME_INFO = [
+    ("program", "Printed game program", ("#EEE7D8", "#1A150F", "#D4470C")),
+    ("hardwood", "On the court", ("#F2E4CE", "#173A63", "#E2671B")),
+    ("riso", "Colorful zine", ("#FBFAF6", "#FF48B0", "#0078BF")),
+    ("classic", "The original dark look", ("#0B0F17", "#E8ECF4", "#D0112B")),
+    ("motion", "Animated (admin preview)", ("#F5F6FA", "#14172B", "#5B4BFF")),
+]
+PUBLIC_THEMES = {"program", "classic", "hardwood", "riso"}
+PREVIEW_THEMES = {"motion"}
 
 
 def is_admin(user):
@@ -77,7 +86,9 @@ def _theme_context(request, user):
     css, cls, color, fonts = THEMES[name]
     return {"theme": name, "theme_css": css, "theme_class": cls, "theme_color": color, "theme_fonts": fonts,
             "alt_theme": name != "classic", "site_admin": is_admin(user),
-            "theme_choices": [(k, THEME_LABELS[k]) for k in THEMES] if is_admin(user) else []}
+            "theme_label": THEME_LABELS[name],
+            "theme_choices": [(k, THEME_LABELS[k], note, sw) for k, note, sw in THEME_INFO
+                              if k in PUBLIC_THEMES or is_admin(user)]}
 
 DAILY_GAMES = [
     ("daily", "/daily", "Mystery Player"),

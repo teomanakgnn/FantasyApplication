@@ -300,6 +300,14 @@ class Database:
                    device TEXT
                )""",
             "CREATE INDEX IF NOT EXISTS idx_page_views_ts ON page_views (ts)",
+            # Site temasi: hangi tema ne kadar kullaniliyor (yonetici paneli)
+            "ALTER TABLE page_views ADD COLUMN IF NOT EXISTS theme TEXT",
+            """CREATE TABLE IF NOT EXISTS theme_picks (
+                   id BIGSERIAL PRIMARY KEY,
+                   ts TIMESTAMP NOT NULL DEFAULT NOW(),
+                   theme TEXT NOT NULL,
+                   prev TEXT
+               )""",
             # Mystery Player istatistikleri: giris yapan kullanicinin serisi her cihazda
             """CREATE TABLE IF NOT EXISTS daily_stats (
                    user_id INTEGER PRIMARY KEY,
@@ -1062,6 +1070,9 @@ class Database:
 
     # ==================== ZIYARETCILER ====================
 
+    def add_theme_pick(self, theme, prev=None):
+        self._run("INSERT INTO theme_picks (theme, prev) VALUES (%s, %s)", (theme[:20], (prev or "")[:20] or None))
+
     def record_page_views(self, rows):
         pool = self._ensure_pool()
         if pool is None or not rows:
@@ -1070,7 +1081,7 @@ class Database:
         try:
             from psycopg2.extras import execute_values
             with conn.cursor() as cur:
-                execute_values(cur, "INSERT INTO page_views (visitor, country, country_name, path, source, device) "
+                execute_values(cur, "INSERT INTO page_views (visitor, country, country_name, path, source, device, theme) "
                                     "VALUES %s", rows)
                 # 90 gunden eski kayitlar saatte bir temizlenir
                 if time.time() - getattr(self, "_views_purged", 0) > 3600:
@@ -1097,6 +1108,7 @@ class Database:
         return f"""WITH raw AS (SELECT DATE(ts) AS day, visitor, COUNT(*) AS n, bool_or(device = 'mobile') AS mob,
                             MIN(country_name) AS cn, MAX(country) AS iso, (array_agg(source ORDER BY ts))[1] AS fsrc,
                             EXTRACT(EPOCH FROM MAX(ts) - MIN(ts)) AS secs
+                            , (array_agg(theme ORDER BY ts DESC))[1] AS theme
                      FROM page_views WHERE {where} GROUP BY 1, 2),
              v AS (SELECT *, COALESCE(
                        COALESCE(cn, '') NOT IN ('Singapore', 'Hong Kong', 'China', 'Vietnam', 'Panama')
@@ -1133,6 +1145,17 @@ class Database:
                        COUNT(*) FILTER (WHERE v.is_real AND v.fsrc LIKE 'ref:google%%') AS google,
                        COALESCE(MAX(s.signups), 0) AS signups
                 FROM v LEFT JOIN s ON s.day = v.day GROUP BY v.day ORDER BY v.day DESC""", (days - 1, days - 1), fetch="all") or []
+        themes = self._run(
+            f"""{days_cte} SELECT theme, COUNT(DISTINCT visitor) AS visitors, SUM(n) AS views
+                FROM v WHERE is_real AND theme IS NOT NULL GROUP BY 1 ORDER BY visitors DESC""", p, fetch="all") or []
+        picks = {r["theme"]: int(r["n"]) for r in self._run(
+            "SELECT theme, COUNT(*) AS n FROM theme_picks WHERE ts >= CURRENT_DATE - %s * INTERVAL '1 day' GROUP BY 1",
+            p, fetch="all") or []}
+        tv = sum(int(t["visitors"] or 0) for t in themes) or 1
+        for t in themes:
+            t["share"] = round(100 * int(t["visitors"] or 0) / tv)
+            t["picks"] = picks.pop(t["theme"], 0)
+        themes += [{"theme": k, "visitors": 0, "views": 0, "share": 0, "picks": n} for k, n in picks.items()]
         humans = sum(int(d["humans"] or 0) for d in daily)
         google = sum(int(d["google"] or 0) for d in daily)
         totals["humans"] = humans
@@ -1144,7 +1167,7 @@ class Database:
         recent = self._run(
             "SELECT ts, country_name, path, source, device FROM page_views ORDER BY ts DESC LIMIT 60",
             fetch="all") or []
-        return {"totals": totals, "countries": countries, "pages": pages, "sources": sources, "devices": devices,
+        return {"themes": themes, "totals": totals, "countries": countries, "pages": pages, "sources": sources, "devices": devices,
                 "daily": daily, "recent": recent, "goals": self._growth_goals(), "members": self._member_activity()}
 
     def _growth_goals(self):

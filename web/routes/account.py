@@ -175,8 +175,15 @@ async def switch_theme(request: Request):
     name = str(form.get("name") or "")
     if name:                                  # tema secici (deneme temalari yalnizca yonetici)
         from web.core import PREVIEW_THEMES, THEMES, is_admin
-        if name not in THEMES or (name in PREVIEW_THEMES and not is_admin(current_user(request))):
+        admin = is_admin(current_user(request))
+        if name not in THEMES or (name in PREVIEW_THEMES and not admin):
             raise HTTPException(404)
+        prev = request.cookies.get(THEME_COOKIE) or "program"
+        if not admin and name != prev:
+            try:
+                db.add_theme_pick(name, prev)
+            except Exception as exc:
+                print(f"theme pick log failed: {exc}")
         if name == "program":
             resp.delete_cookie(THEME_COOKIE, path="/")
         else:

@@ -90,6 +90,13 @@ def _source(request):
     return ""
 
 
+def _theme(request):
+    """Ziyaretcinin gordugu tema (cerez yoksa varsayilan Program)."""
+    from web.core import PUBLIC_THEMES, THEME_COOKIE
+    name = request.cookies.get(THEME_COOKIE) or "program"
+    return name if name in PUBLIC_THEMES else "program"
+
+
 def record(request, ip):
     """Middleware cagirir; asla hata firlatmaz, istegi bekletmez."""
     try:
@@ -98,7 +105,7 @@ def record(request, ip):
             return
         iso, name = country(ip)
         item = (_visitor(ip, ua), iso, name, request.url.path[:120], _source(request),
-                "mobile" if MOBILE_RE.search(ua) else "desktop")
+                "mobile" if MOBILE_RE.search(ua) else "desktop", _theme(request))
         _ensure_worker()
         _queue.put_nowait(item)
     except Exception:

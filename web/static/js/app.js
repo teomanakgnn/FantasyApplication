@@ -370,6 +370,27 @@
   }
   dailyBadges();
   todayStrip();
+  // Tema secici: ilk ziyarette "New" ve ipucu balonu; bir kez acilinca ya da kapatilinca bir daha cikmaz
+  (function themePicker() {
+    const tp = document.getElementById("theme-picker");
+    if (!tp) return;
+    let seen = false;
+    try { seen = localStorage.getItem("hl_theme_seen") === "1"; } catch (e) {}
+    const mark = () => { try { localStorage.setItem("hl_theme_seen", "1"); } catch (e) {} tp.querySelector(".tp-new").hidden = true; document.getElementById("tp-tip").hidden = true; };
+    if (!seen) {
+      tp.querySelector(".tp-new").hidden = false;
+      setTimeout(() => { if (!tp.open) document.getElementById("tp-tip").hidden = false; }, 1500);
+    }
+    tp.addEventListener("toggle", () => { if (tp.open) mark(); });
+    document.getElementById("tp-tip").addEventListener("click", (e) => { if (!e.target.closest(".tp-x")) tp.open = true; });
+    document.querySelector("#tp-tip .tp-x").addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); mark(); });
+    document.addEventListener("click", (e) => { if (tp.open && !tp.contains(e.target) && !e.target.closest("[data-theme-open]")) tp.open = false; });
+    document.querySelectorAll("[data-theme-open]").forEach((b) => b.addEventListener("click", () => {
+      const close = document.getElementById("menu-close");
+      if (close && getComputedStyle(close).display !== "none") close.click();
+      tp.open = true;
+    }));
+  })();
   oneGameGate();
   // Menu gruplari: kullanicinin actigi/kapattigi hatirlanir (bulunulan sayfanin grubu hep acik)
   (function navGroups() {

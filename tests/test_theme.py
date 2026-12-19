@@ -12,7 +12,10 @@ HEAD = {"Origin": "http://testserver"}
 
 def test_new_theme_is_default():
     page = TestClient(app).get("/injuries").text
-    assert 'class="th-print"' in page and "theme-print.css" in page and "Switch to classic theme" in page
+    assert 'class="th-print"' in page and "theme-print.css" in page and 'id="theme-picker"' in page
+    for name in ("Program", "Hardwood", "Riso", "Classic"):
+        assert f"<b>{name}</b>" in page
+    assert "<b>Motion</b>" not in page
 
 
 def test_switch_to_classic_and_back():
@@ -22,7 +25,7 @@ def test_switch_to_classic_and_back():
     assert "hl_theme=classic" in r.headers["set-cookie"]
     c.cookies.set("hl_theme", "classic")
     page = c.get("/injuries").text
-    assert "th-print" not in page and "theme-print.css" not in page and "Switch to new theme" in page
+    assert "th-print" not in page and "theme-print.css" not in page and "Theme: Classic" in page
     r = c.post("/theme", data={"next": "/"}, headers=HEAD, follow_redirects=False)
     assert "hl_theme=" in r.headers["set-cookie"] and "classic" not in r.headers["set-cookie"]
 
@@ -39,8 +42,14 @@ def test_preview_themes_only_for_admin(monkeypatch):
     c = TestClient(app)
     c.cookies.set("hl_theme", "motion")                       # ziyaretci cerezi elle koysa da Program gorur
     page = c.get("/injuries").text
-    assert 'class="th-print"' in page and "theme-motion.css" not in page and "theme-picker" not in page
-    assert c.post("/theme", data={"name": "riso", "next": "/"}, headers=HEAD, follow_redirects=False).status_code == 404
+    assert 'class="th-print"' in page and "theme-motion.css" not in page and "<b>Motion</b>" not in page
+    assert c.post("/theme", data={"name": "motion", "next": "/"}, headers=HEAD, follow_redirects=False).status_code == 404
+    for name in ("hardwood", "riso", "classic"):            # herkese acik temalar
+        r = c.post("/theme", data={"name": name, "next": "/"}, headers=HEAD, follow_redirects=False)
+        assert r.status_code == 303 and f"hl_theme={name}" in r.headers["set-cookie"]
+        c.cookies.set("hl_theme", name)
+        assert f"theme-{name}.css" in c.get("/injuries").text or name == "classic"
+    c.cookies.set("hl_theme", "program")
     admin = {"id": 1, "username": next(iter(config.ADMIN_USERNAMES)), "email": "a@b.c", "invite_code": "x"}
     monkeypatch.setattr(core, "current_user", lambda request: admin)
     monkeypatch.setattr(account, "current_user", lambda request: admin)
@@ -50,4 +59,4 @@ def test_preview_themes_only_for_admin(monkeypatch):
         assert r.status_code == 303 and f"hl_theme={name}" in r.headers["set-cookie"]
         c.cookies.set("hl_theme", name)
         page = c.get("/injuries").text
-        assert f'class="th-{name}"' in page and css in page and "theme-picker" in page
+        assert f'class="th-{name}"' in page and css in page and "<b>Motion</b>" in page

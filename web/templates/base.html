@@ -123,7 +123,7 @@
         <a href="/login" class="btn btn-primary btn-block">Sign in</a>
         <a href="/register" class="btn btn-ghost btn-block">Create account</a>
       {% endif %}
-      <form method="post" action="/theme" class="theme-form"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit" class="nav-link nav-button theme-toggle">{{ 'Switch to classic theme' if alt_theme else 'Switch to new theme' }}</button></form>
+      <button type="button" class="nav-link nav-button theme-open" data-theme-open>Site theme<span class="nav-theme-now">{{ theme_label }}</span></button>
       {% if coffee_url %}<a href="{{ coffee_url }}" class="coffee-btn" target="_blank" rel="noopener" data-coffee><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm13 1h1.5a2.5 2.5 0 0 1 0 5H17v-1.6h1.5a.9.9 0 0 0 0-1.8H17V9zM3 20h15v1.5H3V20zM8 2.5c.8.9.8 1.8 0 2.7-.8.9-.8 1.8 0 2.7H6.6c-.8-.9-.8-1.8 0-2.7.8-.9.8-1.8 0-2.7H8zm4 0c.8.9.8 1.8 0 2.7-.8.9-.8 1.8 0 2.7h-1.4c-.8-.9-.8-1.8 0-2.7.8-.9.8-1.8 0-2.7H12z"/></svg><span>Buy me a coffee</span></a>{% endif %}
     </div>
   </aside>
@@ -141,34 +141,22 @@
       <div class="flash flash-{{ flash.kind }}" role="status">{{ flash.message }}</div>
     {% endif %}
     {% block content %}{% endblock %}
-    {% if theme_choices %}
-    <details class="theme-picker">
-      <summary>Theme: {{ theme|title }}</summary>
-      <div class="theme-picker-list">
-        <small>Only you see Riso, Motion and Hardwood</small>
-        {% for key, label in theme_choices %}
-        <form method="post" action="/theme"><input type="hidden" name="name" value="{{ key }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit"{% if key == theme %} aria-current="true"{% endif %}>{{ label }}</button></form>
+    <details class="theme-picker" id="theme-picker">
+      <summary aria-label="Choose a site theme"><span class="tp-sw" aria-hidden="true">{% for c in (theme_choices|selectattr(0, 'equalto', theme)|first)[3] %}<i style="background:{{ c }}"></i>{% endfor %}</span><span class="tp-name">Theme: {{ theme_label }}</span><b class="tp-new" hidden>New</b></summary>
+      <div class="tp-list" role="menu">
+        <div class="tp-head">Pick a look for HoopLife<small>Saved on this device. Change it any time.</small></div>
+        {% for key, label, note, sw in theme_choices %}
+        <form method="post" action="/theme"><input type="hidden" name="name" value="{{ key }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit" role="menuitem"{% if key == theme %} aria-current="true"{% endif %}><span class="tp-sw" aria-hidden="true">{% for c in sw %}<i style="background:{{ c }}"></i>{% endfor %}</span><span><b>{{ label }}</b><small>{{ note }}</small></span></button></form>
         {% endfor %}
       </div>
     </details>
-    <style>
-      .theme-picker{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:95;font:600 13px/1.2 system-ui,sans-serif;color:#111}
-      .theme-picker summary{list-style:none;cursor:pointer;padding:10px 14px;border-radius:999px;background:#111;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3)}
-      .theme-picker summary::-webkit-details-marker{display:none}
-      .theme-picker-list{position:absolute;right:0;bottom:calc(100% + 8px);background:#fff;border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:4px;min-width:190px}
-      .theme-picker-list small{color:#666;padding:2px 6px 4px;font-weight:500}
-      .theme-picker-list form{margin:0}
-      .theme-picker-list button{width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:#f2f2f2;color:#111;font:inherit;cursor:pointer}
-      .theme-picker-list button:hover{background:#e4e4e4}
-      .theme-picker-list button[aria-current]{background:#111;color:#fff}
-    </style>
-    {% endif %}
+    <div class="tp-tip" id="tp-tip" hidden>New: pick a look for HoopLife <button type="button" class="tp-x" aria-label="Dismiss">&times;</button></div>
     <footer class="footer">
       <span>© HoopLife NBA</span>
       <a href="/privacy">Privacy</a>
       <a href="/terms">Terms</a>
       <span class="dim">Not affiliated with the NBA or ESPN.</span>
-      <form method="post" action="/theme" class="theme-form"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit" class="footer-theme">{{ 'Switch to classic theme' if alt_theme else 'Switch to new theme' }}</button></form>
+      <span class="footer-themes">Themes:{% for key, label, note, sw in theme_choices %} <form method="post" action="/theme" class="theme-form"><input type="hidden" name="name" value="{{ key }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit" class="footer-theme"{% if key == theme %} aria-current="true"{% endif %}>{{ label }}</button></form>{% endfor %}</span>
       {% if coffee_url %}<a href="{{ coffee_url }}" class="coffee-link" target="_blank" rel="noopener" data-coffee><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zm13 1h1.5a2.5 2.5 0 0 1 0 5H17v-1.6h1.5a.9.9 0 0 0 0-1.8H17V9zM3 20h15v1.5H3V20zM8 2.5c.8.9.8 1.8 0 2.7-.8.9-.8 1.8 0 2.7H6.6c-.8-.9-.8-1.8 0-2.7.8-.9.8-1.8 0-2.7H8zm4 0c.8.9.8 1.8 0 2.7-.8.9-.8 1.8 0 2.7h-1.4c-.8-.9-.8-1.8 0-2.7.8-.9.8-1.8 0-2.7H12z"/></svg>Buy me a coffee</a>{% endif %}
     </footer>
   </main>

@@ -15,6 +15,16 @@
 </nav>
 
 <section class="card" style="margin-bottom:12px">
+  <div class="card-title">Themes <span class="dim small">· real visitors, last {{ days }} day{{ 's' if days != 1 }} · theme they saw last that day</span></div>
+  {% if r.themes %}
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l">Theme</th><th>Visitors</th><th>Share</th><th>Page views</th><th>Picked</th></tr></thead>
+    <tbody>{% for t in r.themes %}<tr><td class="l"><b>{{ t.theme|title }}</b>{% if t.theme == 'program' %} <span class="dim tiny">default</span>{% endif %}</td><td>{{ t.visitors }}</td><td>{{ t.share }}%</td><td>{{ t.views }}</td><td>{{ t.picks }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <p class="tiny dim" style="margin:8px 0 0">Picked = times someone chose that theme in the picker. Tracking started December 2026; your own visits are not counted.</p>
+  {% else %}<p class="muted small">No theme data yet. It fills in as visitors browse.</p>{% endif %}
+</section>
+<section class="card" style="margin-bottom:12px">
   <div class="card-title">End of January checkpoint <span class="dim small">· right now</span></div>
   <table class="table small"><tbody>
     {% set g = r.goals %}
