@@ -1,0 +1,158 @@
+/* =====================================================================
+   HoopLife - "Playbook" temasi (deneme, yalnizca yonetici)
+   Fikir: koc defterindeki oyun, teknik cizim (blueprint) olarak. Kobalt
+   mavisi milimetrik kagit, beyaz cizgi cerceveler, olcu cizgileri, kirmizi
+   keceli kalem dugmeler, sari fosforlu kalem baglantilar, "FIG." numarali
+   kartlar. Tum kurallar html.th-playbook altinda.
+   ===================================================================== */
+html.th-playbook {
+  color-scheme: dark;
+  --bg: #0E3672;
+  --surface: #113F83;
+  --surface-2: #164A96;
+  --surface-3: #1C56AA;
+  --line: rgba(255, 255, 255, .2);
+  --line-strong: rgba(255, 255, 255, .5);
+  --text: #F5F8FF;
+  --muted: #BFD0EE;
+  --dim: #8EA8D4;
+  --brand: #FF5A4E;
+  --brand-hover: #FF776D;
+  --accent: #FFE66D;
+  --accent-soft: rgba(255, 230, 109, .15);
+  --good: #7DFFB6;
+  --good-soft: rgba(125, 255, 182, .13);
+  --warn: #FFE66D;
+  --warn-soft: rgba(255, 230, 109, .14);
+  --bad: #FF9C93;
+  --bad-soft: rgba(255, 156, 147, .15);
+  --gold: #FFE66D;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --font: "Barlow", system-ui, sans-serif;
+  --cond: "Barlow Condensed", "Barlow", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --grid: rgba(255, 255, 255, .07);
+  --grid-major: rgba(255, 255, 255, .13);
+}
+html.th-playbook body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  font-family: var(--font);
+}
+html.th-playbook ::selection { background: var(--accent); color: #0E3672; }
+html.th-playbook :focus-visible { outline: 2px dashed var(--accent); outline-offset: 3px; }
+html.th-playbook a { text-decoration-color: rgba(255, 230, 109, .5); }
+
+/* ---------- tipografi ---------- */
+html.th-playbook h1, html.th-playbook h2, html.th-playbook h3 {
+  font-family: var(--cond); text-transform: uppercase; letter-spacing: .03em; line-height: 1; color: #fff;
+}
+html.th-playbook h1 { font-size: clamp(2.1rem, 4.6vw, 3.1rem); font-weight: 800; }
+html.th-playbook h2 { font-size: 1.55rem; font-weight: 700; }
+html.th-playbook h3 { font-size: 1.15rem; font-weight: 700; }
+html.th-playbook .eyebrow, html.th-playbook .kpi-label, html.th-playbook .label, html.th-playbook .field > span,
+html.th-playbook .nav-head, html.th-playbook .chip, html.th-playbook .today-head, html.th-playbook .footer {
+  font-family: var(--mono); font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+}
+html.th-playbook .eyebrow { color: var(--accent); }
+html.th-playbook .eyebrow::before { content: "// "; opacity: .7; }
+/* olcu cizgisi: baslik altinda uclari isaretli cizgi */
+html.th-playbook .page-head { position: relative; padding-bottom: 18px; margin-bottom: 22px; }
+html.th-playbook .page-head::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 9px;
+  border-left: 1px solid var(--line-strong); border-right: 1px solid var(--line-strong);
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat;
+}
+
+/* ---------- yerlesim ---------- */
+html.th-playbook .drawer {
+  background-color: #0A2A5C; border-right: 1px solid var(--line-strong);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+html.th-playbook .drawer-logo img { filter: grayscale(1) brightness(2.2) contrast(.9); mix-blend-mode: screen; }
+html.th-playbook .nav { counter-reset: play; }
+html.th-playbook .nav-group { border-top: 1px dashed var(--line); counter-increment: play; }
+html.th-playbook .nav-head { color: var(--dim); font-size: .66rem; }
+html.th-playbook .nav-head span::before { content: "PLAY " counter(play, upper-alpha) " / "; color: var(--accent); }
+html.th-playbook .nav-head:hover { background: transparent; color: #fff; }
+html.th-playbook .nav-link { border-radius: 0; color: var(--muted); }
+html.th-playbook .nav-link:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+html.th-playbook .nav-link.is-active { background: transparent; color: #fff; box-shadow: inset 0 0 0 1px #fff; }
+html.th-playbook .nav-link.is-active::after { content: "X"; font-family: var(--mono); color: var(--brand); font-weight: 500; margin-left: auto; }
+html.th-playbook .topbar { background: rgba(10, 42, 92, .95); border-bottom: 1px solid var(--line-strong); }
+html.th-playbook .topbar-brand { font-family: var(--cond); font-weight: 800; font-size: 1.35rem; text-transform: uppercase; letter-spacing: .04em; }
+html.th-playbook .user-card { background: transparent; border: 1px dashed var(--line-strong); border-radius: 0; }
+html.th-playbook .footer { font-size: .7rem; border-top: 1px dashed var(--line-strong); }
+
+/* ---------- kartlar: cizim cercevesi (cift cizgi) ---------- */
+html.th-playbook main { counter-reset: fig; }
+html.th-playbook .card, html.th-playbook .kpi, html.th-playbook .game, html.th-playbook .note, html.th-playbook details.more,
+html.th-playbook .table-wrap, html.th-playbook .modal-inner, html.th-playbook .leader {
+  background: rgba(17, 63, 131, .82); border: 1px solid var(--line-strong); border-radius: 0;
+  outline: 1px solid rgba(255, 255, 255, .14); outline-offset: 3px; box-shadow: none;
+}
+html.th-playbook .card .card, html.th-playbook .card .kpi, html.th-playbook .card .table-wrap, html.th-playbook .card .note { outline: 0; }
+html.th-playbook .card-title {
+  font-family: var(--cond); text-transform: uppercase; font-size: 1.3rem; font-weight: 700; letter-spacing: .03em;
+  border-bottom: 1px dashed var(--line-strong); padding-bottom: 6px; margin-bottom: 12px;
+}
+html.th-playbook .card > .card-title::before { counter-increment: fig; content: "FIG." counter(fig) "  "; font-family: var(--mono); font-size: .7rem; font-weight: 500; color: var(--accent); vertical-align: 3px; }
+html.th-playbook .card-title .dim, html.th-playbook .card-title small { font-family: var(--font); text-transform: none; font-size: .8rem; font-weight: 500; }
+html.th-playbook .kpi-value, html.th-playbook .game-score { font-family: var(--cond); font-weight: 800; }
+html.th-playbook .kpi-value { font-size: 2.2rem; line-height: 1; }
+html.th-playbook .game-score { font-size: 1.9rem; }
+html.th-playbook .game:hover, html.th-playbook .leader:hover { outline-color: var(--accent); }
+html.th-playbook .team { font-family: var(--cond); text-transform: uppercase; font-size: 1.05rem; }
+html.th-playbook .empty { border: 1px dashed var(--line-strong); border-radius: 0; }
+
+/* ---------- dugmeler: kalem ---------- */
+html.th-playbook .btn {
+  border-radius: 0; background: transparent; border: 1.5px solid #fff; color: #fff;
+  font-family: var(--cond); font-size: 1.02rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+}
+html.th-playbook .btn:hover { background: rgba(255, 255, 255, .1); }
+html.th-playbook .btn-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+html.th-playbook .btn-primary:hover { background: var(--brand-hover); }
+html.th-playbook .btn-accent { background: var(--accent); border-color: var(--accent); color: #0E3672; }
+html.th-playbook .btn-ghost { border-style: dashed; }
+html.th-playbook .seg { border-radius: 0; background: transparent; border: 1px solid var(--line-strong); padding: 0; gap: 0; }
+html.th-playbook .seg a, html.th-playbook .seg button, html.th-playbook .seg label span { border-radius: 0; color: var(--muted); }
+html.th-playbook .seg .is-on, html.th-playbook .seg input:checked + span { background: #fff; color: #0E3672; }
+html.th-playbook .tabs { border-bottom: 1px solid var(--line-strong); }
+html.th-playbook .tab { font-family: var(--cond); text-transform: uppercase; font-size: 1.05rem; letter-spacing: .04em; }
+html.th-playbook .tab.is-on { color: #fff; border-bottom-color: var(--brand); }
+html.th-playbook .chip { border-radius: 0; border: 1px solid currentColor; background: transparent; }
+html.th-playbook .chip-pro { color: var(--accent); }
+
+/* ---------- form ---------- */
+html.th-playbook .input, html.th-playbook select.input, html.th-playbook textarea.input {
+  background-color: rgba(10, 42, 92, .7); border: 1px solid var(--line-strong); border-radius: 0; color: #fff;
+}
+html.th-playbook .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 230, 109, .2); }
+html.th-playbook .check input, html.th-playbook input[type=range] { accent-color: var(--brand); }
+
+/* ---------- tablolar ---------- */
+html.th-playbook .table th { background: #0A2A5C; color: var(--accent); font-family: var(--mono); font-weight: 500; border-bottom: 1px solid var(--line-strong); }
+html.th-playbook .table th.sticky-col { background: #0A2A5C; }
+html.th-playbook .table td { border-bottom: 1px dotted var(--line); }
+html.th-playbook .table tbody tr:hover { background: rgba(255, 230, 109, .08); }
+html.th-playbook .table .sticky-col { background: #113F83; }
+html.th-playbook .table .score { color: var(--accent); }
+html.th-playbook .bar { background: rgba(255, 255, 255, .12); border-radius: 0; }
+html.th-playbook .bar > i { background: var(--accent); border-radius: 0; }
+
+/* ---------- gunun oyunlari: oyun kartlari (O ve X) ---------- */
+html.th-playbook .today-head { color: var(--accent); }
+html.th-playbook .today-head b { border-radius: 0; background: var(--brand); font-family: var(--mono); font-weight: 500; }
+html.th-playbook .today-g { border-radius: 0; background: rgba(10, 42, 92, .8); border: 1px solid #fff; color: #fff; font-family: var(--cond); font-size: .98rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+html.th-playbook .today-g::before { content: "O"; width: auto; height: auto; background: none; border-radius: 0; color: var(--accent); font-family: var(--mono); font-size: .75rem; }
+html.th-playbook .today-g.is-done { border-style: dashed; color: var(--dim); }
+html.th-playbook .today-g.is-done::before { content: "X"; color: var(--brand); background: none; }
+html.th-playbook .today-row:not(.is-ready) .today-g::before { background: none; }
+html.th-playbook .today-g.is-here { background: #fff; color: #0E3672; }
+html.th-playbook .nav-group[data-here] > .nav-head { color: #fff; }

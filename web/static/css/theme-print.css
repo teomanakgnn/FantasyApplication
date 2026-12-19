@@ -221,3 +221,4 @@ html.th-print .theme-switch button {
   border-radius: 0; background: var(--brand); color: #fff; border: 1.5px solid var(--ink); box-shadow: var(--hard);
   font-family: var(--mono); font-weight: 500;
 }
+html.th-print .nav-group[data-here] > .nav-head { color: var(--paper); }

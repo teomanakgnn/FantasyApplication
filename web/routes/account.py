@@ -172,6 +172,16 @@ async def switch_theme(request: Request):
     if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
         nxt = "/"
     resp = RedirectResponse(nxt, status_code=303)
+    name = str(form.get("name") or "")
+    if name:                                  # tema secici (deneme temalari yalnizca yonetici)
+        from web.core import PREVIEW_THEMES, THEMES, is_admin
+        if name not in THEMES or (name in PREVIEW_THEMES and not is_admin(current_user(request))):
+            raise HTTPException(404)
+        if name == "program":
+            resp.delete_cookie(THEME_COOKIE, path="/")
+        else:
+            resp.set_cookie(THEME_COOKIE, name, max_age=2 * 365 * 86400, secure=config.PRODUCTION, samesite="lax", path="/")
+        return resp
     if request.cookies.get(THEME_COOKIE) == "classic":
         resp.delete_cookie(THEME_COOKIE, path="/")
     else:

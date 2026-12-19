@@ -45,6 +45,39 @@ ASSET_VERSION = str(int(time.time()))
 # icindeki bir sayfadaysan. Kullanicinin actigi/kapattigi gruplar tarayicida hatirlanir.
 # Gunluk oyunlar: menude en ustte ve her sayfanin basindaki "Today" seridinde
 THEME_COOKIE = "hl_theme"
+# ad -> (css dosyasi, html sinifi, tarayici cubugu rengi, Google Fonts aileleri)
+THEMES = {
+    "program": ("theme-print.css", "th-print", "#EEE7D8",
+                "family=Archivo:wdth,wght@62..125,400..800&family=Big+Shoulders+Display:wght@700;800;900&family=DM+Mono:wght@500"),
+    "classic": (None, "", "#0B0F17", None),
+    "arena": ("theme-arena.css", "th-arena", "#050505",
+              "family=Doto:wght@700;900&family=Geist:wght@400..800&family=Geist+Mono:wght@500"),
+    "playbook": ("theme-playbook.css", "th-playbook", "#0E3672",
+                 "family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500"),
+    "riso": ("theme-riso.css", "th-riso", "#FBFAF6",
+             "family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Martian+Mono:wght@500"),
+}
+THEME_LABELS = {"program": "Program", "classic": "Classic", "arena": "Arena", "playbook": "Playbook", "riso": "Riso"}
+PREVIEW_THEMES = {"arena", "playbook", "riso"}
+
+
+def is_admin(user):
+    return bool(user and user.get("username") in config.ADMIN_USERNAMES)
+
+
+def theme_of(request, user):
+    name = request.cookies.get(THEME_COOKIE) or "program"
+    if name not in THEMES or (name in PREVIEW_THEMES and not is_admin(user)):
+        name = "program"
+    return name
+
+
+def _theme_context(request, user):
+    name = theme_of(request, user)
+    css, cls, color, fonts = THEMES[name]
+    return {"theme": name, "theme_css": css, "theme_class": cls, "theme_color": color, "theme_fonts": fonts,
+            "alt_theme": name != "classic", "site_admin": is_admin(user),
+            "theme_choices": [(k, THEME_LABELS[k]) for k in THEMES] if is_admin(user) else []}
 
 DAILY_GAMES = [
     ("daily", "/daily", "Mystery Player"),
@@ -292,8 +325,9 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "pro": is_pro(user),
         "nav": NAV,
         "daily_games": DAILY_GAMES,
-        # Varsayilan tema "Program"; isteyen tek dugmeyle eski koyu temaya doner (cerezde hatirlanir)
-        "alt_theme": request.cookies.get(THEME_COOKIE) != "classic",
+        # Varsayilan tema "Program"; isteyen tek dugmeyle eski koyu temaya doner (cerezde hatirlanir).
+        # Deneme temalari (PREVIEW_THEMES) yalnizca yoneticiye.
+        **_theme_context(request, user),
         "active": active,
         "flash": pop_flash(request),
         "asset_version": ASSET_VERSION,

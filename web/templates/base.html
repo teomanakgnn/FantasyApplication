@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{% block lang %}en{% endblock %}"{% if alt_theme %} class="th-print"{% endif %}>
+<html lang="{% block lang %}en{% endblock %}"{% if theme_class %} class="{{ theme_class }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="{{ '#EEE7D8' if alt_theme else '#0B0F17' }}">
+  <meta name="theme-color" content="{{ theme_color or '#0B0F17' }}">
   <title>{% block title %}HoopLife NBA{% endblock %}</title>
   <meta name="description" content="{% block description %}NBA scores, box scores with shot charts, standings, player stats and game logs, fantasy basketball tools and daily NBA games.{% endblock %}">
   {% set page_title = self.title() %}
@@ -38,9 +38,9 @@
     {"@type": "WebSite", "name": "HoopLife NBA", "url": site_url ~ "/", "description": "NBA scores, box scores with shot charts, standings, player stats and game logs, fantasy basketball rankings and trade analyzer, injury report and daily NBA games."},
     {"@type": "Organization", "name": "HoopLife NBA", "url": site_url ~ "/", "logo": site_url ~ "/static/img/logo.png"}]}|tojson }}</script>
   {% block head %}{% endblock %}
-  {% if alt_theme %}
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Big+Shoulders+Display:wght@700;800;900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/theme-print.css?v={{ asset_version }}">
+  {% if theme_css %}
+  <link href="https://fonts.googleapis.com/css2?{{ theme_fonts }}&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/{{ theme_css }}?v={{ asset_version }}">
   {% endif %}
   {% if ga_id %}
   {# Consent Mode v2: izin verilene kadar analitik cerezi yazilmaz (gizlilik politikasi boyle diyor) #}
@@ -140,6 +140,28 @@
       <div class="flash flash-{{ flash.kind }}" role="status">{{ flash.message }}</div>
     {% endif %}
     {% block content %}{% endblock %}
+    {% if theme_choices %}
+    <details class="theme-picker">
+      <summary>Theme: {{ theme|title }}</summary>
+      <div class="theme-picker-list">
+        <small>Only you see Arena, Playbook and Riso</small>
+        {% for key, label in theme_choices %}
+        <form method="post" action="/theme"><input type="hidden" name="name" value="{{ key }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit"{% if key == theme %} aria-current="true"{% endif %}>{{ label }}</button></form>
+        {% endfor %}
+      </div>
+    </details>
+    <style>
+      .theme-picker{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:95;font:600 13px/1.2 system-ui,sans-serif;color:#111}
+      .theme-picker summary{list-style:none;cursor:pointer;padding:10px 14px;border-radius:999px;background:#111;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.3)}
+      .theme-picker summary::-webkit-details-marker{display:none}
+      .theme-picker-list{position:absolute;right:0;bottom:calc(100% + 8px);background:#fff;border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:4px;min-width:190px}
+      .theme-picker-list small{color:#666;padding:2px 6px 4px;font-weight:500}
+      .theme-picker-list form{margin:0}
+      .theme-picker-list button{width:100%;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:#f2f2f2;color:#111;font:inherit;cursor:pointer}
+      .theme-picker-list button:hover{background:#e4e4e4}
+      .theme-picker-list button[aria-current]{background:#111;color:#fff}
+    </style>
+    {% endif %}
     <footer class="footer">
       <span>© HoopLife NBA</span>
       <a href="/privacy">Privacy</a>

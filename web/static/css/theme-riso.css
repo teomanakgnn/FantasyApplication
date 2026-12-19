@@ -1,0 +1,183 @@
+/* =====================================================================
+   HoopLife - "Riso" temasi (deneme, yalnizca yonetici)
+   Fikir: risograf baskili basketbol fanzini. Parlak kagit, uc murekkep
+   (floresan pembe, riso mavisi, sari), hafif kaymis baski golgeleri,
+   fosforlu kalemle vurgulanmis basliklar, yamuk yapistirilmis
+   cikartma gibi gunluk oyunlar. Tum kurallar html.th-riso altinda.
+   ===================================================================== */
+html.th-riso {
+  color-scheme: light;
+  --bg: #FBFAF6;
+  --surface: #FFFFFF;
+  --surface-2: #F3F0FA;
+  --surface-3: #E7E2F4;
+  --line: rgba(28, 43, 90, .14);
+  --line-strong: rgba(28, 43, 90, .35);
+  --navy: #1C2B5A;
+  --pink: #FF48B0;
+  --blue: #0078BF;
+  --yellow: #FFE800;
+  --text: #1C2B5A;
+  --muted: #4F5B82;
+  --dim: #8089A8;
+  --brand: #FF48B0;
+  --brand-hover: #F0309D;
+  --accent: #0078BF;
+  --accent-soft: rgba(0, 120, 191, .1);
+  --good: #008A52;
+  --good-soft: rgba(0, 138, 82, .11);
+  --warn: #B86E00;
+  --warn-soft: rgba(184, 110, 0, .12);
+  --bad: #D9214E;
+  --bad-soft: rgba(217, 33, 78, .1);
+  --gold: #A87800;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 14px 34px rgba(28, 43, 90, .2);
+  --font: "Bricolage Grotesque", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, monospace;
+  --misreg: 5px 5px 0 var(--pink);
+}
+html.th-riso body {
+  background-color: var(--bg);
+  /* riso tanesi */
+  background-image: radial-gradient(rgba(255, 72, 176, .09) .8px, transparent 1px), radial-gradient(rgba(0, 120, 191, .07) .8px, transparent 1px);
+  background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+  font-family: var(--font);
+}
+html.th-riso ::selection { background: var(--yellow); color: var(--navy); }
+html.th-riso :focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+/* ---------- tipografi: kaymis baski ---------- */
+html.th-riso h1, html.th-riso h2, html.th-riso h3 { font-family: var(--font); color: var(--navy); letter-spacing: -.03em; }
+html.th-riso h1 {
+  font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight: 800; line-height: .95; font-variation-settings: "opsz" 96;
+  text-shadow: 3px 3px 0 var(--pink);
+}
+html.th-riso h2 { font-size: 1.6rem; font-weight: 800; }
+html.th-riso h3 { font-size: 1.15rem; font-weight: 700; }
+html.th-riso .eyebrow, html.th-riso .kpi-label, html.th-riso .label, html.th-riso .field > span,
+html.th-riso .nav-head, html.th-riso .chip, html.th-riso .today-head, html.th-riso .footer {
+  font-family: var(--mono); font-weight: 500; letter-spacing: .02em;
+}
+html.th-riso .eyebrow { display: inline-block; color: var(--navy); background: var(--yellow); padding: 3px 9px; border-radius: 999px; font-size: .66rem; transform: rotate(-1.5deg); }
+html.th-riso .page-head p { color: var(--muted); font-size: 1.04rem; }
+
+/* ---------- yerlesim ---------- */
+html.th-riso .drawer {
+  background-color: var(--blue); border-right: 0; color: #fff;
+  background-image: radial-gradient(rgba(255, 72, 176, .35) 1px, transparent 1.4px); background-size: 9px 9px;
+}
+html.th-riso .drawer-logo img { filter: drop-shadow(4px 4px 0 var(--pink)); }
+html.th-riso .nav-group { border-top: 2px dotted rgba(255, 255, 255, .35); }
+html.th-riso .nav-head { color: var(--yellow); font-size: .64rem; }
+html.th-riso .nav-head:hover { background: transparent; color: #fff; }
+html.th-riso .nav-link { color: #fff; border-radius: 999px; font-weight: 600; }
+html.th-riso .nav-link:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+html.th-riso .nav-link.is-active { background: var(--yellow); color: var(--navy); box-shadow: 3px 3px 0 var(--pink); }
+html.th-riso .user-card { background: rgba(255, 255, 255, .12); border: 2px solid rgba(255, 255, 255, .5); border-radius: 16px; }
+html.th-riso .user-name { color: #fff; }
+html.th-riso .drawer .user-mail { color: rgba(255, 255, 255, .8); }
+html.th-riso .drawer .btn-ghost { color: #fff; border-color: #fff; background: transparent; box-shadow: none; }
+html.th-riso .drawer .btn-primary { background: var(--yellow); color: var(--navy); border-color: var(--navy); }
+html.th-riso .drawer .icon-btn { color: #fff; }
+html.th-riso .drawer .nav-badge.cold i { filter: grayscale(1) brightness(2); }
+html.th-riso .topbar { background: rgba(251, 250, 246, .95); border-bottom: 2px solid var(--navy); }
+html.th-riso .topbar-brand { font-weight: 800; font-size: 1.15rem; color: var(--navy); text-shadow: 2px 2px 0 var(--pink); }
+html.th-riso .icon-btn { color: var(--navy); }
+html.th-riso .scrim { background: rgba(28, 43, 90, .45); }
+html.th-riso .footer { border-top: 2px dashed var(--line-strong); font-size: .7rem; }
+
+/* ---------- kartlar: pembe kaymis golge ---------- */
+html.th-riso .card, html.th-riso .kpi, html.th-riso .game, html.th-riso .note, html.th-riso details.more,
+html.th-riso .table-wrap, html.th-riso .modal-inner, html.th-riso .leader {
+  background: var(--surface); border: 2px solid var(--navy); border-radius: var(--radius); box-shadow: var(--misreg);
+}
+html.th-riso .card .card, html.th-riso .card .kpi, html.th-riso .card .table-wrap, html.th-riso .card .note { box-shadow: none; border-width: 1.5px; }
+html.th-riso .grid > .card:nth-child(3n+2), html.th-riso .kpi:nth-child(3n+2), html.th-riso .game:nth-child(3n+2) { box-shadow: 5px 5px 0 var(--blue); }
+html.th-riso .grid > .card:nth-child(3n), html.th-riso .kpi:nth-child(3n), html.th-riso .game:nth-child(3n) { box-shadow: 5px 5px 0 var(--yellow); }
+html.th-riso .card-title { font-weight: 800; font-size: 1.15rem; }
+html.th-riso .card > .card-title {
+  display: inline; background: linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 92%, transparent 92%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+html.th-riso .card > .card-title + * { margin-top: 12px; }
+html.th-riso .kpi-value, html.th-riso .game-score { font-weight: 800; color: var(--navy); }
+html.th-riso .kpi-value { font-size: 2.1rem; line-height: 1; text-shadow: 2px 2px 0 rgba(255, 72, 176, .55); }
+html.th-riso .game-score { font-size: 1.7rem; }
+html.th-riso .game:hover, html.th-riso .leader:hover { transform: rotate(-.6deg); }
+html.th-riso .leader { background: var(--surface); }
+html.th-riso .empty { border: 2px dashed var(--line-strong); }
+html.th-riso .avatar { border: 2px solid var(--navy); background: var(--surface-2); }
+
+/* ---------- dugmeler: hap ---------- */
+html.th-riso .btn {
+  border-radius: 999px; border: 2px solid var(--navy); background: var(--surface); color: var(--navy);
+  font-family: var(--font); font-weight: 700; box-shadow: 3px 3px 0 var(--navy); transition: transform .1s, box-shadow .1s;
+}
+html.th-riso .btn:hover { background: var(--surface-2); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--navy); }
+html.th-riso .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+html.th-riso .btn-primary { background: var(--blue); color: #fff; box-shadow: 3px 3px 0 var(--pink); }
+html.th-riso .btn-primary:hover { background: #0068A8; box-shadow: 4px 4px 0 var(--pink); }
+html.th-riso .btn-accent { background: var(--pink); color: #fff; }
+html.th-riso .btn-ghost { background: transparent; box-shadow: none; }
+html.th-riso .btn-sm { box-shadow: 2px 2px 0 var(--navy); }
+html.th-riso .seg { border-radius: 999px; border: 2px solid var(--navy); background: var(--surface); }
+html.th-riso .seg a, html.th-riso .seg button, html.th-riso .seg label span { border-radius: 999px; color: var(--muted); font-family: var(--font); font-weight: 600; }
+html.th-riso .seg .is-on, html.th-riso .seg input:checked + span { background: var(--pink); color: #fff; }
+html.th-riso .tabs { border-bottom: 2px solid var(--navy); }
+html.th-riso .tab.is-on { color: var(--navy); border-bottom-color: var(--pink); }
+html.th-riso .chip { border-radius: 999px; }
+html.th-riso .chip-pro { background: var(--yellow); color: var(--navy); }
+html.th-riso .chip-free { background: var(--surface-2); }
+html.th-riso .chip-accent { color: var(--blue); }
+
+/* ---------- uyarilar (koyu temaya gore yazilmis acik yazi renkleri) ---------- */
+html.th-riso .flash { border-radius: 14px; border-width: 2px; }
+html.th-riso .flash-ok { color: var(--good); }
+html.th-riso .flash-error { color: var(--bad); }
+html.th-riso .flash-info, html.th-riso .note-info { color: var(--blue); }
+html.th-riso .note-warn { color: var(--warn); }
+html.th-riso [style*="color:#fff"], html.th-riso [style*="color: #fff"] { color: var(--navy); }
+
+/* ---------- form ---------- */
+html.th-riso .input, html.th-riso select.input, html.th-riso textarea.input {
+  background-color: #fff; border: 2px solid var(--navy); border-radius: 14px; color: var(--navy);
+}
+html.th-riso select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231C2B5A' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+html.th-riso .input:focus { border-color: var(--pink); box-shadow: 3px 3px 0 var(--pink); }
+html.th-riso .check input, html.th-riso input[type=range] { accent-color: var(--pink); }
+
+/* ---------- tablolar ---------- */
+html.th-riso .table th { background: var(--yellow); color: var(--navy); font-family: var(--mono); font-weight: 500; letter-spacing: 0; border-bottom: 2px solid var(--navy); }
+html.th-riso .table th.sticky-col { background: var(--yellow); }
+html.th-riso .table td { border-bottom: 1px solid var(--line); }
+html.th-riso .table tbody tr:hover td { background-color: rgba(255, 72, 176, .07); }
+html.th-riso .table .sticky-col { background: #fff; }
+html.th-riso .table .score { color: var(--pink); }
+html.th-riso .table a { color: var(--navy); font-weight: 600; }
+html.th-riso .bar { background: var(--surface-3); border-radius: 999px; }
+html.th-riso .bar > i { background: var(--pink); }
+
+/* ---------- oyun kutulari ---------- */
+html.th-riso .gr-cell, html.th-riso .gr-head.stat span, html.th-riso .py-cell { border: 2px solid var(--navy); }
+html.th-riso .gr-cell { background: #fff; }
+html.th-riso .py-cell { border-style: dashed; }
+
+/* ---------- gunun oyunlari: cikartmalar ---------- */
+html.th-riso .today-head { color: var(--navy); }
+html.th-riso .today-head b { background: var(--pink); font-family: var(--mono); font-weight: 500; }
+html.th-riso .today-row { mask-image: none; -webkit-mask-image: none; padding: 6px 6px 8px 2px; }
+html.th-riso .today-g { border-radius: 10px; border: 2px solid var(--navy); color: var(--navy); background: #fff; font-weight: 700; box-shadow: 2px 2px 0 var(--navy); }
+html.th-riso .today-g:nth-child(4n+1) { background: var(--yellow); transform: rotate(-2deg); }
+html.th-riso .today-g:nth-child(4n+2) { background: #FFD3EC; transform: rotate(1.5deg); }
+html.th-riso .today-g:nth-child(4n+3) { background: #CDE9FA; transform: rotate(-1deg); }
+html.th-riso .today-g:nth-child(4n) { background: #fff; transform: rotate(2deg); }
+html.th-riso .today-g::before { background: var(--pink); }
+html.th-riso .today-g.is-done { background: transparent; color: var(--dim); border-style: dashed; box-shadow: none; transform: none; }
+html.th-riso .today-g.is-done::before { background: var(--good); }
+html.th-riso .today-g.is-here { background: var(--pink); color: #fff; }
+html.th-riso .today-g:hover { transform: rotate(0) scale(1.04); }
+html.th-riso .nav-group[data-here] > .nav-head { color: #fff; }

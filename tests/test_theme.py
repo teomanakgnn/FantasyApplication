@@ -30,3 +30,24 @@ def test_switch_to_classic_and_back():
 def test_theme_redirect_stays_on_site():
     r = TestClient(app).post("/theme", data={"next": "//evil.com"}, headers=HEAD, follow_redirects=False)
     assert r.headers["location"] == "/"
+
+
+def test_preview_themes_only_for_admin(monkeypatch):
+    import config
+    import web.core as core
+    from web.routes import account
+    c = TestClient(app)
+    c.cookies.set("hl_theme", "arena")                       # ziyaretci cerezi elle koysa da Program gorur
+    page = c.get("/injuries").text
+    assert 'class="th-print"' in page and "theme-arena.css" not in page and "theme-picker" not in page
+    assert c.post("/theme", data={"name": "riso", "next": "/"}, headers=HEAD, follow_redirects=False).status_code == 404
+    admin = {"id": 1, "username": next(iter(config.ADMIN_USERNAMES)), "email": "a@b.c", "invite_code": "x"}
+    monkeypatch.setattr(core, "current_user", lambda request: admin)
+    monkeypatch.setattr(account, "current_user", lambda request: admin)
+    monkeypatch.setattr(core, "_streaks", lambda user: {})
+    for name, css in (("arena", "theme-arena.css"), ("playbook", "theme-playbook.css"), ("riso", "theme-riso.css")):
+        r = c.post("/theme", data={"name": name, "next": "/injuries"}, headers=HEAD, follow_redirects=False)
+        assert r.status_code == 303 and f"hl_theme={name}" in r.headers["set-cookie"]
+        c.cookies.set("hl_theme", name)
+        page = c.get("/injuries").text
+        assert f'class="th-{name}"' in page and css in page and "theme-picker" in page
