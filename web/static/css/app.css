@@ -525,3 +525,20 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .sc-hint-k { font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--warn); }
 .sc-hint.none { background: var(--surface-2); border-color: var(--line); animation: none; }
 .sc-hint.none p { color: var(--muted); }
+
+/* Gunun oyunlari seridi: her sayfanin basinda, tek dokunusla oyuna */
+.today { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; min-width: 0; }
+.today-head { flex: none; display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.today-head b { background: var(--brand); color: #fff; border-radius: 999px; padding: 2px 7px; font-size: .7rem; letter-spacing: 0; }
+.today-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent); mask-image: linear-gradient(90deg, #000 92%, transparent); }
+.today-row::-webkit-scrollbar { display: none; }
+.today-g { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: .84rem; font-weight: 700;
+  color: var(--text, #E8EDF5); background: rgba(255, 255, 255, .05); border: 1px solid var(--line-strong); white-space: nowrap; }
+.today-g:hover { text-decoration: none; border-color: var(--brand); }
+.today-g::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--brand); }
+.today-g.is-done { color: var(--muted); background: transparent; border-color: var(--line); }
+.today-g.is-done::before { background: var(--good); }
+.today-g.is-here { border-color: var(--brand); background: rgba(208, 17, 43, .12); }
+.today-row:not(.is-ready) .today-g::before { background: var(--line-strong); }
+@media (max-width: 960px) { .today { margin: -4px 0 14px; } }

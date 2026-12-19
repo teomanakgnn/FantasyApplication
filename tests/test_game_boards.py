@@ -151,6 +151,8 @@ def test_virtual_gm_records_moves_and_board(fake, monkeypatch):
     assert fake.rows[0]["score"] == 12.0 and fake.rows[0]["detail"]["trades"][0]["get"] == ["Star Guy"]
     b = route.gm_board()
     assert b["moves"][0]["gain"] == 12.0 and b["wanted"][0] == ("Star Guy", 1)
+    page = c.get("/virtual-gm")                     # kayitli hamleyle sayfa da acilmali (t.get hatasi)
+    assert page.status_code == 200 and "Got <b>Star Guy</b> from the Heat for Bench Guy" in page.text
 
 
 def test_quiz_average_uses_correct_answers(fake):
@@ -167,3 +169,12 @@ def test_star_pairs_are_famous():
         assert p.get("as", 0) >= 3 or p.get("c", 0) >= 17000
     names = {d[pid]["n"] for pid in hg._stars()}
     assert {"Larry Bird", "Magic Johnson", "Michael Jordan", "LeBron James"} <= names
+
+
+def test_today_strip_lists_daily_games_first():
+    page = TestClient(app).get("/injuries").text
+    strip = page.split('class="today"', 1)[1].split("</nav>", 1)[0]
+    for path in ("/daily", "/grid", "/goat-quiz", "/six-degrees", "/stat-match", "/starting-five", "/pyramid", "/82-0"):
+        assert f'href="{path}"' in strip
+    nav = page.split('class="nav"', 1)[1]
+    assert nav.index('data-group="daily"') < nav.index('data-group="nba"')

@@ -43,8 +43,21 @@ ASSET_VERSION = str(int(time.time()))
 
 # Yan menu: tek baglantilar ve acilir gruplar. Grup acik baslar: "open" True ise ya da
 # icindeki bir sayfadaysan. Kullanicinin actigi/kapattigi gruplar tarayicida hatirlanir.
+# Gunluk oyunlar: menude en ustte ve her sayfanin basindaki "Today" seridinde
+DAILY_GAMES = [
+    ("daily", "/daily", "Mystery Player"),
+    ("grid", "/grid", "3x3 Grid"),
+    ("goat", "/goat-quiz", "GOAT Quiz"),
+    ("sixdeg", "/six-degrees", "Six Degrees"),
+    ("statmatch", "/stat-match", "Stat Match"),
+    ("starting5", "/starting-five", "Starting Five"),
+    ("pyramid", "/pyramid", "Pyramid"),
+    ("eightytwo", "/82-0", "82-0 Challenge"),
+]
+
 NAV = [
     ("home", "/", "Home"),
+    {"key": "daily", "label": "Daily games", "open": True, "items": DAILY_GAMES},
     {"key": "nba", "label": "NBA", "open": True, "items": [
         ("scores", "/nba/scores", "Scores"),
         ("standings", "/nba/standings", "Standings"),
@@ -62,20 +75,10 @@ NAV = [
         ("trends", "/trends", "Player Trends"),
         ("ou", "/over-under", "Over / Under"),
     ]},
-    {"key": "daily", "label": "Daily games", "items": [
-        ("daily", "/daily", "Mystery Player"),
-        ("statmatch", "/stat-match", "Stat Match"),
-        ("starting5", "/starting-five", "Starting Five"),
-        ("grid", "/grid", "3x3 Grid"),
-        ("eightytwo", "/82-0", "82-0 Challenge"),
-        ("pyramid", "/pyramid", "Pyramid"),
-    ]},
     {"key": "play", "label": "More games", "items": [
         ("career", "/career", "NBA Career"),
         ("auction", "/auction", "NBA Auction"),
         ("vgm", "/virtual-gm", "Virtual GM"),
-        ("goat", "/goat-quiz", "GOAT Quiz"),
-        ("sixdeg", "/six-degrees", "Six Degrees"),
         ("timemachine", "/time-machine", "Time Machine"),
         ("tiers", "/tier-list", "Tier List"),
         ("bracket", "/bracket", "Playoff Bracket"),
@@ -286,6 +289,7 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "user": user,
         "pro": is_pro(user),
         "nav": NAV,
+        "daily_games": DAILY_GAMES,
         "active": active,
         "flash": pop_flash(request),
         "asset_version": ASSET_VERSION,
@@ -326,10 +330,11 @@ def _streaks(user):
 def _puzzles():
     """Gunluk oyunlarin bugunku numarasi: menude 'bugun oynanmadi' rozeti icin."""
     try:
-        from services import daily_player, eighty_two, grid, minigames, pyramid, starting_five
+        from services import daily_player, eighty_two, game_boards, grid, minigames, pyramid, starting_five
         return {"daily": daily_player.puzzle_number(), "statmatch": minigames.stat_match_number(),
                 "starting5": starting_five.puzzle_number(), "eightytwo": eighty_two.puzzle_number(),
-                "pyramid": pyramid.puzzle_number(), "grid": grid.puzzle_number()}
+                "pyramid": pyramid.puzzle_number(), "grid": grid.puzzle_number(),
+                "goat": game_boards.daily_number(), "sixdeg": game_boards.daily_number()}
     except Exception:
         return {}
 

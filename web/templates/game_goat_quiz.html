@@ -105,7 +105,7 @@
   $('gqDaily').addEventListener('click', function () {
     var btn = this; btn.disabled = true;
     post('/api/goat-quiz/daily/start').then(function (d) {
-      if (d.played) { paintBoard(d.board); return; }
+      if (d.played) { paintBoard(d.board); if (window.hlMarkDone) hlMarkDone('goat'); return; }
       begin('daily', d);
     }).catch(function (e) { btn.disabled = false; $('gqNote').textContent = e.message; });
   });
@@ -152,6 +152,7 @@
   }
   function end(n, right, x, board) {
     clearInterval(timer);
+    if (st.mode === 'daily' && window.hlMarkDone) hlMarkDone('goat');
     $('gqPlay').hidden = true; $('gqEnd').hidden = false;
     $('gqEndLabel').textContent = st.mode === 'daily' ? "Today's quiz · your level" : 'Practice · your level';
     $('gqTier').textContent = tier(n);

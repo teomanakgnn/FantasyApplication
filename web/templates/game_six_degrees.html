@@ -142,6 +142,7 @@
     api('/api/six-degrees/daily').then(function (c) {
       daily = c; setup(c, 'daily'); paintBoard(c.board);
       if (c.mine) {
+        if (window.hlMarkDone) hlMarkDone('sixdeg');
         game.done = true; $('sdIn').disabled = true; $('sdInWrap').hidden = true;
         chainHtml($('sdChain'), c.mine.chain.map(function (n, i) { return { player: { name: n }, via: i ? '' : null }; }));
         $('sdChain').querySelectorAll('small').forEach(function (s) { s.remove(); });
@@ -153,6 +154,7 @@
   function solved() {
     var steps = game.chain.length - 1, secs = Math.round((Date.now() - game.t0) / 1000);
     game.done = true; $('sdIn').disabled = true; $('sdShare').hidden = false;
+    if (game.mode === 'daily' && window.hlMarkDone) hlMarkDone('sixdeg');
     var msg = 'Linked in ' + steps + ' step' + (steps === 1 ? '' : 's') + (game.best ? (steps <= game.best ? ': the shortest possible.' : '. The shortest takes ' + game.best + '.') : '.');
     $('sdMsg').textContent = msg;
     if (game.mode === 'daily' && !game.gaveUp) {
@@ -187,6 +189,7 @@
     api('/api/six-degrees/path?a=' + game.a.id + '&b=' + game.b.id).then(function (d) {
       if (!d.path) { $('sdMsg').textContent = 'No link found in our rosters.'; return; }
       game.done = true; game.gaveUp = true; $('sdIn').disabled = true;
+      if (game.mode === 'daily' && window.hlMarkDone) hlMarkDone('sixdeg');
       chainHtml($('sdChain'), d.path); $('sdMsg').textContent = 'The shortest link: ' + (d.path.length - 1) + ' steps.';
     });
   });

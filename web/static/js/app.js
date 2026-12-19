@@ -270,6 +270,37 @@
 
   // ---------------- gunluk oyun rozetleri ----------------
   // Bugunun oyunu bu cihazda oynanmadiysa menude "!" , bittiyse tik.
+  // GOAT Quiz ve Six Degrees gunluk modu bitince: bugun oynandi
+  window.hlMarkDone = (game) => {
+    const P = window.HL_PUZZLES || {};
+    try { if (P[game]) localStorage.setItem("hl_done_" + game, String(P[game])); } catch (e) {}
+    todayStrip();
+  };
+  // Sayfa basindaki "Today" seridi: oynanmamis oyunlar onde, oynananlar yesil noktayla sonda
+  function todayStrip() {
+    const row = document.querySelector(".today-row");
+    if (!row) return;
+    const P = window.HL_PUZZLES || {};
+    const done = gamesDone();
+    const STREAKS = window.HL_STREAKS || {};
+    let left = 0;
+    const chips = [...row.querySelectorAll(".today-g")];
+    chips.forEach((a) => {
+      const key = a.dataset.today;
+      let ok = false;
+      try {
+        if (done[key]) ok = done[key]() || !!(STREAKS[key] && STREAKS[key].last === P[key]);
+        else ok = !!P[key] && localStorage.getItem("hl_done_" + key) === String(P[key]);
+      } catch (e) {}
+      a.classList.toggle("is-done", ok);
+      a.title = ok ? "Played today" : "Not played today";
+      if (!ok) left++;
+    });
+    chips.filter((a) => a.classList.contains("is-done")).forEach((a) => row.appendChild(a));
+    row.classList.add("is-ready");
+    const badge = document.getElementById("today-left");
+    if (badge) { badge.hidden = !left; badge.textContent = left ? `${left} left` : ""; }
+  }
   function dailyBadges() {
     const P = window.HL_PUZZLES || {};
     const get = getJSON;
@@ -338,6 +369,7 @@
     document.querySelectorAll(".nav-group").forEach((g) => g.classList.toggle("has-todo", !!g.querySelector(".nav-badge.cold")));
   }
   dailyBadges();
+  todayStrip();
   oneGameGate();
   // Menu gruplari: kullanicinin actigi/kapattigi hatirlanir (bulunulan sayfanin grubu hep acik)
   (function navGroups() {
@@ -352,7 +384,7 @@
       });
     });
   })();
-  window.addEventListener("storage", dailyBadges);
+  window.addEventListener("storage", () => { dailyBadges(); todayStrip(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) dailyBadges(); });
   setInterval(dailyBadges, 5000);
 

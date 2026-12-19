@@ -67,7 +67,7 @@
     <ol class="vg-moves">{% for m in board.moves %}
       <li>
         <div class="vg-mv-h"><b>{{ m.nick }}</b><span class="good">+{{ m.gain|round(1) }} pts</span><small>title {{ (m.before * 100)|round|int }}% to {{ (m.after * 100)|round|int }}% · {{ m.owner }}</small></div>
-        {% for t in m.trades %}<div class="vg-mv-t">Got <b>{{ t.get|join(', ') }}</b> from the {{ t.partner }} for {{ t.give|join(', ') }}</div>{% endfor %}
+        {% for t in m.trades %}<div class="vg-mv-t">Got <b>{{ t['get']|join(', ') }}</b> from the {{ t.partner }} for {{ t['give']|join(', ') }}</div>{% endfor %}
       </li>{% endfor %}
     </ol>
     {% else %}<p class="muted small">No trades this week yet. Make the first big move.</p>{% endif %}

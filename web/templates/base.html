@@ -123,6 +123,14 @@
   </aside>
 
   <main class="main" id="main">
+    {% if not hide_today %}
+    <nav class="today" aria-label="Today's daily games">
+      <span class="today-head">Today<b id="today-left" hidden></b></span>
+      <div class="today-row">
+        {% for g in daily_games %}<a href="{{ g[1] }}" class="today-g{% if active == g[0] %} is-here{% endif %}" data-today="{{ g[0] }}">{{ g[2] }}</a>{% endfor %}
+      </div>
+    </nav>
+    {% endif %}
     {% if flash %}
       <div class="flash flash-{{ flash.kind }}" role="status">{{ flash.message }}</div>
     {% endif %}
