@@ -41,6 +41,7 @@
   {% if theme_css %}
   <link href="https://fonts.googleapis.com/css2?{{ theme_fonts }}&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/{{ theme_css }}?v={{ asset_version }}">
+  {% if theme == 'motion' %}<script src="/static/js/theme-motion.js?v={{ asset_version }}" defer></script>{% endif %}
   {% endif %}
   {% if ga_id %}
   {# Consent Mode v2: izin verilene kadar analitik cerezi yazilmaz (gizlilik politikasi boyle diyor) #}
@@ -144,7 +145,7 @@
     <details class="theme-picker">
       <summary>Theme: {{ theme|title }}</summary>
       <div class="theme-picker-list">
-        <small>Only you see Arena, Playbook and Riso</small>
+        <small>Only you see Riso, Motion and Hardwood</small>
         {% for key, label in theme_choices %}
         <form method="post" action="/theme"><input type="hidden" name="name" value="{{ key }}"><input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><button type="submit"{% if key == theme %} aria-current="true"{% endif %}>{{ label }}</button></form>
         {% endfor %}

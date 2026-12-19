@@ -50,15 +50,15 @@ THEMES = {
     "program": ("theme-print.css", "th-print", "#EEE7D8",
                 "family=Archivo:wdth,wght@62..125,400..800&family=Big+Shoulders+Display:wght@700;800;900&family=DM+Mono:wght@500"),
     "classic": (None, "", "#0B0F17", None),
-    "arena": ("theme-arena.css", "th-arena", "#050505",
-              "family=Doto:wght@700;900&family=Geist:wght@400..800&family=Geist+Mono:wght@500"),
-    "playbook": ("theme-playbook.css", "th-playbook", "#0E3672",
-                 "family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500"),
+    "motion": ("theme-motion.css", "th-motion", "#F5F6FA",
+               "family=Sora:wght@600;700;800&family=Figtree:wght@400..800"),
+    "hardwood": ("theme-hardwood.css", "th-hardwood", "#F2E4CE",
+                 "family=Graduate&family=Work+Sans:wght@400..700&family=Saira+Condensed:wght@600;700"),
     "riso": ("theme-riso.css", "th-riso", "#FBFAF6",
              "family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Martian+Mono:wght@500"),
 }
-THEME_LABELS = {"program": "Program", "classic": "Classic", "arena": "Arena", "playbook": "Playbook", "riso": "Riso"}
-PREVIEW_THEMES = {"arena", "playbook", "riso"}
+THEME_LABELS = {"program": "Program", "classic": "Classic", "riso": "Riso", "motion": "Motion", "hardwood": "Hardwood"}
+PREVIEW_THEMES = {"riso", "motion", "hardwood"}
 
 
 def is_admin(user):

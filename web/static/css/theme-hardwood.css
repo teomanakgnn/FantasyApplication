@@ -1,0 +1,177 @@
+/* =====================================================================
+   HoopLife - "Hardwood" temasi (deneme, yalnizca yonetici)
+   Fikir: saha. Cok hafif akcaagac parke tonu, boyali boyali alan gibi
+   yan menu (serbest atis yayi ile), forma yazisi basliklar, top derisi
+   dokulu turuncu dugmeler, dikisli top isaretleri. Goz yormasin diye
+   desenler cok soluk, kartlar duz krem.
+   ===================================================================== */
+html.th-hardwood {
+  color-scheme: light;
+  --bg: #F2E4CE;
+  --surface: #FFFAF2;
+  --surface-2: #F6EBDA;
+  --surface-3: #ECDDC4;
+  --line: rgba(60, 36, 16, .12);
+  --line-strong: rgba(60, 36, 16, .26);
+  --text: #2A1B0E;
+  --muted: #6B5440;
+  --dim: #9A8269;
+  --paint: #173A63;
+  --paint-2: #0F2C4E;
+  --ball: #E2671B;
+  --brand: #E2671B;
+  --brand-hover: #C9560F;
+  --accent: #1D4E89;
+  --accent-soft: rgba(29, 78, 137, .1);
+  --good: #1D7A46;
+  --good-soft: rgba(29, 122, 70, .11);
+  --warn: #A9650A;
+  --warn-soft: rgba(169, 101, 10, .12);
+  --bad: #B8322A;
+  --bad-soft: rgba(184, 50, 42, .1);
+  --gold: #A07812;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 14px 34px rgba(60, 36, 16, .2);
+  --font: "Work Sans", system-ui, sans-serif;
+  --jersey: "Graduate", "Work Sans", serif;
+  --cond: "Saira Condensed", "Work Sans", sans-serif;
+  /* top derisi: ince kabarcik doku */
+  --pebble: radial-gradient(rgba(0, 0, 0, .12) .7px, transparent 1.1px) 0 0 / 4px 4px;
+}
+html.th-hardwood body {
+  background-color: var(--bg);
+  /* parke: cok soluk tahta seritleri ve damar */
+  background-image:
+    repeating-linear-gradient(90deg, rgba(120, 72, 30, .055) 0 1px, transparent 1px 88px),
+    repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 255, 255, .12) 22px 44px, transparent 44px 88px);
+  font-family: var(--font);
+}
+html.th-hardwood ::selection { background: rgba(226, 103, 27, .25); }
+html.th-hardwood :focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; }
+
+/* ---------- tipografi: forma yazisi ---------- */
+html.th-hardwood h1, html.th-hardwood h2 { font-family: var(--jersey); font-weight: 400; text-transform: uppercase; letter-spacing: .01em; color: var(--paint); line-height: 1.05; }
+html.th-hardwood h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+html.th-hardwood h2 { font-size: 1.35rem; }
+html.th-hardwood h3 { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 1.15rem; }
+html.th-hardwood h1 .dim, html.th-hardwood h1 span { color: var(--ball); }
+html.th-hardwood .eyebrow, html.th-hardwood .kpi-label, html.th-hardwood .label, html.th-hardwood .field > span,
+html.th-hardwood .nav-head, html.th-hardwood .chip, html.th-hardwood .today-head, html.th-hardwood .table th {
+  font-family: var(--cond); font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+html.th-hardwood .eyebrow { color: var(--ball); font-size: .8rem; }
+/* saha cizgisi: baslik altinda kalin boya cizgisi + orta nokta */
+html.th-hardwood .page-head { position: relative; padding-bottom: 18px; margin-bottom: 22px; }
+html.th-hardwood .page-head::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--paint); border-radius: 2px;
+}
+html.th-hardwood .page-head::before {
+  content: ""; position: absolute; left: 50%; bottom: -8px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: var(--bg); border: 3px solid var(--paint); z-index: 1;
+}
+
+/* ---------- yan menu: boyali alan ---------- */
+html.th-hardwood .drawer {
+  background-color: var(--paint); border-right: 4px solid #fff; color: #fff;
+  /* serbest atis yayi */
+  background-image: radial-gradient(circle at 50% 108px, transparent 92px, rgba(255, 255, 255, .16) 93px, rgba(255, 255, 255, .16) 95px, transparent 96px);
+  background-repeat: no-repeat;
+}
+html.th-hardwood .nav-group { border-top: 1px solid rgba(255, 255, 255, .16); }
+html.th-hardwood .nav-head, html.th-hardwood .nav-group[data-here] > .nav-head { color: #F7B98C; font-size: .76rem; }
+html.th-hardwood .nav-head:hover { background: transparent; color: #fff; }
+html.th-hardwood .nav-link { color: rgba(255, 255, 255, .82); border-radius: 8px; }
+html.th-hardwood .nav-link:hover { background: rgba(255, 255, 255, .09); color: #fff; }
+html.th-hardwood .nav-link.is-active { background: var(--ball); color: #fff; box-shadow: none; background-image: var(--pebble); }
+html.th-hardwood .user-card { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .22); }
+html.th-hardwood .user-name { color: #fff; }
+html.th-hardwood .drawer .user-mail { color: rgba(255, 255, 255, .7); }
+html.th-hardwood .drawer .btn-ghost { color: #fff; border-color: rgba(255, 255, 255, .55); background: transparent; }
+html.th-hardwood .drawer .icon-btn { color: #fff; }
+html.th-hardwood .topbar { background: rgba(242, 228, 206, .95); border-bottom: 3px solid var(--paint); }
+html.th-hardwood .topbar-brand { font-family: var(--jersey); font-weight: 400; color: var(--paint); text-transform: uppercase; font-size: 1.05rem; }
+html.th-hardwood .icon-btn { color: var(--paint); }
+html.th-hardwood .footer { border-top: 3px solid var(--paint); }
+
+/* ---------- kartlar: krem, ustte boya seridi ---------- */
+html.th-hardwood .card, html.th-hardwood .kpi, html.th-hardwood .game, html.th-hardwood .leader, html.th-hardwood .note,
+html.th-hardwood details.more, html.th-hardwood .table-wrap, html.th-hardwood .modal-inner {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 6px 16px rgba(60, 36, 16, .08);
+}
+html.th-hardwood .card { border-top: 4px solid var(--paint); }
+html.th-hardwood .card .card { border-top-width: 1px; box-shadow: none; }
+html.th-hardwood .card-title { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 1.2rem; color: var(--paint); }
+html.th-hardwood .kpi-value, html.th-hardwood .game-score, html.th-hardwood .leader-score { font-family: var(--jersey); font-weight: 400; color: var(--paint); }
+html.th-hardwood .kpi-value { font-size: 1.9rem; }
+html.th-hardwood .game-score { font-size: 1.6rem; }
+html.th-hardwood .game:hover, html.th-hardwood .leader:hover { border-color: rgba(226, 103, 27, .45); }
+html.th-hardwood .team { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+
+/* ---------- dugmeler: top derisi ---------- */
+html.th-hardwood .btn {
+  border-radius: 999px; border: 2px solid var(--paint); background-color: var(--surface); color: var(--paint);
+  font-family: var(--cond); font-weight: 700; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em;
+}
+html.th-hardwood .btn:hover { background-color: var(--surface-2); }
+html.th-hardwood .btn-primary {
+  background: var(--pebble), var(--ball); border-color: #8C3A0A; color: #fff;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18), 0 4px 10px rgba(226, 103, 27, .3);
+}
+html.th-hardwood .btn-primary:hover { background: var(--pebble), var(--brand-hover); }
+html.th-hardwood .btn-ghost { background-color: transparent; }
+html.th-hardwood .seg { border-radius: 999px; background: var(--surface); border: 2px solid var(--paint); }
+html.th-hardwood .seg a, html.th-hardwood .seg button, html.th-hardwood .seg label span { border-radius: 999px; color: var(--muted); font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+html.th-hardwood .seg .is-on, html.th-hardwood .seg input:checked + span { background: var(--paint); color: #fff; }
+html.th-hardwood .tabs { border-bottom: 3px solid var(--paint); }
+html.th-hardwood .tab { font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 1rem; }
+html.th-hardwood .tab.is-on { color: var(--ball); border-bottom-color: var(--ball); }
+html.th-hardwood .chip-pro { background: rgba(160, 120, 18, .13); }
+html.th-hardwood .chip-free { background: var(--surface-3); }
+html.th-hardwood .chip-accent { color: var(--accent); }
+
+/* ---------- uyarilar (koyu temaya gore yazilmis acik renkler) ---------- */
+html.th-hardwood .flash-ok { color: var(--good); }
+html.th-hardwood .flash-error { color: var(--bad); }
+html.th-hardwood .flash-info, html.th-hardwood .note-info { color: var(--accent); }
+html.th-hardwood .note-warn { color: var(--warn); }
+html.th-hardwood [style*="color:#fff"], html.th-hardwood [style*="color: #fff"] { color: var(--text); }
+
+/* ---------- form ---------- */
+html.th-hardwood .input, html.th-hardwood select.input, html.th-hardwood textarea.input { background-color: #fff; border-color: var(--line-strong); border-radius: 10px; }
+html.th-hardwood select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23173A63' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+html.th-hardwood .input:focus { border-color: var(--ball); box-shadow: 0 0 0 3px rgba(226, 103, 27, .18); }
+html.th-hardwood .check input, html.th-hardwood input[type=range] { accent-color: var(--ball); }
+
+/* ---------- tablolar: skor tabelasi ---------- */
+html.th-hardwood .table th { background: var(--paint); color: #fff; font-size: .78rem; border-bottom: 0; }
+html.th-hardwood .table th.sticky-col { background: var(--paint); }
+html.th-hardwood .table tbody tr:nth-child(even) td { background-color: rgba(120, 72, 30, .035); }
+html.th-hardwood .table tbody tr:hover td { background-color: rgba(226, 103, 27, .08); }
+html.th-hardwood .table .sticky-col { background: var(--surface); }
+html.th-hardwood .table .score { color: var(--ball); }
+html.th-hardwood .table a { color: var(--paint); font-weight: 600; }
+html.th-hardwood .bar { background: var(--surface-3); }
+html.th-hardwood .bar > i { background: var(--ball); }
+
+/* ---------- oyun kutulari ---------- */
+html.th-hardwood .gr-cell { background: var(--surface); border-color: var(--line-strong); }
+
+/* ---------- gunun oyunlari: dikisli top ---------- */
+html.th-hardwood .today-head { color: var(--paint); }
+html.th-hardwood .today-head b { background: var(--ball); }
+html.th-hardwood .today-g { background: var(--surface); border: 2px solid var(--paint); color: var(--paint); font-family: var(--cond); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: .92rem; }
+html.th-hardwood .today-g::before {
+  width: 12px; height: 12px; border: 1px solid #7A3208;
+  background:
+    linear-gradient(90deg, transparent 5px, #5A2406 5px, #5A2406 6px, transparent 6px),
+    linear-gradient(0deg, transparent 5px, #5A2406 5px, #5A2406 6px, transparent 6px),
+    var(--ball);
+}
+html.th-hardwood .today-row:not(.is-ready) .today-g::before { background: var(--surface-3); border-color: var(--line-strong); }
+html.th-hardwood .today-g.is-done { border-color: var(--line-strong); color: var(--dim); background: transparent; }
+html.th-hardwood .today-g.is-done::before { background: var(--good); border-color: var(--good); }
+html.th-hardwood .today-g.is-here { background: var(--paint); color: #fff; }
