@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="{% block lang %}en{% endblock %}">
+<html lang="{% block lang %}en{% endblock %}"{% if alt_theme %} class="th-print"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0B0F17">
+  <meta name="theme-color" content="{{ '#EEE7D8' if alt_theme else '#0B0F17' }}">
   <title>{% block title %}HoopLife NBA{% endblock %}</title>
   <meta name="description" content="{% block description %}NBA scores, box scores with shot charts, standings, player stats and game logs, fantasy basketball tools and daily NBA games.{% endblock %}">
   {% set page_title = self.title() %}
@@ -38,6 +38,10 @@
     {"@type": "WebSite", "name": "HoopLife NBA", "url": site_url ~ "/", "description": "NBA scores, box scores with shot charts, standings, player stats and game logs, fantasy basketball rankings and trade analyzer, injury report and daily NBA games."},
     {"@type": "Organization", "name": "HoopLife NBA", "url": site_url ~ "/", "logo": site_url ~ "/static/img/logo.png"}]}|tojson }}</script>
   {% block head %}{% endblock %}
+  {% if alt_theme %}
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Big+Shoulders+Display:wght@700;800;900&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/theme-print.css?v={{ asset_version }}">
+  {% endif %}
   {% if ga_id %}
   {# Consent Mode v2: izin verilene kadar analitik cerezi yazilmaz (gizlilik politikasi boyle diyor) #}
   <script>
@@ -135,6 +139,13 @@
       <div class="flash flash-{{ flash.kind }}" role="status">{{ flash.message }}</div>
     {% endif %}
     {% block content %}{% endblock %}
+    {% if site_admin %}
+    <form class="theme-switch" method="post" action="/admin/theme">
+      <input type="hidden" name="next" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
+      <button type="submit" title="Only you see this">{{ 'Classic theme' if alt_theme else 'Try Program theme' }}</button>
+    </form>
+    {% if not alt_theme %}<style>.theme-switch{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;margin:0}.theme-switch button{font:700 .78rem/1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#F3EEE3;color:#1A150F;box-shadow:0 6px 20px rgba(0,0,0,.35)}</style>{% endif %}
+    {% endif %}
     <footer class="footer">
       <span>© HoopLife NBA</span>
       <a href="/privacy">Privacy</a>

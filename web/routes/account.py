@@ -2,7 +2,8 @@
 import re
 from datetime import datetime
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 
 import config
 from web.plans import PRO_FEATURES, UPGRADE_NOTE
@@ -159,3 +160,23 @@ def delete(request: Request, confirm: str = Form("")):
     response = redirect("/", "Your account has been deleted.")
     clear_session_cookie(response)
     return response
+
+
+@router.post("/admin/theme")
+async def admin_theme(request: Request):
+    """Deneme temasini ac/kapat: yalnizca yonetici, yalnizca kendi tarayicisinda (cerez)."""
+    from web.core import THEME_COOKIE
+    user = current_user(request)
+    if not user or user.get("username") not in config.ADMIN_USERNAMES:
+        raise HTTPException(404)
+    form = await request.form()
+    nxt = str(form.get("next") or "/")
+    if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
+        nxt = "/"
+    resp = RedirectResponse(nxt, status_code=303)
+    if request.cookies.get(THEME_COOKIE) == "print":
+        resp.delete_cookie(THEME_COOKIE, path="/")
+    else:
+        resp.set_cookie(THEME_COOKIE, "print", max_age=365 * 86400, httponly=True, secure=config.PRODUCTION,
+                        samesite="lax", path="/")
+    return resp

@@ -44,6 +44,8 @@ ASSET_VERSION = str(int(time.time()))
 # Yan menu: tek baglantilar ve acilir gruplar. Grup acik baslar: "open" True ise ya da
 # icindeki bir sayfadaysan. Kullanicinin actigi/kapattigi gruplar tarayicida hatirlanir.
 # Gunluk oyunlar: menude en ustte ve her sayfanin basindaki "Today" seridinde
+THEME_COOKIE = "hl_theme"
+
 DAILY_GAMES = [
     ("daily", "/daily", "Mystery Player"),
     ("grid", "/grid", "3x3 Grid"),
@@ -290,6 +292,10 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "pro": is_pro(user),
         "nav": NAV,
         "daily_games": DAILY_GAMES,
+        # Deneme temasi: yalnizca yonetici, cerezle acilir (baska kimse gormez)
+        "site_admin": bool(user and user.get("username") in config.ADMIN_USERNAMES),
+        "alt_theme": bool(user and user.get("username") in config.ADMIN_USERNAMES
+                          and request.cookies.get(THEME_COOKIE) == "print"),
         "active": active,
         "flash": pop_flash(request),
         "asset_version": ASSET_VERSION,

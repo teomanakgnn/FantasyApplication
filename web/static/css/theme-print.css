@@ -1,0 +1,223 @@
+/* =====================================================================
+   HoopLife - "Program" temasi (deneme, yalnizca yonetici gorur)
+   Fikir: saha kenarinda dagitilan basili mac programi / skor defteri.
+   Sicak gazete kagidi, murekkep siyahi, basketbol topu derisi turuncusu,
+   dar poster basliklari, skor defteri etiketleri, keskin koseler ve
+   murekkep golgeler. Tum kurallar html.th-print altinda: sayfalarin kendi
+   CSS'lerinden sonra gelir ve onlari ezer.
+   ===================================================================== */
+html.th-print {
+  color-scheme: light;
+  --bg: #EEE7D8;
+  --surface: #F8F3E8;
+  --surface-2: #E9E0CD;
+  --surface-3: #DED2BA;
+  --line: rgba(26, 21, 15, .16);
+  --line-strong: rgba(26, 21, 15, .38);
+  --ink: #1A150F;
+  --paper: #F8F3E8;
+  --text: #1A150F;
+  --muted: #5A5045;
+  --dim: #85796A;
+  --brand: #D4470C;
+  --brand-hover: #B23A07;
+  --accent: #1E3FAE;
+  --accent-soft: rgba(30, 63, 174, .1);
+  --good: #17804A;
+  --good-soft: rgba(23, 128, 74, .12);
+  --warn: #A86A00;
+  --warn-soft: rgba(168, 106, 0, .13);
+  --bad: #C1272D;
+  --bad-soft: rgba(193, 39, 45, .11);
+  --gold: #9A7000;
+  --radius: 2px;
+  --radius-sm: 2px;
+  --shadow: 0 12px 32px rgba(26, 21, 15, .28);
+  --font: "Archivo", system-ui, sans-serif;
+  --display: "Big Shoulders Display", "Archivo", sans-serif;
+  --mono: "DM Mono", ui-monospace, monospace;
+  --hard: 3px 3px 0 var(--ink);
+}
+html.th-print body {
+  background-color: var(--bg);
+  /* raster noktasi: baski hissi */
+  background-image: radial-gradient(rgba(26, 21, 15, .07) .8px, transparent 1px);
+  background-size: 6px 6px;
+  font-family: var(--font);
+  font-stretch: 96%;
+}
+html.th-print ::selection { background: var(--brand); color: #fff; }
+html.th-print :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 0; }
+
+/* ---------- tipografi ---------- */
+html.th-print h1, html.th-print h2, html.th-print h3 {
+  font-family: var(--display); text-transform: uppercase; letter-spacing: .01em; line-height: .95; color: var(--ink);
+}
+html.th-print h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 900; }
+html.th-print h2 { font-size: 1.6rem; font-weight: 800; }
+html.th-print h3 { font-size: 1.2rem; font-weight: 800; }
+html.th-print .eyebrow, html.th-print .kpi-label, html.th-print .label, html.th-print .field > span,
+html.th-print .nav-head, html.th-print .chip, html.th-print .today-head {
+  font-family: var(--mono); font-weight: 500; letter-spacing: .06em;
+}
+html.th-print .eyebrow {
+  display: inline-block; color: var(--paper); background: var(--ink); padding: 3px 8px 2px; font-size: .7rem;
+}
+html.th-print .page-head { position: relative; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 3px solid var(--ink); }
+html.th-print .page-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; border-bottom: 1px solid var(--ink); }
+html.th-print .page-head p { color: var(--muted); font-size: 1.02rem; }
+
+/* ---------- yerlesim: skor defteri sirti ---------- */
+html.th-print .drawer {
+  background: var(--ink); border-right: 0; color: var(--paper);
+  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(248, 243, 232, .045) 27px 28px);
+}
+html.th-print .drawer-logo img { filter: grayscale(1) contrast(1.15) brightness(1.08); mix-blend-mode: screen; }
+html.th-print .nav { counter-reset: sec; }
+html.th-print .nav-group { border-top: 1px solid rgba(248, 243, 232, .18); counter-increment: sec; }
+html.th-print .nav-head { color: rgba(248, 243, 232, .55); font-size: .68rem; }
+html.th-print .nav-head span::before { content: counter(sec, decimal-leading-zero) "  "; color: var(--brand); }
+html.th-print .nav-head:hover { background: transparent; color: var(--paper); }
+html.th-print .nav-link { color: rgba(248, 243, 232, .78); border-radius: 0; font-weight: 600; }
+html.th-print .nav-link:hover { background: rgba(248, 243, 232, .08); color: var(--paper); }
+html.th-print .nav-link.is-active { background: var(--brand); color: #fff; box-shadow: none; }
+html.th-print .user-card { background: transparent; border: 1px dashed rgba(248, 243, 232, .35); border-radius: 0; }
+html.th-print .user-name { color: var(--paper); }
+html.th-print .drawer .user-mail { color: rgba(248, 243, 232, .6); }
+html.th-print .drawer .btn-ghost { color: var(--paper); border-color: rgba(248, 243, 232, .5); box-shadow: none; background: transparent; }
+html.th-print .drawer .btn-primary { box-shadow: 3px 3px 0 rgba(248, 243, 232, .85); border-color: var(--paper); }
+html.th-print .drawer .icon-btn { color: var(--paper); }
+html.th-print .nav-dot { border-radius: 0; }
+
+html.th-print .topbar {
+  background: rgba(238, 231, 216, .96); border-bottom: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--bg), 0 4px 0 var(--ink);
+}
+html.th-print .topbar-brand { font-family: var(--display); font-size: 1.45rem; font-weight: 900; letter-spacing: .01em; color: var(--ink); }
+html.th-print .icon-btn { border-radius: 0; }
+html.th-print .footer { border-top: 3px double var(--ink); font-family: var(--mono); font-size: .72rem; text-transform: uppercase; }
+html.th-print .scrim { background: rgba(26, 21, 15, .55); }
+
+/* ---------- kartlar: basili kutular ---------- */
+html.th-print .card, html.th-print .kpi, html.th-print .game, html.th-print .note,
+html.th-print details.more, html.th-print .table-wrap, html.th-print .modal-inner, html.th-print .leader {
+  background: var(--surface); border: 1.5px solid var(--ink); border-radius: 0; box-shadow: var(--hard);
+}
+html.th-print .card .card, html.th-print .card .kpi, html.th-print .card .table-wrap, html.th-print .card .note { box-shadow: none; }
+html.th-print .card-title {
+  font-family: var(--display); text-transform: uppercase; font-size: 1.3rem; font-weight: 800; letter-spacing: .01em;
+  padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); margin-bottom: 12px;
+}
+html.th-print .card-title .dim, html.th-print .card-title small { font-family: var(--font); text-transform: none; font-size: .8rem; font-weight: 500; }
+html.th-print .kpi-value { font-family: var(--display); font-size: 2.2rem; font-weight: 900; line-height: 1; }
+html.th-print .leader { background: var(--surface); }
+html.th-print .leader:hover, html.th-print .game:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+html.th-print .empty { border: 1.5px dashed var(--ink); border-radius: 0; }
+
+/* ---------- dugmeler: damga ---------- */
+html.th-print .btn {
+  border-radius: 0; border: 1.5px solid var(--ink); background: var(--surface); color: var(--ink);
+  font-family: var(--display); font-size: 1.05rem; font-weight: 800; text-transform: uppercase; letter-spacing: .03em;
+  box-shadow: var(--hard); transition: transform .08s, box-shadow .08s, background .15s;
+}
+html.th-print .btn:hover { background: var(--surface-2); }
+html.th-print .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+html.th-print .btn-primary { background: var(--brand); color: #fff; border-color: var(--ink); }
+html.th-print .btn-primary:hover { background: var(--brand-hover); }
+html.th-print .btn-accent { background: var(--accent); color: #fff; }
+html.th-print .btn-ghost { background: transparent; box-shadow: none; }
+html.th-print .btn-sm { font-size: .92rem; min-height: 34px; box-shadow: 2px 2px 0 var(--ink); }
+html.th-print .btn-danger { color: var(--bad); border-color: var(--bad); box-shadow: 3px 3px 0 var(--bad); }
+
+html.th-print .seg { border-radius: 0; border: 1.5px solid var(--ink); background: var(--surface); padding: 0; gap: 0; }
+html.th-print .seg a, html.th-print .seg button, html.th-print .seg label span { border-radius: 0; color: var(--muted); }
+html.th-print .seg > * + * { border-left: 1px solid var(--line-strong); }
+html.th-print .seg .is-on, html.th-print .seg input:checked + span { background: var(--ink); color: var(--paper); }
+html.th-print .tabs { border-bottom: 3px solid var(--ink); gap: 0; }
+html.th-print .tab { font-family: var(--display); text-transform: uppercase; font-size: 1.1rem; font-weight: 800; letter-spacing: .02em; border-radius: 0; }
+html.th-print .tab.is-on { background: var(--ink); color: var(--paper); border-bottom-color: var(--ink); }
+
+/* ---------- etiketler ---------- */
+html.th-print .chip { border-radius: 0; border: 1px solid currentColor; background: transparent; }
+html.th-print .chip-pro { color: var(--gold); background: rgba(154, 112, 0, .08); }
+html.th-print .chip-free { color: var(--muted); }
+html.th-print .chip-accent { color: var(--accent); }
+html.th-print .flash { border-radius: 0; border-width: 1.5px; box-shadow: var(--hard); }
+html.th-print .flash-ok { color: var(--good); border-color: var(--ink); }
+html.th-print .flash-error { color: var(--bad); border-color: var(--ink); }
+html.th-print .flash-info, html.th-print .note-info { color: var(--accent); border-color: var(--ink); }
+html.th-print .note-warn { color: var(--warn); border-color: var(--ink); }
+html.th-print .insight { border-radius: 0; background: var(--surface); }
+
+/* ---------- form ---------- */
+html.th-print .input, html.th-print select.input, html.th-print textarea.input {
+  border-radius: 0; border: 1.5px solid var(--ink); background-color: #FFFDF7; color: var(--ink);
+}
+html.th-print select.input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231A150F' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+}
+html.th-print .input:focus { border-color: var(--brand); box-shadow: 3px 3px 0 var(--brand); }
+html.th-print .check input, html.th-print input[type=range] { accent-color: var(--brand); }
+
+/* ---------- tablolar: skor defteri ---------- */
+html.th-print .table th {
+  background: var(--ink); color: var(--paper); font-family: var(--mono); font-weight: 500; letter-spacing: .04em; border-bottom: 0;
+}
+html.th-print .table th.sticky-col { background: var(--ink); }
+html.th-print .table td { border-bottom: 1px solid var(--line); }
+html.th-print .table tbody tr:nth-child(even) td { background-color: rgba(26, 21, 15, .028); }
+html.th-print .table tbody tr:hover td { background-color: rgba(212, 71, 12, .08); }
+html.th-print .table .sticky-col { background: var(--surface); }
+html.th-print .table .score { color: var(--brand); }
+html.th-print .table a { color: var(--ink); font-weight: 600; }
+html.th-print .table a:hover { color: var(--brand); }
+html.th-print .avatar { background: var(--surface-2); border: 1.5px solid var(--ink); }
+html.th-print .bar { background: rgba(26, 21, 15, .1); border-radius: 0; }
+html.th-print .bar > i { border-radius: 0; background: var(--brand); }
+
+/* ---------- gunun oyunlari: bilet koçanlari ---------- */
+html.th-print .today { padding: 8px 0 12px; border-bottom: 1px dashed var(--line-strong); }
+html.th-print .today-head { color: var(--ink); font-size: .72rem; }
+html.th-print .today-head b { border-radius: 0; background: var(--brand); font-family: var(--mono); font-weight: 500; }
+html.th-print .today-g {
+  position: relative; border-radius: 0; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink);
+  font-family: var(--display); font-size: 1rem; font-weight: 800; text-transform: uppercase; letter-spacing: .02em;
+  padding: 5px 14px 5px 18px; box-shadow: 2px 2px 0 var(--ink);
+  /* yirtma yeri: sol kenarda zimba delikleri */
+  background-image: radial-gradient(circle at 0 50%, var(--bg) 4px, transparent 4.5px);
+}
+html.th-print .today-g::before { border-radius: 0; width: 6px; height: 6px; }
+html.th-print .today-g.is-done { background-color: transparent; color: var(--dim); border-style: dashed; box-shadow: none; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+html.th-print .today-g.is-here { background-color: var(--brand); color: #fff; }
+html.th-print .today-g.is-here::before { background: #fff; }
+html.th-print .today-row { mask-image: none; -webkit-mask-image: none; padding: 2px 4px 4px 2px; }
+
+/* ---------- oyun kutulari: koseli, murekkep cizgili ---------- */
+html.th-print .gr-cell, html.th-print .gr-head.stat span, html.th-print .py-cell, html.th-print .py-pool {
+  border-radius: 0; border: 1.5px solid var(--ink);
+}
+html.th-print .gr-cell { background: var(--surface); }
+html.th-print .py-cell { border-style: dashed; }
+
+/* ---------- mac kartlari ---------- */
+html.th-print .game-score { font-family: var(--display); font-size: 1.9rem; font-weight: 900; }
+html.th-print .team { font-family: var(--display); font-size: 1.05rem; text-transform: uppercase; }
+html.th-print .excite { border-radius: 0; }
+
+/* ---------- koyu temaya gore yazilmis acik renkler ---------- */
+html.th-print [style*="color:#fff"], html.th-print [style*="color: #fff"] { color: var(--ink); }
+html.th-print .btn-primary[style], html.th-print .nav-link.is-active[style] { color: #fff; }
+
+/* ---------- tema dugmesi (yalnizca yonetici) ---------- */
+.theme-switch {
+  position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 90; margin: 0;
+}
+.theme-switch button {
+  font: 700 .78rem/1 system-ui, sans-serif; letter-spacing: .04em; text-transform: uppercase; cursor: pointer;
+  padding: 10px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25); background: #0B0F17; color: #E8ECF4;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+}
+html.th-print .theme-switch button {
+  border-radius: 0; background: var(--brand); color: #fff; border: 1.5px solid var(--ink); box-shadow: var(--hard);
+  font-family: var(--mono); font-weight: 500;
+}
