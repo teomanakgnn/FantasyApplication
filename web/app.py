@@ -229,6 +229,8 @@ def llms():
 - [NBA playoff and title odds]({base}/nba/forecast): the rest of the season simulated 10,000 times with Elo ratings - every team's projected record, #1 seed, top-6, play-in, playoff, Finals and championship chances.
 - [65-game watch]({base}/nba/65-game-watch): which stars can still reach the 65 games (20+ minutes) needed for MVP, All-NBA and other awards, and how many more games each can miss.
 - Spoiler-free watch ratings: every finished game on the scores page gets a 1-10 rating (closeness, late drama, comebacks, overtime, big nights) with an option to hide scores.
+- [NBA team stats]({base}/nba/stats/teams): every team's basic, advanced (offensive/defensive rating, pace) and four-factor stats, seasons since 2002-03.
+- [NBA player stats]({base}/nba/stats/players): sortable per-game, totals, per-36 and shooting tables for every player, seasons since 1985-86.
 - [Player stats and game logs]({base}/players/victor-wembanyama): 2026-27 season averages, every game this season, fantasy outlook.
 - [NBA injury report]({base}/injuries): every injured player by team, updated through the day.
 - [Box scores and fantasy scoring]({base}/): yesterday's games with every player scored the way your fantasy league scores; tap a player for his shot chart.
@@ -249,7 +251,17 @@ def llms():
 - [NBA Career]({base}/career): choose-your-path NBA career game - pick your draft team, make offseason decisions, win awards, survive injuries and see your Hall of Fame odds and career earnings.
 - [NBA Auction]({base}/auction): live two-player auction game - each side gets $20 to bid on NBA players from every era, build a five, and a judge scores the rosters on talent, shooting, playmaking and defense; play a friend or a bot.
 - [3x3 Grid]({base}/grid): name a player who fits both the row and the column (teams, titles, All-Stars, MVPs, career stats); daily grid, tic-tac-toe vs a bot, or a live match against a friend with chat.
+- [NBA GOAT Quiz]({base}/goat-quiz): the same 15 NBA history questions for everyone each day, with jokers and a daily leaderboard; unlimited practice mode.
+- [Six Degrees of NBA]({base}/six-degrees): connect two famous players (1980 to today) through teammates in as few steps as possible; daily pair with a leaderboard, free play and a link finder.
+- [NBA Time Machine]({base}/time-machine): pick two great teams from different eras and simulate a best-of-7 series; see the most-run matchups and who wins them.
+- [Virtual GM]({base}/virtual-gm): take over a team, make value-balanced trades and replay the season 4,000 times to see how the playoff and title odds change.
+- [Fantasy tier list]({base}/tier-list): drag this season's fantasy players into tiers, download as an image or share a link.
+- [NBA playoff bracket]({base}/bracket): pick every playoff series, download the bracket or share the link.
 - [NBA over/under win totals]({base}/over-under): preseason Las Vegas win totals for all 30 teams and how each team is tracking.
+
+## NBA history
+- [NBA history]({base}/nba/history): every season since 1946-47 with Elo ratings, the greatest and worst teams, the biggest playoff upsets.
+- [Dynasties]({base}/nba/history/dynasties), [Elo ratings]({base}/nba/history/elo), [franchise histories]({base}/nba/history/franchises), [playoff brackets by season]({base}/nba/history/playoffs) and [Scorigami]({base}/nba/history/scorigami) (final scores that have happened only once).
 """)
 
 
