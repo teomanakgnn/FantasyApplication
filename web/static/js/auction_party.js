@@ -96,7 +96,7 @@
       <div class="card-title">Party lobby <span class="dim small">${S.teams.length}/${S.max_seats}</span></div>
       <p class="small muted">${modeLabel()}. Everyone bids at the same time: each bid resets the clock, the top bid when it runs out wins the player.</p>
       <ul class="aup-players">${rows}</ul>
-      <div class="ezr-row"><input class="input" readonly id="au-link" value="${h(location.origin + location.pathname)}"><button class="btn ${S.host ? "" : "btn-primary"}" id="au-copy">Copy invite link</button></div>
+      <div class="ezr-row"><input class="input" readonly id="au-link" value="${h(location.origin + location.pathname)}"><button class="btn ${S.host ? "" : "btn-primary"}" id="au-copy">Copy invite link</button><button class="btn btn-sm chat-invite-btn" data-chat-invite data-game="auction-party" data-code="${h(location.pathname.split("/").pop())}">Send to chat</button></div>
       ${action}</section>`;
   }
 

@@ -148,7 +148,7 @@
     panel.innerHTML = `<div class="ezr-wrap">
       <section class="card">
         <div class="ezr-row" style="justify-content:space-between;margin-bottom:6px"><div class="card-title" style="margin:0">Round ${S.round} <span class="dim small">· ${S.span === 1 ? "1 season" : S.span + " seasons"} · ${S.easy ? "Easy" : "Normal"} · ${S.secs}s</span></div>
-          <button class="btn btn-sm" id="ezr-copy">Copy invite link</button></div>
+          <button class="btn btn-sm" id="ezr-copy">Copy invite link</button><button class="btn btn-sm chat-invite-btn" data-chat-invite data-game="82-0" data-code="${R.code}">Send to chat</button></div>
         ${body}
       </section>
       <aside class="card ezr-chat"><div class="card-title">Chat</div><div class="ezr-chat-list" id="ezr-chat-list"></div>

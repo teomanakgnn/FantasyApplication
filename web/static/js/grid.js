@@ -332,7 +332,7 @@
               click: !S.result && ready && me === S.turn && !S.board[i] }))}
             <div class="gr-log">${S.log.slice().reverse().map((l) => `<div><b class="m-${l.side}">${h(S.seats[l.side] || l.side)}</b> ${l.text ? h(l.text) : `${l.ok ? "claimed" : "missed"}: ${h(l.player)}`}</div>`).join("")}</div>
             <div class="gr-actions">
-              <button class="btn btn-sm" id="gr-copy">Copy invite link</button>
+              <button class="btn btn-sm" id="gr-copy">Copy invite link</button><button class="btn btn-sm chat-invite-btn" data-chat-invite data-game="grid" data-code="${D.room}">Send to chat</button>
               ${S.result && me ? `<button class="btn btn-sm btn-primary" id="gr-again" ${S.rematch.includes(me) ? "disabled" : ""}>${S.rematch.includes(me) ? "Waiting for rematch..." : "Rematch"}</button>` : ""}
               <a class="btn btn-sm btn-ghost" href="/grid">Leave</a>
             </div>

@@ -302,6 +302,13 @@ class Database:
             "CREATE INDEX IF NOT EXISTS idx_page_views_ts ON page_views (ts)",
             # Site temasi: hangi tema ne kadar kullaniliyor (yonetici paneli)
             "ALTER TABLE page_views ADD COLUMN IF NOT EXISTS theme TEXT",
+            # Site sohbeti (web/routes/chat.py): son mesajlar yeniden baslatmada geri gelsin
+            """CREATE TABLE IF NOT EXISTS chat_messages (
+                   id TEXT PRIMARY KEY,
+                   ts TIMESTAMP NOT NULL DEFAULT NOW(),
+                   item JSONB NOT NULL
+               )""",
+            "CREATE INDEX IF NOT EXISTS idx_chat_messages_ts ON chat_messages (ts)",
             """CREATE TABLE IF NOT EXISTS theme_picks (
                    id BIGSERIAL PRIMARY KEY,
                    ts TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -1069,6 +1076,18 @@ class Database:
                       "ON CONFLICT DO NOTHING", (user_id, k[:200]))
 
     # ==================== ZIYARETCILER ====================
+
+    def add_chat_message(self, item):
+        self._run("INSERT INTO chat_messages (id, item) VALUES (%s, %s) ON CONFLICT (id) DO NOTHING", (item["id"], json.dumps(item)))
+
+    def recent_chat(self, limit=80):
+        rows = self._run("SELECT item FROM chat_messages ORDER BY ts DESC LIMIT %s", (limit,), fetch="all") or []
+        items = [r["item"] if isinstance(r["item"], dict) else json.loads(r["item"]) for r in rows]
+        return items[::-1]
+
+    def delete_chat_messages(self, ids):
+        if ids:
+            self._run("DELETE FROM chat_messages WHERE id = ANY(%s)", (list(ids),))
 
     def add_theme_pick(self, theme, prev=None):
         self._run("INSERT INTO theme_picks (theme, prev) VALUES (%s, %s)", (theme[:20], (prev or "")[:20] or None))

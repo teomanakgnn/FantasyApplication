@@ -67,6 +67,9 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <a class="topbar-brand" href="/"><img src="/static/img/logo.png" alt="" width="30" height="30">HoopLife NBA</a>
+    <button class="icon-btn chat-open" type="button" data-chat-open aria-label="Open chat" aria-controls="chat-panel">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><b class="chat-dot" hidden></b>
+    </button>
     {% if user %}
       <a class="icon-btn" href="/account" aria-label="Account">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
@@ -103,6 +106,7 @@
         {% endif %}
       {% endfor %}
     </nav>
+    <button type="button" class="nav-link nav-button nav-chat" data-chat-open>Chat<span class="chat-live" id="chat-nav-online"></span><b class="chat-dot" hidden></b></button>
     <div class="drawer-user">
       {% if user %}
         <div class="user-card">
@@ -161,6 +165,16 @@
     </footer>
   </main>
 
+  <aside class="chat-panel" id="chat-panel" aria-label="HoopLife chat" hidden>
+    <div class="chat-head"><div><b>HoopLife chat</b><small id="chat-online"></small></div><button class="icon-btn" type="button" data-chat-close aria-label="Close chat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="chat-list" id="chat-list" aria-live="polite"></div>
+    <form class="chat-form" id="chat-form" autocomplete="off">
+      <input class="input chat-name" id="chat-name" maxlength="20" placeholder="Your name" aria-label="Your name" hidden>
+      <div class="chat-row"><input class="input" id="chat-text" maxlength="280" placeholder="Say something..." aria-label="Message"><button class="btn btn-primary btn-sm" type="submit">Send</button></div>
+      <p class="chat-note">Start a live game (3x3 Grid, 82-0, NBA Auction) and tap <b>Send to chat</b> to invite players. Be nice; links are blocked.</p>
+    </form>
+  </aside>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   {% if ga_id %}
   <div class="consent" id="consent" role="dialog" aria-label="Cookie choice" hidden>
@@ -195,6 +209,7 @@
   <script>window.HL_INV = {{ (invite or '')|tojson }}; window.HL_PUZZLES = {{ (puzzles or {})|tojson }}; window.HL_STREAKS = {{ streaks|tojson }};</script>
   <script src="/static/js/app.js?v={{ asset_version }}"></script>
   <script src="/static/js/player_share.js?v={{ asset_version }}" defer></script>
+  <script src="/static/js/chat.js?v={{ asset_version }}" defer></script>
   {% if user and active in ('daily', 'statmatch', 'starting5', 'eightytwo', 'pyramid', 'grid') %}<script src="/static/js/scratch_hint.js?v={{ asset_version }}" data-game="{{ active }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </body>

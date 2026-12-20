@@ -243,7 +243,7 @@
     if (S.phase === "waiting") {
       mid = `<section class="card au-wait-box"><div class="card-title">Waiting for your friend</div>
         <p class="small muted">${modeLabel()}. Send this link. The auction starts as soon as they join.</p>
-        <div class="ezr-row"><input class="input" readonly id="au-link" value="${h(location.origin + location.pathname)}"><button class="btn btn-primary" id="au-copy">Copy invite link</button></div></section>`;
+        <div class="ezr-row"><input class="input" readonly id="au-link" value="${h(location.origin + location.pathname)}"><button class="btn btn-primary" id="au-copy">Copy invite link</button></div><div class="ezr-row"><button class="btn btn-sm" data-chat-invite data-game="auction" data-code="${h(location.pathname.split("/").pop())}">Send to HoopLife chat</button></div></section>`;
     } else if (S.phase === "judging") {
       mid = `<section class="card au-judging"><div class="spinner"></div><b>Rosters are in.</b><p class="small muted">${S.ai_on && S.scoring === "judge" ? "The AI judge is breaking down both teams." : "Scoring both teams."}</p></section>`;
     } else if (S.phase === "done") {

@@ -105,12 +105,12 @@ def _count_visit(request, response):
 
 # ==================== SAYFALAR ====================
 
-from web.routes import (account, auction, auth, ez_room, games, grid, history, history_games, home, injuries, league,  # noqa: E402
+from web.routes import (account, auction, auth, chat, ez_room, games, grid, history, history_games, home, injuries, league,  # noqa: E402
                         nba, outreach, over_under, players, stats, survey, trade, trends, virtual_gm, watch,
                         watchlist)
 
 for module in (home, nba, stats, virtual_gm, history, history_games, auth, account, watchlist, over_under, games, grid, ez_room, auction,
-               injuries, trade, league, trends, outreach, players, watch, survey):
+               injuries, trade, league, trends, outreach, players, watch, survey, chat):
     app.include_router(module.router)
 
 
