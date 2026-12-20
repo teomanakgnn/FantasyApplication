@@ -583,11 +583,16 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 }
 
 /* ==================== SOHBET ==================== */
-.chat-open { position: relative; }
-.chat-dot { position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--bg); }
-.nav-chat { position: relative; }
-.nav-chat .chat-dot { position: static; display: inline-block; margin-left: 8px; vertical-align: middle; }
-.chat-live { margin-left: auto; font-size: .72rem; color: var(--good); font-weight: 700; }
+.dock { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 95; display: flex; align-items: flex-end; gap: 8px; }
+.dock .theme-picker { position: relative; right: auto; bottom: auto; }
+.chat-fab { display: flex; align-items: center; gap: 7px; padding: 8px 14px 8px 12px; border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 800;
+  background: var(--brand); color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .28); white-space: nowrap; }
+.chat-fab:hover { filter: brightness(1.08); }
+.chat-fab .chat-live { font-size: .7rem; font-weight: 700; opacity: .9; }
+.chat-fab .chat-live:empty { display: none; }
+.chat-dot { width: 9px; height: 9px; border-radius: 50%; background: #FFD84D; box-shadow: 0 0 0 2px var(--brand); }
+@media (max-width: 960px) { .dock { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); gap: 6px; } .dock .theme-picker { right: auto; bottom: auto; }
+  .chat-fab { padding: 7px 11px 7px 9px; font-size: .74rem; } }
 .chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 95; width: min(100vw, 380px); display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line);
@@ -611,4 +616,4 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .chat-note { margin: 0; font-size: .72rem; color: var(--dim); }
 .chat-invite-btn { margin-left: 6px; }
 @media (max-width: 560px) { .chat-panel { width: 100vw; border-left: 0; } }
-body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent { display: none !important; }
+body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent, body.chat-on .chat-fab { display: none !important; }
