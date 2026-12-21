@@ -220,6 +220,66 @@ def instagram_action(request: Request, action: str = Form(""), token: str = Form
     return _ig_page(request)
 
 
+# ---------- Telefondan tek dokunusla paylasim ----------
+# Instagram API baglamadan: sayfa gorselleri telefona indirir, dokununca aciklamayi panoya kopyalar ve
+# telefonun paylas menusunu gorsellerle acar (Instagram secilir, aciklama yapistirilir). Gizli bagla
+# (IG_SHARE_KEY) giris gerekmez; yonetici girisiyle de acilir.
+
+def _share_ok(request, k):
+    import hmac
+    import os
+    key = os.environ.get("IG_SHARE_KEY", "").strip()
+    return bool(key and k and hmac.compare_digest(k.strip(), key)) or bool(_admin(request))
+
+
+def _share_posts():
+    import zlib
+    from datetime import datetime, timedelta, timezone
+    from services import instagram
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    # Gece ozeti: ABD'de maclar ~06:00 UTC'de biter; ondan once dunku ozet gosterilir
+    recap_day = today if now.hour >= 9 else today - timedelta(days=1)
+    out = []
+    for slot, day, when in (("recap", recap_day, "Best around 16:00 UTC (19:00 TR, 11:00 ET)"),
+                            ("puzzle", today, "Best around 00:30 UTC (03:30 TR, 19:30 ET)")):
+        post = instagram.build(day, slot)
+        entry = instagram.log(day, slot) or {}
+        item = {"id": f"{day.isoformat()}-{slot}", "day": day.isoformat(), "slot": slot, "when": when,
+                "done": entry.get("status") in ("posted", "shared"), "ready": bool(post)}
+        if post:
+            item.update(title=post["title"], caption=post["caption"],
+                        images=[f"/ig/{day.isoformat()}/{instagram.image_name(slot, i)}.jpg?v={zlib.crc32(img) % 100000}"
+                                for i, img in enumerate(post["images"])])
+        else:
+            item["title"] = "Last night in the NBA" if slot == "recap" else "Daily puzzle"
+        out.append(item)
+    return out
+
+
+@router.get("/share/ig")
+def ig_share_page(request: Request, k: str = ""):
+    from fastapi import HTTPException
+    if not _share_ok(request, k):
+        raise HTTPException(404)
+    return render(request, "ig_share.html", active="account", posts=_share_posts(), k=k)
+
+
+@router.post("/share/ig/done")
+def ig_share_done(request: Request, k: str = Form(""), day: str = Form(""), slot: str = Form("")):
+    """Paylasildi olarak isaretle (API sonradan baglanirsa ayni gonderi ikinci kez gitmesin)."""
+    from datetime import datetime, timezone
+    from fastapi import HTTPException
+    from services import instagram
+    d = _ig_day(day)
+    if not _share_ok(request, k) or not d or slot not in instagram.SLOTS:
+        raise HTTPException(404)
+    cur = instagram.log(d, slot) or {}
+    if cur.get("status") != "posted":
+        instagram._save(d, slot, status="shared", at=datetime.now(timezone.utc).isoformat(), tries=cur.get("tries", 0))
+    return {"ok": True}
+
+
 # ==================== ABONELIKTEN CIKMA ====================
 
 @router.get("/unsubscribe")

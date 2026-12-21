@@ -15,6 +15,7 @@
 {% if notice %}<p class="card small" style="border-left:3px solid var(--good, #1E9E5A)">{{ notice }}</p>{% endif %}
 {% if error %}<p class="card small bad" style="border-left:3px solid var(--bad, #D0112B)">{{ error }}</p>{% endif %}
 
+<p class="small"><a href="/share/ig"><b>Share from your phone &rarr;</b></a> one tap: copies the caption and opens the share menu with the images.</p>
 <section class="card" style="margin-bottom:14px">
   {% if connected %}
   <div class="card-title">Connected as @{{ acc.username }}</div>

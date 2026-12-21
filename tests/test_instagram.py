@@ -118,3 +118,23 @@ def test_images_render():
     imgs = P.recap_images(data, DAY)
     assert len(imgs) == 2 and all(i[:2] == bytes([0xFF, 0xD8]) for i in imgs)
     assert P.surname("A Player Jr.") == "Player"
+
+
+def test_share_page_needs_key_and_marks_shared(fake, monkeypatch):
+    from fastapi.testclient import TestClient
+    from web.app import app
+    from web.routes import outreach
+    monkeypatch.setenv("IG_SHARE_KEY", "s3cret")
+    monkeypatch.setattr(outreach, "_admin", lambda request: None)
+    post = {"kind": "grid", "title": "3x3 Grid #1", "images": [bytes([0xFF, 0xD8, 1]), bytes([0xFF, 0xD8, 2])], "caption": "Hi"}
+    monkeypatch.setattr(ig, "build", lambda day, slot: post)
+    c = TestClient(app)
+    assert c.get("/share/ig").status_code == 404
+    assert c.get("/share/ig?k=wrong").status_code == 404
+    r = c.get("/share/ig?k=s3cret")
+    assert r.status_code == 200 and r.text.count("<button class=\"go\"") == 2 and "-2.jpg" in r.text
+    day = ig.utc_today().isoformat()
+    assert c.post("/share/ig/done", data={"k": "s3cret", "day": day, "slot": "puzzle"}).json() == {"ok": True}
+    assert json.loads(fake.db.s[f"ig_post:{day}:puzzle"])["status"] == "shared"
+    assert ig.run_slot(ig.utc_today(), "puzzle")["status"] == "shared"      # API sonradan baglansa da tekrar gitmez
+    assert fake.calls == []

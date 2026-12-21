@@ -81,7 +81,9 @@ def build(day, slot):
     post = None
     if slot == "recap":
         data = ig_posts.recap_data(day - timedelta(days=1))
-        if data["games"] and data["top"]:
+        if data.get("pending"):
+            post = None                                    # gece bitmedi: ozet hazir degil
+        elif data["games"] and data["top"]:
             post = {"kind": "recap", "title": "Last night in the NBA", "images": ig_posts.recap_images(data, day),
                     "caption": ig_posts.recap_caption(data, day)}
         else:
@@ -291,7 +293,7 @@ def run_slot(day, slot, manual=False):
     cur = log(day, slot)
     tries = (cur or {}).get("tries", 0)
     status = (cur or {}).get("status")
-    if status == "posted":
+    if status in ("posted", "shared"):          # shared: telefondan elle paylasildi
         return cur
     if not manual and (status in ("pending", "failed") or (status == "retry" and tries >= MAX_TRIES)):
         return cur

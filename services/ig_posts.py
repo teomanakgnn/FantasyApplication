@@ -13,6 +13,8 @@ Bugunun cevabi hicbir yerde yok. Fotograf ve logo yok: oyuncular ve takimlar ren
 Metinlerde emoji yok; acilis ve soru cumleleri gune gore degisir (her gun ayni kalip okunmasin).
 """
 import random
+
+import numpy as np
 from datetime import timedelta
 
 from PIL import Image, ImageDraw
@@ -99,7 +101,11 @@ def _game_score(s):
 
 def recap_data(et_day):
     from services import espn_api
-    games = [g for g in espn_api.get_scoreboard(et_day) if str(g.get("status", "")).startswith("Final")]
+    board = espn_api.get_scoreboard(et_day)
+    games = [g for g in board if str(g.get("status", "")).startswith("Final")]
+    # Hala suren ya da baslamamis mac varsa ozet hazir degil (ertelenen/iptal maclar sayilmaz)
+    pending = [g for g in board if not str(g.get("status", "")).startswith("Final")
+               and not any(w in str(g.get("status", "")) for w in ("Postponed", "Canceled", "Cancelled", "Suspended", "Forfeit"))]
     perfs = []
     for g in games:
         hs, as_ = int(g["home_score"] or 0), int(g["away_score"] or 0)
@@ -110,7 +116,7 @@ def recap_data(et_day):
             own, opp = (hs, as_) if home else (as_, hs)
             perfs.append({"id": s["ID"], "name": s["PLAYER"], "team": s["TEAM"],
                           "opp": g["away_team"] if home else g["home_team"], "home": home,
-                          "won": own > opp, "own": own, "oppsc": opp, "gs": _game_score(s),
+                          "won": own > opp, "own": own, "oppsc": opp, "gs": _game_score(s), "MIN": str(s.get("MIN") or ""),
                           **{k: _n(s, k) for k in ("PTS", "REB", "AST", "STL", "BLK", "TO", "FGM", "FGA", "3Pts", "3PTA", "FTM", "FTA")}})
     perfs.sort(key=lambda p: -p["gs"])
     seen, top = set(), []
@@ -121,7 +127,7 @@ def recap_data(et_day):
     top = top[:3]
     for p in top:
         p["jersey"] = _jersey_no(p["id"])
-    data = {"day": et_day, "games": games, "top": top, "model": None}
+    data = {"day": et_day, "games": games, "top": top, "model": None, "pending": len(pending)}
     try:
         data["model"] = model_view(games)
     except Exception as exc:
@@ -193,140 +199,166 @@ def shooting(p):
 
 def _slide_player(data, seed, total):
     p = data["top"][0]
-    c = A.floor(seed)
-    d = A.lane(c, 200, 880, 392, ft_radius=150)
-    A.spaced(d, (540, 62), "PLAYER OF THE NIGHT", A.font("cond-x", 36), A.PEACH, spacing=7, anchor="m")
-    A.spaced(d, (540, 106), _date_label(data["day"]), A.font("cond-b", 26), A.WHITE, spacing=4, anchor="m")
+    art = A.Art(A.floor(seed))
     color, alt = colors(p["team"])
-    A.jersey(c, 540, 140, 286, color, alt, p["jersey"], surname(p["name"]))
-    d = ImageDraw.Draw(c)
-    d.text((540, 594), p["name"].upper(), font=A.fit(d, p["name"].upper(), "jersey", 66, 960), fill=A.PAINT, anchor="mm")
-    res = f"{nick(p['team'])} {'beat' if p['won'] else 'fell to'} the {nick(p['opp'])} {p['own']}-{p['oppsc']}".upper()
-    A.spaced(d, (540, 648), res, A.fit(d, res, "cond-b", 30, 900, spacing=2), A.MUTED, spacing=2, anchor="m")
+    A.lane(art, 610, 1140, 530, 150)
+    j = A.jersey(330, color, alt, p["jersey"], surname(p["name"]), angle=-6)
+    art.paste(j, (845 - j.width / A.S / 2, 70), shadow=(8, 16, 12, 150))
 
-    box = (70, 690, 1010, 918)
-    A.sheet(c, box)
-    blocks = stat_blocks(p)
-    cw = (box[2] - box[0]) / 3
-    for i, (k, v) in enumerate(blocks):
-        cx = box[0] + cw * i + cw / 2
-        d.text((cx, 788), str(v), font=A.font("jersey", 112), fill=A.BALL if i == 0 else A.PAINT, anchor="mm")
-        A.spaced(d, (cx, 876), {"3PM": "THREES"}.get(k, STAT_WORDS[k].upper()), A.font("cond-b", 28), A.MUTED, spacing=4, anchor="m")
+    art.text((48, 78), "PLAYER OF THE NIGHT", "cond-x", 26, A.BALL, anchor="ls", spacing=4)
+    art.text((48, 112), _date_label(data["day"]), "cond-b", 24, A.MUTED, anchor="ls", spacing=3)
+    y = 258
+    for i, (k, v) in enumerate(stat_blocks(p)):
+        size = 150 if i == 0 else 116
+        art.text((40, y), str(v), "jersey", size, A.BALL if i == 0 else A.PAINT, anchor="ls")
+        x = 40 + art.tw(str(v), "jersey", size) + 18
+        art.text((x, y - 8), {"3PM": "THREES"}.get(k, STAT_WORDS[k].upper()), "cond-x", 30, A.PAINT, anchor="ls", spacing=3)
+        y += 138 if i == 0 else 128
+
+    first = " ".join(w for w in p["name"].split()[:-1] if w not in SUFFIX)
+    last = surname(p["name"])
+    if first:
+        art.text((46, 690), first.upper(), "jersey", 46, A.MUTED, anchor="ls")
+    size = art.fit(last.upper(), "jersey", 150, W - 92)
+    art.text((44, 702 + size * 0.86), last.upper(), "jersey", size, A.PAINT, anchor="ls")
+    top = 702 + size * 0.86 + 34
+    art.double_rule(top)
+
+    cols = [("MIN", p.get("MIN") or "-"), ("FG", f"{p['FGM']}-{p['FGA']}"), ("3PT", f"{p['3Pts']}-{p.get('3PTA', 0)}"),
+            ("FT", f"{p['FTM']}-{p['FTA']}"), ("REB", p["REB"]), ("AST", p["AST"]), ("STL", p["STL"]),
+            ("BLK", p["BLK"]), ("TO", p["TO"]), ("PTS", p["PTS"])]
+    bx0, by0, bx1 = 48, top + 36, W - 48
+    cw = (bx1 - bx0) / len(cols)
+    art.rect((bx0, by0, bx1, by0 + 132), fill=A.CREAM)
+    art.rect((bx0, by0, bx1, by0 + 44), fill=A.PAINT)
+    for i, (k, v) in enumerate(cols):
+        cx = bx0 + cw * i + cw / 2
+        art.text((cx, by0 + 23), k, "cond-x", 22, A.WHITE if k != "PTS" else A.PEACH, anchor="mm", spacing=1)
+        vs = str(v)
+        art.text((cx, by0 + 92), vs, "jersey", art.fit(vs, "jersey", 38, cw - 10), A.BALL if k == "PTS" else A.INK, anchor="mm")
         if i:
-            d.line((box[0] + cw * i, 726, box[0] + cw * i, 896), fill=A.RULE, width=3)
-    d.text((540, 950), shooting(p), font=A.font("sans-m", 28), fill=A.MUTED, anchor="mm")
-
+            art.line([(bx0 + cw * i, by0 + 54), (bx0 + cw * i, by0 + 124)], A.RULE, 2)
+    y = by0 + 132 + 64
+    x = 48
+    pc, _ = colors(p["team"])
+    oc, _ = colors(p["opp"])
+    x += A.chip(art, (x, y - 14), p["team"], pc, size=30) + 14
+    art.text((x, y), str(p["own"]), "jersey", 46, A.INK if p["won"] else A.DIM, anchor="ls")
+    x += art.tw(str(p["own"]), "jersey", 46) + 14
+    art.text((x, y), "-", "jersey", 46, A.DIM, anchor="ls")
+    x += art.tw("-", "jersey", 46) + 14
+    art.text((x, y), str(p["oppsc"]), "jersey", 46, A.DIM if p["won"] else A.INK, anchor="ls")
+    x += art.tw(str(p["oppsc"]), "jersey", 46) + 14
+    x += A.chip(art, (x, y - 14), p["opp"], oc, size=30) + 18
+    art.text((x, y - 4), "FINAL", "cond-x", 24, A.MUTED, anchor="ls", spacing=3)
     rest = data["top"][1:3]
-    if rest:
-        box = (70, 984, 1010, 984 + 62 + 88 * len(rest))
-        A.sheet(c, box, stripe=A.BALL)
-        A.spaced(d, (100, 1026), "ALSO BIG LAST NIGHT", A.font("cond-x", 24), A.BALL_DK, spacing=4)
-        y = 1080
-        for q in rest:
-            col, _ = colors(q["team"])
-            cw_ = A.chip(c, (100, y), q["team"], col, size=30)
-            d.text((100 + cw_ + 18, y), q["name"], font=A.fit(d, q["name"], "cond-x", 40, 440), fill=A.INK, anchor="lm")
-            line = "  ".join(f"{v} {k}" for k, v in stat_blocks(q))
-            d.text((980, y), line, font=A.font("jersey", 32), fill=A.PAINT, anchor="rm")
-            y += 88
-    A.sideline(c, right=f"1 / {total}  ·  swipe")
-    return A.jpeg(c)
+    if rest and y + 70 < H - 90:
+        t = "Also big: " + ", ".join(f"{q['name']} ({' '.join(f'{v} {k}' for k, v in stat_blocks(q))})" for q in rest)
+        for i, ln in enumerate(art.wrap(t, "sans-m", 26, W - 96)[:2]):
+            art.text((48, y + 56 + i * 36), ln, "sans-m", 26, A.MUTED, anchor="ls")
+    A.sideline(art, f"1 / {total}  ·  swipe")
+    return art.jpeg()
 
 
 def _team_line(r):
     return f"{nick(r['winner'])} {max(r['hs'], r['as'])}, {nick(r['loser'])} {min(r['hs'], r['as'])}"
 
 
+def _ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _ledger(art, y, label, value, sub=None, h=112):
+    art.text((48, y + 58), label, "cond-b", 40, A.INK, anchor="ls")
+    vw = art.tw(value, "jersey", 46)
+    art.text((W - 48, y + 58), value, "jersey", 46, A.PAINT, anchor="rs")
+    x0, x1 = 48 + art.tw(label, "cond-b", 40) + 18, W - 48 - vw - 18
+    x = x0
+    while x < x1:
+        art.ellipse((x - 2, y + 48, x + 2, y + 52), fill=A.DIM)
+        x += 14
+    if sub:
+        art.text((48, y + 94), sub, "sans-m", 23, A.MUTED, anchor="ls")
+    art.line([(48, y + h), (W - 48, y + h)], A.RULE, 2)
+
+
 def _slide_model(data, seed, total):
     m = data["model"]
-    c = A.floor(seed + "-m")
-    d = A.apron(c, 210, "THE MODEL'S NIGHT", "HoopLife Elo · odds before tip-off")
-    box = (70, 268, 1010, 752)
-    A.sheet(c, box, stripe=A.BALL)
+    art = A.Art(A.paper(seed + "-m"))
+    A.header(art, f"HOOPLIFE ELO MODEL  ·  {_date_label(data['day'])}", "THE MODEL'S NIGHT")
     u = m["upset"]
+    art.text((48, 272), "UPSET OF THE NIGHT" if u else "NO UPSETS", "cond-x", 26, A.PAINT, anchor="ls", spacing=4)
     if u:
-        A.spaced(d, (540, 322), "UPSET OF THE NIGHT", A.font("cond-x", 32), A.BALL_DK, spacing=6, anchor="m")
-        d.text((540, 468), f"{round(u['win_p'] * 100)}%", font=A.font("jersey", 200), fill=A.BALL, anchor="mm")
-        where = "at the" if not u["winner_home"] else "at home against the"
-        t = f"The {poss(u['winner'])} chance {where} {nick(u['loser'])}"
-        d.text((540, 600), t, font=A.fit(d, t, "sans-m", 34, 860), fill=A.INK, anchor="mm")
-        won = f"THEY WON BY {u['margin']}"
-        A.spaced(d, (540, 660), won, A.font("cond-x", 44), A.PAINT, spacing=3, anchor="m")
-        wc, _ = colors(u["winner"])
-        lc, _ = colors(u["loser"])
-        A.chip(c, (514, 712), u["winner"], wc, size=28, anchor="r")
-        d.text((540, 712), "@" if not u["winner_home"] else "vs", font=A.font("cond-b", 28), fill=A.DIM, anchor="mm")
-        A.chip(c, (566, 712), u["loser"], lc, size=28)
+        pct = f"{round(u['win_p'] * 100)}%"
+        where = f"at the {nick(u['loser'])}" if not u["winner_home"] else f"at home against the {nick(u['loser'])}"
+        body = f"The {nick(u['winner'])} had a {pct} chance {where} before tip-off."
+        result = f"THEY WON {max(u['hs'], u['as'])}-{min(u['hs'], u['as'])}"
     else:
-        A.spaced(d, (540, 322), "NO UPSETS", A.font("cond-x", 32), A.BALL_DK, spacing=6, anchor="m")
-        n = m["record"][1]
-        d.text((540, 470), f"{n}-0", font=A.font("jersey", 200), fill=A.BALL, anchor="mm")
-        d.text((540, 610), "Every pre-game favorite won.", font=A.font("sans-m", 34), fill=A.INK, anchor="mm")
+        pct = f"{m['record'][1]}-0"
+        body = "Every pre-game favorite won. The model called the whole night."
+        result = "A CLEAN SWEEP"
+    size = art.fit(pct, "jersey", 230, 500)
+    art.text((38, 290 + size * 0.86), pct, "jersey", size, A.BALL, anchor="ls")
+    lines = art.wrap(body, "sans-s", 33, 450)
+    y = 340
+    for ln in lines:
+        art.text((582, y), ln, "sans-s", 33, A.INK, anchor="ls")
+        y += 44
+    art.text((582, y + 22), result, "jersey", art.fit(result, "jersey", 44, 450), A.PAINT, anchor="ls")
+    art.line([(48, 560), (W - 48, 560)], A.INK, 3)
 
-    right, n = m["record"]
-    for i, (lab, big, small) in enumerate((
-            ("MODEL RECORD", f"{right}-{n - right}", f"favorites won {right} of {n}"),
-            (("SCORIGAMI" if m["rarest"]["seen"] == 0 else "RAREST FINAL"), m["rarest"]["key"],
-             "first time ever in the NBA" if m["rarest"]["seen"] == 0 else
-             f"{m['rarest']['seen']} time{'s' if m['rarest']['seen'] != 1 else ''} before in NBA history"))):
-        x0 = 70 + i * 480
-        b = (x0, 792, x0 + 460, 1040)
-        A.sheet(c, b)
-        cx = x0 + 230
-        A.spaced(d, (cx, 846), lab, A.font("cond-x", 26), A.MUTED, spacing=4, anchor="m")
-        d.text((cx, 930), big, font=A.fit(d, big, "jersey", 92, 420), fill=A.PAINT, anchor="mm")
-        d.text((cx, 1004), small, font=A.fit(d, small, "sans-m", 24, 420), fill=A.MUTED, anchor="mm")
-
-    b = (70, 1080, 1010, 1220)
-    A.sheet(c, b, stripe=None, fill=A.CREAM2)
-    for i, (lab, r, val) in enumerate((("CLOSEST", m["closest"], f"by {m['closest']['margin']}"),
-                                       ("BIGGEST WIN", m["biggest"], f"by {m['biggest']['margin']}"))):
-        x = 100 + i * 470
-        A.spaced(d, (x, 1118), lab, A.font("cond-x", 22), A.BALL_DK, spacing=4)
-        t = f"{nick(r['winner'])} over the {nick(r['loser'])}, {val}"
-        d.text((x, 1170), t, font=A.fit(d, t, "cond-b", 32, 420), fill=A.INK, anchor="lm")
-    d.line((540, 1100, 540, 1200), fill=A.RULE, width=3)
-    A.sideline(c, right=f"2 / {total}")
-    return A.jpeg(c)
+    r, n = m["record"]
+    ra, cl, bg = m["rarest"], m["closest"], m["biggest"]
+    sure = max(m["rows"], key=lambda x: x["fav_p"])
+    rows = [("Model's record", f"{r}-{n - r}", f"Favorites won {r} of {n} games"),
+            ("Scorigami" if ra["seen"] == 0 else "Rarest final", ra["key"],
+             f"{_team_line(ra)}  ·  " + ("first time in NBA history" if ra["seen"] == 0 else f"{_ordinal(ra['seen'] + 1)} time in NBA history")),
+            ("Closest game", f"by {cl['margin']}", _team_line(cl)),
+            ("Biggest win", f"by {bg['margin']}", _team_line(bg)),
+            ("Safest pick", f"{round(sure['fav_p'] * 100)}%", f"{nick(sure['fav'])}  ·  " + ("it held" if sure["right"] else "it missed"))]
+    y = 572
+    for label, value, sub in rows:
+        _ledger(art, y, label, value, sub)
+        y += 112
+    art.text((48, y + 52), "Odds: HoopLife Elo ratings, updated after every game this season.", "sans", 22, A.MUTED, anchor="ls")
+    A.sideline(art, f"2 / {total}")
+    return art.jpeg()
 
 
 def _slide_scores(data, seed, total):
     m = data["model"]
     rows = m["rows"] if m else [{"home": g["home_team"], "away": g["away_team"], "hs": int(g["home_score"] or 0),
                                  "as": int(g["away_score"] or 0), "game": g} for g in data["games"]]
-    c = A.floor(seed + "-s")
-    d = A.apron(c, 190, "FINAL SCORES", _date_label(data["day"]))
-    box = (56, 240, 1024, 1222)
-    A.sheet(c, box)
-    A.spaced(d, (96, 290), "AWAY", A.font("cond-b", 22), A.DIM, spacing=4)
-    A.spaced(d, (470, 290), "HOME", A.font("cond-b", 22), A.DIM, spacing=4)
+    art = A.Art(A.paper(seed + "-s"))
+    A.header(art, "EVERY FINAL" + ("  ·  PRE-GAME PICK" if m else ""), "FINAL SCORES")
+    art.text((48, 256), "AWAY", "cond-b", 22, A.DIM, anchor="ls", spacing=3)
+    art.text((388, 256), "HOME", "cond-b", 22, A.DIM, anchor="ls", spacing=3)
     if m:
-        A.spaced(d, (990, 290), "MODEL'S PICK", A.font("cond-b", 22), A.DIM, spacing=4, anchor="r")
-    top, bottom = 318, 1196
-    rh = min(86, (bottom - top) / max(len(rows), 1))
-    sf = A.font("jersey", min(46, rh * 0.56))
+        art.text((W - 48, 256), "MODEL'S PICK", "cond-b", 22, A.DIM, anchor="rs", spacing=3)
+    top, bottom = 272, 1186
+    rh = min(90, (bottom - top) / max(len(rows), 1))
+    sz = min(46, rh * 0.55)
     for i, r in enumerate(rows):
         y = top + rh * i + rh / 2
-        if i:
-            d.line((84, top + rh * i, 996, top + rh * i), fill=A.RULE, width=2)
+        art.line([(48, top + rh * (i + 1)), (W - 48, top + rh * (i + 1))], A.RULE, 2)
         hw, aw = r["hs"] > r["as"], r["as"] > r["hs"]
-        ac, _ = colors(r["away"])
-        hc, _ = colors(r["home"])
-        A.chip(c, (96, y), r["away"], ac, size=min(30, rh * 0.36))
-        d.text((330, y + 2), str(r["as"]), font=sf, fill=A.INK if aw else A.DIM, anchor="rm")
-        d.text((390, y), "@", font=A.font("cond-b", 26), fill=A.DIM, anchor="mm")
-        d.text((450, y + 2), str(r["hs"]), font=sf, fill=A.INK if hw else A.DIM, anchor="lm")
-        A.chip(c, (580, y), r["home"], hc, size=min(30, rh * 0.36))
+        A.chip(art, (48, y), r["away"], colors(r["away"])[0], size=min(28, rh * 0.34))
+        art.text((300, y + 2), str(r["as"]), "jersey", sz, A.INK if aw else A.DIM, anchor="rm")
+        art.text((344, y), "@", "cond-b", 24, A.DIM, anchor="mm")
+        art.text((388, y + 2), str(r["hs"]), "jersey", sz, A.INK if hw else A.DIM, anchor="lm")
+        A.chip(art, (520, y), r["home"], colors(r["home"])[0], size=min(28, rh * 0.34))
         status = str(r["game"].get("status", ""))
         if "/" in status:
-            d.text((540, y), status.split("/", 1)[1], font=A.font("cond-x", 20), fill=A.BALL, anchor="mm")
+            art.text((640, y), status.split("/", 1)[1], "cond-x", 22, A.BALL, anchor="lm", spacing=1)
         if m:
-            fc, _ = colors(r["fav"])
-            A.chip(c, (790, y), r["fav"], fc, size=min(26, rh * 0.32), anchor="r")
-            d.text((808, y + 1), f"{round(r['fav_p'] * 100)}%", font=A.font("cond-x", min(36, rh * 0.44)), fill=A.PAINT, anchor="lm")
-            (A.check if r["right"] else A.cross)(d, 960, y, min(30, rh * 0.38))
-    A.sideline(c, right=f"{total} / {total}")
-    return A.jpeg(c)
+            A.chip(art, (842, y), r["fav"], colors(r["fav"])[0], size=min(24, rh * 0.3), anchor="r")
+            art.text((856, y + 1), f"{round(r['fav_p'] * 100)}%", "cond-x", min(36, rh * 0.42), A.PAINT, anchor="lm")
+            (A.check if r["right"] else A.cross)(art, W - 66, y, min(28, rh * 0.34))
+    if m:
+        r_, n_ = m["record"]
+        art.text((48, 1232), f"Pick: the team our Elo model favored before tip-off. {r_} of {n_} held.", "sans", 22, A.MUTED, anchor="ls")
+    A.sideline(art, f"{total} / {total}")
+    return art.jpeg()
 
 
 def recap_images(data, day):
@@ -400,73 +432,75 @@ def _short(cat):
 
 def grid_image(g, n, day):
     from services import grid
-    c = A.floor(day.isoformat() + "-g")
-    d = A.apron(c, 196, f"GRID #{n}", "Name a player for every square")
+    art = A.Art(A.paper(day.isoformat() + "-g"))
+    A.header(art, f"DAILY PUZZLE  ·  {_date_label(day)}", "GRID ", accent=f"#{n}",
+             sub="Name a player who fits both the row and the column.")
     rows, cols = [grid.label(k) for k in g["rows"]], [grid.label(k) for k in g["cols"]]
-    m, gap, hw, hh = 56, 14, 222, 150
-    cell = (W - 2 * m - hw - 3 * gap) // 3
-    top = 236
+    hw, cell, hh = 214, 238, 150
+    x0 = (W - hw - 3 * cell) / 2
+    top = 300
     hardest = _hardest(g)
 
-    def header(box, cat):
-        x0, y0, x1, y1 = box
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    def head(box, cat):
+        bx0, by0, bx1, by1 = box
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
         if cat["kind"] == "team":
-            abbr = cat["short"]
-            col, alt = colors(abbr.upper())
-            A.shadow(c, box, 14)
-            d.rounded_rectangle(box, radius=14, fill=col)
-            A.pebble(c, box, alpha=12)
+            abbr = cat["short"].upper()
+            col, alt = colors(abbr)
             tc = A.trim(col, alt)
-            nk = nick(abbr.upper())
-            if abbr.upper() in _teams() and cat["label"].endswith(nk):
+            art.rect(box, fill=col)
+            nk = nick(abbr)
+            if abbr in _teams() and cat["label"].endswith(nk):
                 city, team = cat["label"][: -len(nk)].strip(), nk
             else:
                 words = cat["label"].split()
                 city, team = " ".join(words[:-1]), words[-1]
-            A.spaced(d, (cx, cy - 30), city.upper(), A.fit(d, city.upper(), "cond-b", 24, x1 - x0 - 24, spacing=2), tc, spacing=2, anchor="m")
-            d.text((cx, cy + 18), team.upper(), font=A.fit(d, team.upper(), "jersey", 40, x1 - x0 - 24), fill=tc, anchor="mm")
+            art.text((cx, cy - 22), city.upper(), "cond-b", art.fit(city.upper(), "cond-b", 22, bx1 - bx0 - 24, spacing=2), tc, anchor="mm", spacing=2)
+            art.text((cx, cy + 18), team.upper(), "jersey", art.fit(team.upper(), "jersey", 36, bx1 - bx0 - 22), tc, anchor="mm")
         else:
-            A.sheet(c, box, stripe=A.BALL, radius=14)
-            f = A.font("cond-x", 34)
-            lines = A.wrap(d, cat["label"].upper(), f, x1 - x0 - 30)
+            size = 30
+            lines = art.wrap(cat["label"].upper(), "cond-x", size, bx1 - bx0 - 30)
             if len(lines) > 3:
-                f = A.font("cond-x", 27)
-                lines = A.wrap(d, cat["label"].upper(), f, x1 - x0 - 26)
-            lh = f.size + 4
+                size = 25
+                lines = art.wrap(cat["label"].upper(), "cond-x", size, bx1 - bx0 - 26)
+            lh = size + 3
+            y0 = cy - lh * (len(lines) - 1) / 2 - 6
             for k, ln in enumerate(lines):
-                d.text((cx, cy + 6 - lh * (len(lines) - 1) / 2 + k * lh), ln, font=f, fill=A.PAINT, anchor="mm")
+                art.text((cx, y0 + k * lh), ln, "cond-x", size, A.PAINT, anchor="mm")
+            art.rect((cx - 22, y0 + (len(lines) - 1) * lh + size * 0.7, cx + 22, y0 + (len(lines) - 1) * lh + size * 0.7 + 5), fill=A.BALL)
 
     for j, cat in enumerate(cols):
-        x0 = m + hw + gap + j * (cell + gap)
-        header((x0, top, x0 + cell, top + hh), cat)
+        cx0 = x0 + hw + j * cell
+        head((cx0, top, cx0 + cell, top + hh), cat)
     for i, cat in enumerate(rows):
-        y0 = top + hh + gap + i * (cell + gap)
-        header((m, y0, m + hw, y0 + cell), cat)
+        cy0 = top + hh + i * cell
+        head((x0, cy0, x0 + hw, cy0 + cell), cat)
         for j in range(3):
-            x0 = m + hw + gap + j * (cell + gap)
-            hard = (i, j) == hardest[1:]
-            fill = A.BALL if hard else A.PAINT
-            A.shadow(c, (x0, y0, x0 + cell, y0 + cell), 8, blur=8, offset=5, alpha=60)
-            d.rounded_rectangle((x0, y0, x0 + cell, y0 + cell), radius=8, fill=fill)
-            A.pebble(c, (x0, y0, x0 + cell, y0 + cell), alpha=14)
-            d.rounded_rectangle((x0 + 12, y0 + 12, x0 + cell - 12, y0 + cell - 12), radius=4, outline=A.WHITE, width=5)
-            q = (255, 210, 180) if hard else (70, 104, 146)
-            d.text((x0 + cell / 2, y0 + cell / 2 - 12), "?", font=A.font("jersey", 96), fill=q, anchor="mm")
+            cx0 = x0 + hw + j * cell
             cnt = g["counts"][i][j]
-            lab = ("HARDEST · " if hard else "") + (f"{cnt} FIT" if cnt < 100 else "99+ FIT")
-            A.spaced(d, (x0 + cell / 2, y0 + cell - 40), lab, A.font("cond-x", 22), A.WHITE if hard else A.PEACH, spacing=2, anchor="m")
-    y = top + hh + gap + 3 * (cell + gap) + 6
-    box = (m, y, W - m, 1230)
-    A.sheet(c, box, stripe=None, fill=A.CREAM2)
+            if (i, j) == hardest[1:]:
+                art.hatch((cx0, cy0, cx0 + cell, cy0 + cell), A.BALL + (70,), step=16, width=3)
+                tw = art.tw("HARDEST", "cond-x", 24, spacing=3)
+                art.rect((cx0 + cell / 2 - tw / 2 - 12, cy0 + cell / 2 - 22, cx0 + cell / 2 + tw / 2 + 12, cy0 + cell / 2 + 22), fill=A.CREAM)
+                art.text((cx0 + cell / 2, cy0 + cell / 2 + 1), "HARDEST", "cond-x", 24, A.BALL_DK, anchor="mm", spacing=3)
+            art.text((cx0 + 14, cy0 + 34), f"{cnt if cnt < 100 else '99+'}", "cond-x", 26, A.PAINT, anchor="ls")
+            art.text((cx0 + 18 + art.tw(f"{cnt if cnt < 100 else '99+'}", "cond-x", 26), cy0 + 34), "FIT", "cond-b", 18, A.MUTED, anchor="ls", spacing=1)
+    # murekkep cizgileri
+    bx1, by1 = x0 + hw + 3 * cell, top + hh + 3 * cell
+    for j in range(4):
+        x = x0 + hw + j * cell
+        art.line([(x, top), (x, by1)], A.PAINT, 4)
+    for i in range(4):
+        y = top + hh + i * cell
+        art.line([(x0, y), (bx1, y)], A.PAINT, 4)
+    art.rect((x0, top, bx1, by1), outline=A.PAINT, width=7)
+    A.ball(art, x0 + hw / 2, top + hh / 2 - 14, 30)
+    art.text((x0 + hw / 2, top + hh / 2 + 40), "9 GUESSES", "cond-x", 22, A.PAINT, anchor="mm", spacing=2)
     k, i, j = hardest
     t = f"Hardest square: {_short(rows[i])} x {_short(cols[j])}. Only {k} player{'s' if k != 1 else ''} fit."
-    nf = A.font("sans-s", 27)
-    lines = A.wrap(d, t, nf, W - 2 * m - 70)
-    for idx, ln in enumerate(lines[:2]):
-        d.text((540, (y + 1230) / 2 + (idx - (len(lines[:2]) - 1) / 2) * 38), ln, font=nf, fill=A.INK, anchor="mm")
-    A.sideline(c, right="9 guesses · play daily")
-    return A.jpeg(c)
+    art.text((W / 2, by1 + 62), t, "sans-s", art.fit(t, "sans-s", 28, W - 96), A.INK, anchor="ms")
+    A.sideline(art, "play daily · link in bio")
+    return art.jpeg()
 
 
 def grid_caption(g, n, day):
@@ -501,46 +535,64 @@ def hints(a):
 
 
 def mystery_image(a, prev, n, day):
-    c = A.floor(day.isoformat() + "-p")
-    d = ImageDraw.Draw(c)
-    board = (96, 120, 984, 1226)
-    A.shadow(c, board, 22, blur=18, offset=12, alpha=110)
-    d.rounded_rectangle(board, radius=22, fill=(132, 88, 48))
-    A.pebble(c, board, alpha=18, step=4)
-    d.rounded_rectangle((board[0] + 6, board[1] + 6, board[2] - 6, board[3] - 6), radius=18, outline=(160, 112, 66), width=3)
+    art = A.Art(A.floor(day.isoformat() + "-p"))
+    S = A.S
+    bw, bh = 880, 1130
+    board = Image.new("RGBA", (bw * S, bh * S), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(board)
+    bd.rounded_rectangle((0, 0, bw * S - 1, bh * S - 1), radius=22 * S, fill=(118, 78, 44, 255))
+    noise = np.random.default_rng(7).normal(0, 7, (bh * S, bw * S))
+    arr = np.asarray(board, dtype=np.float32)
+    arr[..., :3] += noise[..., None]
+    board = Image.fromarray(np.uint8(np.clip(arr, 0, 255)))
+    ImageDraw.Draw(board).rounded_rectangle((6 * S, 6 * S, bw * S - 6 * S, bh * S - 6 * S), radius=18 * S, outline=(150, 104, 62, 255), width=3 * S)
+    art.paste(board, (100, 116), shadow=(0, 14, 16, 140))
 
-    pw, ph = 800, 1036
-    paper = Image.new("RGBA", (pw, ph), A.CREAM + (255,))
-    pd = ImageDraw.Draw(paper)
-    for yy in range(186, ph - 30, 46):
-        pd.line((30, yy, pw - 30, yy), fill=(214, 224, 236), width=2)
-    pd.line((88, 0, 88, ph), fill=(240, 190, 180), width=2)
-    pd.text((110, 70), "SCOUTING REPORT", font=A.font("jersey", 54), fill=A.PAINT, anchor="lm")
-    A.spaced(pd, (112, 124), f"MYSTERY PLAYER #{n}  ·  {day.strftime('%b').upper()} {day.day}", A.font("cond-b", 26), A.MUTED, spacing=3)
-    pd.rectangle((110, 152, pw - 40, 157), fill=A.PAINT)
-    y = 210
+    pw, ph = 790, 1040
+    sheet = A.Art(A.paper(day.isoformat() + "-sheet", pw, ph))
+    for yy in range(214, ph - 24, 46):
+        sheet.line([(24, yy), (pw - 24, yy)], (205, 218, 234), 2)
+    sheet.line([(78, 0), (78, ph)], (236, 178, 166), 2)
+    sheet.text((100, 104), "SCOUTING REPORT", "jersey", 56, A.PAINT, anchor="ls")
+    sheet.text((102, 146), f"MYSTERY PLAYER #{n}  ·  {day.strftime('%b').upper()} {day.day}", "cond-b", 24, A.MUTED, anchor="ls", spacing=3)
+    sheet.rect((100, 168, pw - 36, 174), fill=A.PAINT)
+    y = 238
     for k, v in hints(a):
-        A.spaced(pd, (112, y), k, A.font("cond-b", 24), A.MUTED, spacing=3)
-        pd.text((112, y + 56), v, font=A.fit(pd, v, "jersey", 52, 380), fill=A.PAINT, anchor="lm")
-        y += 112
-    for k, wbar in (("TEAM", 250), ("DIVISION", 190), ("NUMBER", 90)):
-        A.spaced(pd, (112, y), k, A.font("cond-b", 24), A.MUTED, spacing=3)
-        pd.rectangle((260, y - 18, 260 + wbar, y + 18), fill=A.INK)
+        sheet.text((102, y), k, "cond-b", 22, A.MUTED, anchor="ls", spacing=3)
+        sheet.text((100, y + 56), v, "jersey", sheet.fit(v, "jersey", 50, 360), A.PAINT, anchor="ls")
+        y += 104
+    rng = random.Random(f"redact-{day}")
+    for k, wbar in (("TEAM", 250), ("DIVISION", 190), ("NUMBER", 92)):
+        sheet.text((102, y + 8), k, "cond-b", 22, A.MUTED, anchor="ls", spacing=3)
+        x0 = 250
+        pts = [(x0 + rng.uniform(-3, 3), y - 22 + rng.uniform(-2, 2)), (x0 + wbar + rng.uniform(-4, 4), y - 24 + rng.uniform(-2, 2)),
+               (x0 + wbar + rng.uniform(-4, 4), y + 14 + rng.uniform(-2, 2)), (x0 + rng.uniform(-3, 3), y + 12 + rng.uniform(-2, 2))]
+        sheet.d.polygon([(px * S, py * S) for px, py in pts], fill=A.INK)
         y += 56
-    A.spaced(pd, (112, y + 10), "CLASSIFIED UNTIL YOU GUESS", A.font("cond-x", 22), A.BAD, spacing=3)
-    A.jersey(paper, 610, 196, 250, A.PAINT, A.PEACH, "?", "")
+    sheet.text((102, y + 18), "CLASSIFIED UNTIL YOU GUESS", "cond-x", 22, A.BAD, anchor="ls", spacing=3)
+    j = A.jersey(236, A.PAINT, A.PEACH, "?", "", angle=5)
+    sheet.paste(j, (468, 206), shadow=(4, 8, 8, 110))
     if prev:
-        A.stamp(paper, (pw / 2 + 60, ph - 92), ["YESTERDAY'S PLAYER", prev["name"].upper()], color=A.BAD, angle=-6, size=42)
-    paper = paper.rotate(-1.3, resample=Image.BICUBIC, expand=True)
-    A.shadow(c, (140, 176, 140 + pw, 176 + ph - 30), 4, blur=10, offset=6, alpha=80)
-    c.paste(paper, (140, 168), paper)
-    clip = (410, 96, 670, 186)
-    A.shadow(c, clip, 14, blur=8, offset=6, alpha=90)
-    d.rounded_rectangle(clip, radius=14, fill=(178, 182, 188))
-    d.rounded_rectangle((clip[0] + 10, clip[1] + 10, clip[2] - 10, clip[3] - 30), radius=8, fill=(204, 208, 214))
-    d.ellipse((520, 110, 560, 150), fill=(132, 88, 48))
-    A.sideline(c, right="guess in the comments")
-    return A.jpeg(c)
+        st = A.stamp(["YESTERDAY'S PLAYER", prev["name"].upper()], color=A.BAD, angle=-6, size=38)
+        sheet.paste(st, (pw / 2 + 60 - st.width / S / 2, ph - 82 - st.height / S / 2))
+    page = sheet.img.convert("RGBA").rotate(-1.2, resample=Image.BICUBIC, expand=True)
+    art.paste(page, (140, 168), shadow=(0, 6, 8, 120))
+    clip = Image.new("RGBA", (300 * S, 110 * S), (0, 0, 0, 0))
+    cd = ImageDraw.Draw(clip)
+    for i in range(110 * S):
+        t = i / (110 * S)
+        v = int(206 - 60 * t)
+        cd.line((0, i, 300 * S, i), fill=(v, v + 3, v + 8, 255))
+    m = Image.new("L", clip.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, 300 * S - 1, 110 * S - 1), radius=16 * S, fill=255)
+    clip.putalpha(m)
+    cd = ImageDraw.Draw(clip)
+    cd.rounded_rectangle((18 * S, 14 * S, 282 * S, 52 * S), radius=10 * S, fill=(226, 229, 234, 255))
+    for cx in (60, 240):
+        cd.ellipse(((cx - 9) * S, 70 * S, (cx + 9) * S, 88 * S), fill=(120, 124, 130, 255))
+    art.paste(clip, (390, 92), shadow=(0, 8, 8, 150))
+    A.sideline(art, "guess in the comments")
+    return art.jpeg()
 
 
 def mystery_caption(a, prev, n, day):
@@ -561,4 +613,4 @@ def mystery_caption(a, prev, n, day):
     return "\n".join(lines)
 
 
-W = A.W
+W, H = A.W, A.H
