@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from services import ig_posts as P
 from services import instagram as ig
 
 
@@ -95,8 +96,25 @@ def test_no_token_no_posts(fake):
 def test_recap_caption_and_lines():
     p = {"id": "1", "name": "A Player", "team": "BOS", "opp": "NY", "home": True, "won": True, "own": 118, "oppsc": 110,
          "PTS": 41, "REB": 4, "AST": 12, "STL": 3, "BLK": 0, "TO": 2, "FGM": 15, "FGA": 24, "3Pts": 6, "FTM": 5, "FTA": 6}
-    assert [k for k, _ in ig._stat_blocks(p)] == ["PTS", "AST", "3PM"]
-    assert ig._line(p) == "41 PTS, 12 AST, 6 3PM, 3 STL"
-    cap = ig._recap_caption({"day": DAY - timedelta(days=1), "games": [{}], "top": [p]})
-    assert "win over the Knicks, 118-110" in cap and "#Celtics" in cap
-    assert all(ord(ch) < 0x2000 for ch in cap)            # emoji yok
+    assert [k for k, _ in P.stat_blocks(p)] == ["PTS", "AST", "3PM"]
+    assert P.stat_words(p) == "41 points, 12 assists, 6 threes and 3 steals"
+    row = {"home": "BOS", "away": "NY", "hs": 118, "as": 110, "winner": "NY", "loser": "BOS", "win_p": 0.27,
+           "winner_home": False, "margin": 8, "key": "118-110", "seen": 3, "right": False, "fav": "BOS", "fav_p": 0.73}
+    model = {"rows": [row], "upset": row, "record": (0, 1), "rarest": row, "closest": row, "biggest": row}
+    for d in range(7):                                    # her acilis kalibi
+        cap = P.recap_caption({"day": DAY - timedelta(days=1), "games": [{}], "top": [p], "model": model}, DAY + timedelta(days=d))
+        assert "118-110" in cap and "#Celtics" in cap and "27% chance at the Celtics" in cap
+        assert "only 3 times in NBA history" in cap and "went 0-1" in cap
+        assert all(ord(ch) < 0x2000 for ch in cap)        # emoji yok
+    assert P.poss("BOS") == "Celtics'" and P.poss("MIA") == "Heat's"
+
+
+def test_images_render():
+    from datetime import date as D
+    data = {"day": D(2026, 12, 20), "games": [{"status": "Final/OT", "home_team": "BOS", "away_team": "NY", "home_score": "118", "away_score": "120", "game_id": "1"}],
+            "top": [dict(id="1", name="A Player Jr.", team="NY", opp="BOS", home=False, won=True, own=120, oppsc=118, jersey="11",
+                         PTS=41, REB=4, AST=12, STL=3, BLK=0, TO=2, FGM=15, FGA=24, **{"3Pts": 6, "3PTA": 9}, FTM=5, FTA=6)],
+            "model": None}
+    imgs = P.recap_images(data, DAY)
+    assert len(imgs) == 2 and all(i[:2] == bytes([0xFF, 0xD8]) for i in imgs)
+    assert P.surname("A Player Jr.") == "Player"

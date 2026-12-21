@@ -151,19 +151,20 @@ def _ig_day(value):
         return None
 
 
-@router.get("/ig/{day}/{slot}.jpg")
-def instagram_image(request: Request, day: str, slot: str):
+@router.get("/ig/{day}/{name}.jpg")
+def instagram_image(request: Request, day: str, name: str):
     """Gonderi gorseli: Instagram resmi bu adresten ceker. Gelecek gunler yalnizca yoneticiye."""
     from fastapi import HTTPException
     from fastapi.responses import Response
     from services import instagram
     d = _ig_day(day)
-    if not d or slot not in instagram.SLOTS or (d > instagram.utc_today() and not _admin(request)):
+    slot, i = instagram.parse_name(name)
+    if not d or slot not in instagram.SLOTS or i < 0 or (d > instagram.utc_today() and not _admin(request)):
         raise HTTPException(404)
     post = instagram.build(d, slot)
-    if not post:
+    if not post or i >= len(post["images"]):
         raise HTTPException(404)
-    return Response(post["image"], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+    return Response(post["images"][i], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
 
 def _ig_page(request, notice=None, error=None):

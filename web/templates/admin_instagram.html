@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Instagram · HoopLife NBA{% endblock %}
 {% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<style>
+.ig-slides { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; }
+.ig-slides a { flex: 0 0 100%; scroll-snap-align: start; }
+.ig-slides img { width: 100%; border-radius: 10px; display: block; }
+</style>{% endblock %}
 {% block content %}
 <div class="page-head">
   <div class="eyebrow">Admin</div>
@@ -42,12 +47,14 @@
       {% if s.log %}<span class="small {{ 'good' if s.log.status == 'posted' else 'bad' if s.log.status in ('failed', 'retry') else 'dim' }}"> · {{ s.log.status }}</span>{% endif %}
     </div>
     {% if s.post %}
-    {% set img = '/ig/' ~ d.day.isoformat() ~ '/' ~ s.slot ~ '.jpg' %}
-    <a href="{{ img }}" target="_blank" rel="noopener"><img src="{{ img }}" alt="{{ s.post.title }}" loading="lazy" style="width:100%;border-radius:10px;display:block"></a>
+    {% set base = '/ig/' ~ d.day.isoformat() ~ '/' ~ s.slot %}
+    {% set img = base ~ '.jpg' %}
+    <div class="ig-slides">{% for _ in s.post.images %}{% set src = base ~ ('-' ~ loop.index if loop.index > 1 else '') ~ '.jpg' %}<a href="{{ src }}" target="_blank" rel="noopener"><img src="{{ src }}" alt="{{ s.post.title }} {{ loop.index }}" loading="lazy"></a>{% endfor %}</div>
+    {% if s.post.images|length > 1 %}<p class="tiny dim" style="margin:6px 0 0">{{ s.post.images|length }} slides (carousel). Scroll sideways. Save each one.</p>{% endif %}
     <textarea readonly rows="8" class="ig-cap small" style="width:100%;margin-top:10px">{{ s.post.caption }}</textarea>
     <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
       <button type="button" class="btn btn-sm" data-copy>Copy caption</button>
-      <a class="btn btn-sm" href="{{ img }}" download="hooplife-{{ d.day.isoformat() }}-{{ s.slot }}.jpg">Save image</a>
+      {% for _ in s.post.images %}{% set src = base ~ ('-' ~ loop.index if loop.index > 1 else '') ~ '.jpg' %}<a class="btn btn-sm" href="{{ src }}" download="hooplife-{{ d.day.isoformat() }}-{{ s.slot }}-{{ loop.index }}.jpg">Save {{ 'image' if s.post.images|length == 1 else loop.index }}</a>{% endfor %}
       {% if connected and d.day == days[0].day and (not s.log or s.log.status != 'posted') %}
       <form method="post" action="/admin/instagram" style="display:inline" onsubmit="return confirm('Post this to Instagram now?')">
         <input type="hidden" name="action" value="post"><input type="hidden" name="day" value="{{ d.day.isoformat() }}"><input type="hidden" name="slot" value="{{ s.slot }}">
