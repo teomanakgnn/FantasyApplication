@@ -241,7 +241,14 @@ def ads_for(request, user, active):
     path = request.url.path
     if (active or "") in NO_AD_PAGES or path.startswith(("/admin", "/account", "/login", "/register", "/password", "/auth"))             or "/room/" in path:
         return None
-    return {"client": config.ADSENSE_CLIENT, "slot": config.ADSENSE_SLOT}
+    # AEA + Birlesik Krallik + Isvicre: AdSense'in Google izin mesaji (Privacy & messaging) cikar, bizim kutumuz gizlenir
+    from services.visits import country
+    eu = country(client_ip(request))[0] in EU_CONSENT
+    return {"client": config.ADSENSE_CLIENT, "slot": config.ADSENSE_SLOT, "eu": eu}
+
+
+EU_CONSENT = {"AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL",
+              "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH"}
 
 
 def set_session_cookie(response, token, remember=True):

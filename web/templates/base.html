@@ -207,6 +207,7 @@
     (function () {
       var box = document.getElementById("consent");
       if (window.__hlConsent === "yes" || window.__hlConsent === "no") return;
+      {% if ads and ads.eu %}return;      // Avrupa: izni Google'in mesaji (AdSense Privacy & messaging) aliyor ve izin moduna yaziyor{% endif %}
       box.hidden = false;
       box.addEventListener("click", function (e) {
         var b = e.target.closest("[data-consent]"); if (!b) return;
