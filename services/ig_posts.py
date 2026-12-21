@@ -1,17 +1,17 @@
 """
 Instagram gonderi icerikleri: veriden ozgun hikaye, Hardwood gorsel, insan gibi yazilmis metin.
 
-  recap (3 kare):  1) Gecenin oyuncusu (takim renginde formasi, numarasi)
+  recap (3 kare):  1) Gecenin oyuncusu (dekupe fotografi, arkada forma numarasi; fotograf yoksa forma cizimi)
                    2) Modelin gecesi: HoopLife Elo modeline gore macin oncesi sanslar, gecenin surprizi,
-                      modelin tutturdugu mac sayisi, en nadir skor (Scorigami arsivi), en yakin mac ve en farkli galibiyet
+                      modelin karnesi, en nadir skor (Scorigami arsivi), en yakin mac ve en farkli galibiyet
                    3) Skor defteri: tum skorlar ve her macta modelin favorisi (tuttu / tutmadi)
-  grid (1 kare):   gunun 3x3 Grid'i, her karede kac oyuncu uyuyor, en zor kare
-  mystery (1 kare): "Scouting report": konferans, pozisyon, boy, yas; takim, bolum ve numara karartilmis;
-                   dunun cevabi damga olarak
+  stat (1 kare):   gunun istatistigi - sezonun nis kategorileri (true shooting, stocks, asist/top kaybi,
+                   pas veren uzunlar, ...) gune gore doner; 1. buyuk fotografla, 2-5 yuvarlak portreyle
 
-Bugunun cevabi hicbir yerde yok. Fotograf ve logo yok: oyuncular ve takimlar renkleri ve yazilariyla cizilir.
-Metinlerde emoji yok; acilis ve soru cumleleri gune gore degisir (her gun ayni kalip okunmasin).
+Oyun (Grid, Mystery Player) paylasilmaz: kullanici istemiyor. Metinlerde emoji yok; acilis ve soru
+cumleleri gune gore degisir.
 """
+import io
 import random
 
 import numpy as np
@@ -23,8 +23,6 @@ from services import ig_art as A
 
 SUFFIX = {"Jr.", "Sr.", "II", "III", "IV", "Jr", "Sr"}
 STAT_WORDS = {"PTS": "points", "REB": "rebounds", "AST": "assists", "STL": "steals", "BLK": "blocks", "3PM": "threes"}
-POS = {"PG": "Point guard", "SG": "Shooting guard", "G": "Guard", "SF": "Small forward", "PF": "Power forward",
-       "F": "Forward", "C": "Center", "G-F": "Wing", "F-G": "Wing", "F-C": "Big", "C-F": "Big"}
 FALLBACK_COLORS = {"color": "#173A63", "alt": "#FFFFFF"}
 
 
@@ -202,8 +200,14 @@ def _slide_player(data, seed, total):
     art = A.Art(A.floor(seed))
     color, alt = colors(p["team"])
     A.lane(art, 610, 1140, 530, 150)
-    j = A.jersey(330, color, alt, p["jersey"], surname(p["name"]), angle=-6)
-    art.paste(j, (845 - j.width / A.S / 2, 70), shadow=(8, 16, 12, 150))
+    img = headshot(p["id"])
+    if img:
+        c = cutout(img, 470)
+        art.paste(c, (872 - c.width / A.S / 2, 530 - c.height / A.S))
+        art.rect((606, 526, 1144, 534), fill=A.WHITE)
+    else:
+        j = A.jersey(330, color, alt, p["jersey"], surname(p["name"]), angle=-6)
+        art.paste(j, (845 - j.width / A.S / 2, 70), shadow=(8, 16, 12, 150))
 
     art.text((48, 78), "PLAYER OF THE NIGHT", "cond-x", 26, A.BALL, anchor="ls", spacing=4)
     art.text((48, 112), _date_label(data["day"]), "cond-b", 24, A.MUTED, anchor="ls", spacing=3)
@@ -404,7 +408,7 @@ def recap_caption(data, day):
         lines.append(rng.choice(["Swipe for the model's picks and every final.", "Every final and the model's pick for each game are in the last slide."]))
     lines.append(rng.choice(["Who impressed you most?", "Who was your player of the night?", "Which game did you watch?",
                              "Did the model get your team right?" if m else "Which game did you watch?"]))
-    lines += ["", "Box scores, playoff odds and nine daily NBA games: link in bio.", ""]
+    lines += ["", "Box scores, player stats and playoff odds: link in bio.", ""]
     tags = ["#NBA", "#NBAStats", f"#{nick(p['team']).replace(' ', '')}"]
     if m and m["upset"]:
         tags.append(f"#{nick(m['upset']['winner']).replace(' ', '')}")
@@ -412,205 +416,158 @@ def recap_caption(data, day):
     return "\n".join(lines)
 
 
-# ==================== 3x3 GRID ====================
+# ==================== OYUNCU FOTOGRAFI ====================
 
-def _hardest(g):
-    best = None
-    for i in range(3):
-        for j in range(3):
-            if best is None or g["counts"][i][j] < best[0]:
-                best = (g["counts"][i][j], i, j)
-    return best
+HEADSHOT = "https://a.espncdn.com/i/headshots/nba/players/full/{}.png"
 
 
-def _short(cat):
-    """Takim kategorisinde yalnizca takma ad (Chicago Bulls -> Bulls)."""
-    if cat["kind"] == "team" and cat["short"].upper() in _teams():
-        return nick(cat["short"].upper())
-    return cat["label"]
+def headshot(pid):
+    """Oyuncunun dekupe fotografi (seffaf PNG, kenarlara kirpilmis) ya da None."""
+    try:
+        from utils.share_card import _logo_bytes
+        raw = _logo_bytes(HEADSHOT.format(pid))
+        if not raw:
+            return None
+        img = Image.open(io.BytesIO(raw)).convert("RGBA")
+    except Exception:
+        return None
+    box = img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not box or (box[2] - box[0]) < 100:
+        return None
+    return img.crop(box)
 
 
-def grid_image(g, n, day):
-    from services import grid
-    art = A.Art(A.paper(day.isoformat() + "-g"))
-    A.header(art, f"DAILY PUZZLE  ·  {_date_label(day)}", "GRID ", accent=f"#{n}",
-             sub="Name a player who fits both the row and the column.")
-    rows, cols = [grid.label(k) for k in g["rows"]], [grid.label(k) for k in g["cols"]]
-    hw, cell, hh = 214, 238, 150
-    x0 = (W - hw - 3 * cell) / 2
-    top = 300
-    hardest = _hardest(g)
+def cutout(img, height):
+    """Fotografi 1080 olcegindeki yukseklige getir (2x piksel)."""
+    h = int(height * A.S)
+    return img.resize((max(1, int(img.width * h / img.height)), h), Image.LANCZOS)
 
-    def head(box, cat):
-        bx0, by0, bx1, by1 = box
-        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-        if cat["kind"] == "team":
-            abbr = cat["short"].upper()
-            col, alt = colors(abbr)
-            tc = A.trim(col, alt)
-            art.rect(box, fill=col)
-            nk = nick(abbr)
-            if abbr in _teams() and cat["label"].endswith(nk):
-                city, team = cat["label"][: -len(nk)].strip(), nk
-            else:
-                words = cat["label"].split()
-                city, team = " ".join(words[:-1]), words[-1]
-            art.text((cx, cy - 22), city.upper(), "cond-b", art.fit(city.upper(), "cond-b", 22, bx1 - bx0 - 24, spacing=2), tc, anchor="mm", spacing=2)
-            art.text((cx, cy + 18), team.upper(), "jersey", art.fit(team.upper(), "jersey", 36, bx1 - bx0 - 22), tc, anchor="mm")
+
+def face_disc(img, d, ring=A.CREAM2):
+    """Yuvarlak kucuk portre (2x): fotografin ust kare kismi."""
+    side = min(img.width, int(img.height * 0.92))
+    x0 = (img.width - side) // 2
+    sq = img.crop((x0, 0, x0 + side, side)).resize((int(d * A.S), int(d * A.S)), Image.LANCZOS)
+    disc = Image.new("RGBA", sq.size, ring + (255,))
+    disc.alpha_composite(sq)
+    mask = Image.new("L", sq.size, 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, sq.width - 1, sq.height - 1), fill=255)
+    disc.putalpha(mask)
+    return disc
+
+
+# ==================== GUNUN ISTATISTIGI ====================
+
+def _guard(r):
+    return (r.get("pos") or "") in ("PG", "SG", "G")
+
+
+def _big(r):
+    return (r.get("pos") or "") in ("C", "PF", "F-C", "C-F")
+
+
+# anahtar, baslik, tanim, deger, bicim, ek sart, kucukten buyuge mi
+STATS = [
+    ("ts", "Most efficient scorers", "True shooting %, min. 12 shots a game", lambda r: r["ts"], "{:.1f}%", lambda r: r["fga"] >= 12, False),
+    ("stocks", "Stocks leaders", "Steals plus blocks per game", lambda r: r["stl"] + r["blk"], "{:.1f}", lambda r: True, False),
+    ("astto", "Safest passers", "Assists per turnover, min. 5 assists a game", lambda r: r["ast"] / max(r["tov"], 0.1), "{:.2f}", lambda r: r["ast"] >= 5, False),
+    ("pps", "Points per shot", "Points per field goal attempt, min. 10 shots a game", lambda r: r["pts"] / r["fga"], "{:.2f}", lambda r: r["fga"] >= 10, False),
+    ("ftr", "Living at the line", "Free throw attempts per shot, min. 10 shots a game", lambda r: r["fta"] / r["fga"], "{:.2f}", lambda r: r["fga"] >= 10, False),
+    ("tp", "Deadeyes", "3-point %, min. 5 attempts a game", lambda r: r["tp"], "{:.1f}%", lambda r: r["tpa"] >= 5, False),
+    ("greb", "Guards who rebound", "Rebounds per 36 minutes, guards only", lambda r: r["reb"] * 36 / r["min"], "{:.1f}", _guard, False),
+    ("bigast", "Passing bigs", "Assists per game, power forwards and centers", lambda r: r["ast"], "{:.1f}", _big, False),
+    ("p36", "Bench firepower", "Points per 36 minutes, under 24 minutes a game", lambda r: r["pts"] * 36 / r["min"], "{:.1f}", lambda r: 12 <= r["min"] < 24, False),
+    ("gblk", "Guards who block shots", "Blocks per 36 minutes, guards only", lambda r: r["blk"] * 36 / r["min"], "{:.2f}", _guard, False),
+    ("dd", "Double-double machines", "Double-doubles this season", lambda r: r["dd"], "{:.0f}", lambda r: True, False),
+    ("lowto", "Ball security", "Turnovers per 36 minutes, min. 15 shots and free throws a game", lambda r: r["tov"] * 36 / r["min"], "{:.2f}", lambda r: r["fga"] + r["fta"] >= 15, True),
+]
+
+
+def stat_data(day, shift=0):
+    """Gunun istatistik kategorisi (gune gore doner) ve ilk 5."""
+    from services import stats_tables
+    from services.nba_season import get_current_season_year
+    table = stats_tables.player_table(get_current_season_year())
+    if not table or not table.get("rows"):
+        return None
+    rows = table["rows"]
+    min_gp = max(5, int(table["max_gp"] * 0.4))
+    for k in range(len(STATS)):
+        key, title, sub, fn, fmt, extra, asc = STATS[(day.toordinal() + shift + k) % len(STATS)]
+        pool = [r for r in rows if r["gp"] >= min_gp and r["min"] >= (12 if key == "p36" else 18) and r["fga"] > 0 and extra(r)]
+        if len(pool) < 5:
+            continue
+        pool.sort(key=lambda r: fn(r) * (1 if asc else -1))
+        top = [dict(r, value=fn(r), shown=fmt.format(fn(r))) for r in pool[:5]]
+        return {"key": key, "title": title, "sub": sub, "top": top, "min_gp": min_gp, "asc": asc, "pool": len(pool)}
+    return None
+
+
+def _stat_image(s, day):
+    art = A.Art(A.paper(day.isoformat() + "-st"))
+    A.header(art, f"STAT OF THE DAY  ·  {_date_label(day)}", s["title"].upper(), sub=s["sub"])
+    hero = s["top"][0]
+    box = (48, 296, W - 48, 706)
+    art.rect(box, fill=A.PAINT)
+    art.rect((box[0] + 14, box[1] + 14, box[2] - 14, box[3]), outline=A.WHITE, width=5)
+    img = headshot(hero["id"])
+    if img:
+        c = cutout(img, 392)
+        art.paste(c, (box[2] - 30 - c.width / A.S, box[3] - c.height / A.S))
+    art.text((86, 372), "NO. 1", "cond-x", 26, A.PEACH, anchor="ls", spacing=4)
+    first = " ".join(hero["name"].split()[:-1])
+    if first:
+        art.text((84, 424), first.upper(), "jersey", art.fit(first.upper(), "jersey", 40, 470), A.WHITE, anchor="ls")
+    last = surname(hero["name"]).upper()
+    art.text((82, 488), last, "jersey", art.fit(last, "jersey", 64, 500), A.WHITE, anchor="ls")
+    A.chip(art, (86, 530), hero["team"], colors(hero["team"])[0], size=26)
+    vs = hero["shown"]
+    art.text((80, 672), vs, "jersey", art.fit(vs, "jersey", 150, 430), A.BALL, anchor="ls")
+
+    y = 726
+    for i, r in enumerate(s["top"][1:5], start=2):
+        mid = y + 58
+        art.text((62, mid + 2), str(i), "jersey", 40, A.DIM, anchor="lm")
+        img = headshot(r["id"])
+        if img:
+            art.paste(face_disc(img, 88), (104, mid - 44))
         else:
-            size = 30
-            lines = art.wrap(cat["label"].upper(), "cond-x", size, bx1 - bx0 - 30)
-            if len(lines) > 3:
-                size = 25
-                lines = art.wrap(cat["label"].upper(), "cond-x", size, bx1 - bx0 - 26)
-            lh = size + 3
-            y0 = cy - lh * (len(lines) - 1) / 2 - 6
-            for k, ln in enumerate(lines):
-                art.text((cx, y0 + k * lh), ln, "cond-x", size, A.PAINT, anchor="mm")
-            art.rect((cx - 22, y0 + (len(lines) - 1) * lh + size * 0.7, cx + 22, y0 + (len(lines) - 1) * lh + size * 0.7 + 5), fill=A.BALL)
-
-    for j, cat in enumerate(cols):
-        cx0 = x0 + hw + j * cell
-        head((cx0, top, cx0 + cell, top + hh), cat)
-    for i, cat in enumerate(rows):
-        cy0 = top + hh + i * cell
-        head((x0, cy0, x0 + hw, cy0 + cell), cat)
-        for j in range(3):
-            cx0 = x0 + hw + j * cell
-            cnt = g["counts"][i][j]
-            if (i, j) == hardest[1:]:
-                art.hatch((cx0, cy0, cx0 + cell, cy0 + cell), A.BALL + (70,), step=16, width=3)
-                tw = art.tw("HARDEST", "cond-x", 24, spacing=3)
-                art.rect((cx0 + cell / 2 - tw / 2 - 12, cy0 + cell / 2 - 22, cx0 + cell / 2 + tw / 2 + 12, cy0 + cell / 2 + 22), fill=A.CREAM)
-                art.text((cx0 + cell / 2, cy0 + cell / 2 + 1), "HARDEST", "cond-x", 24, A.BALL_DK, anchor="mm", spacing=3)
-            art.text((cx0 + 14, cy0 + 34), f"{cnt if cnt < 100 else '99+'}", "cond-x", 26, A.PAINT, anchor="ls")
-            art.text((cx0 + 18 + art.tw(f"{cnt if cnt < 100 else '99+'}", "cond-x", 26), cy0 + 34), "FIT", "cond-b", 18, A.MUTED, anchor="ls", spacing=1)
-    # murekkep cizgileri
-    bx1, by1 = x0 + hw + 3 * cell, top + hh + 3 * cell
-    for j in range(4):
-        x = x0 + hw + j * cell
-        art.line([(x, top), (x, by1)], A.PAINT, 4)
-    for i in range(4):
-        y = top + hh + i * cell
-        art.line([(x0, y), (bx1, y)], A.PAINT, 4)
-    art.rect((x0, top, bx1, by1), outline=A.PAINT, width=7)
-    A.ball(art, x0 + hw / 2, top + hh / 2 - 14, 30)
-    art.text((x0 + hw / 2, top + hh / 2 + 40), "9 GUESSES", "cond-x", 22, A.PAINT, anchor="mm", spacing=2)
-    k, i, j = hardest
-    t = f"Hardest square: {_short(rows[i])} x {_short(cols[j])}. Only {k} player{'s' if k != 1 else ''} fit."
-    art.text((W / 2, by1 + 62), t, "sans-s", art.fit(t, "sans-s", 28, W - 96), A.INK, anchor="ms")
-    A.sideline(art, "play daily · link in bio")
+            art.ellipse((104, mid - 44, 192, mid + 44), fill=A.CREAM2)
+        name = r["name"]
+        art.text((214, mid - 12), name, "cond-x", art.fit(name, "cond-x", 40, 520), A.INK, anchor="ls")
+        A.chip(art, (216, mid + 24), r["team"], colors(r["team"])[0], size=22)
+        art.text((W - 48, mid + 2), r["shown"], "jersey", 52, A.PAINT, anchor="rm")
+        art.line([(48, y + 116), (W - 48, y + 116)], A.RULE, 2)
+        y += 116
+    note = f"Min. {s['min_gp']} games. {s['pool']} players qualify." + (" Lower is better." if s["asc"] else "")
+    art.text((48, y + 46), note, "sans", 22, A.MUTED, anchor="ls")
+    A.sideline(art, "stat of the day")
     return art.jpeg()
 
 
-def grid_caption(g, n, day):
-    from services import grid
-    rng = _rng(day, "grid")
-    rows = [grid.label(k)["label"] for k in g["rows"]]
-    cols = [grid.label(k)["label"] for k in g["cols"]]
-    k, i, j = _hardest(g)
+def _stat_caption(s, day):
+    rng = _rng(day, "stat")
+    hero = s["top"][0]
     lead = rng.choice([
-        f"Grid #{n} is up. Every square needs one player who fits both its row and its column.",
-        f"Today's grid, #{n}. Pick a row, pick a column, name a player who fits both.",
-        f"Grid #{n}. Nine squares, nine guesses, no repeats.",
+        f"{s['title']}. {s['sub']}.",
+        f"Stat of the day: {s['title'].lower()} ({s['sub'][0].lower() + s['sub'][1:]}).",
+        f"{s['title']}, this season so far. {s['sub']}.",
     ])
-    lines = [lead, "", f"Rows: {', '.join(rows)}", f"Columns: {', '.join(cols)}", "",
-             f"The hard one is {rows[i]} and {cols[j]}: only {k} player{'s' if k != 1 else ''} in our database fit.",
-             rng.choice(["Got it? Put your answer in the comments.", "Comment your pick for the hardest square.",
-                         "How many can you fill without looking anything up?"]),
-             "", "Play it with nine guesses: link in bio.", "", "#NBA #NBATrivia #BasketballTrivia"]
+    lines = [lead, ""] + [f"{i}. {r['name']} ({r['team']}) {r['shown']}" for i, r in enumerate(s["top"], 1)]
+    lines += ["", rng.choice([f"{hero['name']} sits at No. 1 with {hero['shown']}.",
+                              f"Nobody does it better than {hero['name']} right now: {hero['shown']}."]),
+              rng.choice(["Who is missing from this list?", "Anyone here surprise you?", "Who climbs into the top five next?"]),
+              "", "Full player stats and box scores: link in bio.", "",
+              " ".join(dict.fromkeys(["#NBA", "#NBAStats", f"#{nick(hero['team']).replace(' ', '')}"]))]
     return "\n".join(lines)
 
 
-# ==================== MYSTERY PLAYER ====================
-
-def _height(inches):
-    return f"{inches // 12}'{inches % 12}\""
-
-
-def hints(a):
-    conf = _teams().get(a["team"], ("?",))[0]
-    return [("CONFERENCE", f"{conf}ern"), ("POSITION", POS.get(a.get("pos") or "", a.get("pos") or "?")),
-            ("HEIGHT", _height(a["height"])), ("AGE", str(a["age"]))]
-
-
-def mystery_image(a, prev, n, day):
-    art = A.Art(A.floor(day.isoformat() + "-p"))
-    S = A.S
-    bw, bh = 880, 1130
-    board = Image.new("RGBA", (bw * S, bh * S), (0, 0, 0, 0))
-    bd = ImageDraw.Draw(board)
-    bd.rounded_rectangle((0, 0, bw * S - 1, bh * S - 1), radius=22 * S, fill=(118, 78, 44, 255))
-    noise = np.random.default_rng(7).normal(0, 7, (bh * S, bw * S))
-    arr = np.asarray(board, dtype=np.float32)
-    arr[..., :3] += noise[..., None]
-    board = Image.fromarray(np.uint8(np.clip(arr, 0, 255)))
-    ImageDraw.Draw(board).rounded_rectangle((6 * S, 6 * S, bw * S - 6 * S, bh * S - 6 * S), radius=18 * S, outline=(150, 104, 62, 255), width=3 * S)
-    art.paste(board, (100, 116), shadow=(0, 14, 16, 140))
-
-    pw, ph = 790, 1040
-    sheet = A.Art(A.paper(day.isoformat() + "-sheet", pw, ph))
-    for yy in range(214, ph - 24, 46):
-        sheet.line([(24, yy), (pw - 24, yy)], (205, 218, 234), 2)
-    sheet.line([(78, 0), (78, ph)], (236, 178, 166), 2)
-    sheet.text((100, 104), "SCOUTING REPORT", "jersey", 56, A.PAINT, anchor="ls")
-    sheet.text((102, 146), f"MYSTERY PLAYER #{n}  ·  {day.strftime('%b').upper()} {day.day}", "cond-b", 24, A.MUTED, anchor="ls", spacing=3)
-    sheet.rect((100, 168, pw - 36, 174), fill=A.PAINT)
-    y = 238
-    for k, v in hints(a):
-        sheet.text((102, y), k, "cond-b", 22, A.MUTED, anchor="ls", spacing=3)
-        sheet.text((100, y + 56), v, "jersey", sheet.fit(v, "jersey", 50, 360), A.PAINT, anchor="ls")
-        y += 104
-    rng = random.Random(f"redact-{day}")
-    for k, wbar in (("TEAM", 250), ("DIVISION", 190), ("NUMBER", 92)):
-        sheet.text((102, y + 8), k, "cond-b", 22, A.MUTED, anchor="ls", spacing=3)
-        x0 = 250
-        pts = [(x0 + rng.uniform(-3, 3), y - 22 + rng.uniform(-2, 2)), (x0 + wbar + rng.uniform(-4, 4), y - 24 + rng.uniform(-2, 2)),
-               (x0 + wbar + rng.uniform(-4, 4), y + 14 + rng.uniform(-2, 2)), (x0 + rng.uniform(-3, 3), y + 12 + rng.uniform(-2, 2))]
-        sheet.d.polygon([(px * S, py * S) for px, py in pts], fill=A.INK)
-        y += 56
-    sheet.text((102, y + 18), "CLASSIFIED UNTIL YOU GUESS", "cond-x", 22, A.BAD, anchor="ls", spacing=3)
-    j = A.jersey(236, A.PAINT, A.PEACH, "?", "", angle=5)
-    sheet.paste(j, (468, 206), shadow=(4, 8, 8, 110))
-    if prev:
-        st = A.stamp(["YESTERDAY'S PLAYER", prev["name"].upper()], color=A.BAD, angle=-6, size=38)
-        sheet.paste(st, (pw / 2 + 60 - st.width / S / 2, ph - 82 - st.height / S / 2))
-    page = sheet.img.convert("RGBA").rotate(-1.2, resample=Image.BICUBIC, expand=True)
-    art.paste(page, (140, 168), shadow=(0, 6, 8, 120))
-    clip = Image.new("RGBA", (300 * S, 110 * S), (0, 0, 0, 0))
-    cd = ImageDraw.Draw(clip)
-    for i in range(110 * S):
-        t = i / (110 * S)
-        v = int(206 - 60 * t)
-        cd.line((0, i, 300 * S, i), fill=(v, v + 3, v + 8, 255))
-    m = Image.new("L", clip.size, 0)
-    ImageDraw.Draw(m).rounded_rectangle((0, 0, 300 * S - 1, 110 * S - 1), radius=16 * S, fill=255)
-    clip.putalpha(m)
-    cd = ImageDraw.Draw(clip)
-    cd.rounded_rectangle((18 * S, 14 * S, 282 * S, 52 * S), radius=10 * S, fill=(226, 229, 234, 255))
-    for cx in (60, 240):
-        cd.ellipse(((cx - 9) * S, 70 * S, (cx + 9) * S, 88 * S), fill=(120, 124, 130, 255))
-    art.paste(clip, (390, 92), shadow=(0, 8, 8, 150))
-    A.sideline(art, "guess in the comments")
-    return art.jpeg()
-
-
-def mystery_caption(a, prev, n, day):
-    rng = _rng(day, "mystery")
-    h = dict(hints(a))
-    lead = rng.choice([
-        f"Mystery Player #{n}. The scouting report is all you get.",
-        f"Mystery Player #{n}. Four clues, one name.",
-        f"Mystery Player #{n}. Who fits this report?",
-    ])
-    lines = [lead, "", f"Conference: {h['CONFERENCE']}", f"Position: {h['POSITION']}", f"Height: {h['HEIGHT']}",
-             f"Age: {h['AGE']}", "", rng.choice(["Drop your guess in the comments.", "First guess in the comments?",
-                                                 "Guess in the comments, then check it on the site."])]
-    if prev:
-        lines.append(f"Yesterday's answer was {prev['name']} ({nick(prev['team'])}).")
-    lines += ["", "On the site you get eight guesses and team, division and jersey hints after each one: link in bio.", "",
-              "#NBA #NBATrivia #GuessThePlayer"]
-    return "\n".join(lines)
+def stat_post(day, shift=0):
+    s = stat_data(day, shift)
+    if not s:
+        return None
+    return {"kind": "stat", "title": f"Stat of the day: {s['title']}", "images": [_stat_image(s, day)],
+            "caption": _stat_caption(s, day)}
 
 
 W, H = A.W, A.H

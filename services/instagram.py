@@ -1,10 +1,10 @@
 """
 Instagram: her gun iki otomatik gonderi (icerik ve gorseller services/ig_posts.py, Hardwood cizimi ig_art.py).
 
-  recap  16:00 UTC (11:00 ET): dun gecenin 3 karelik ozeti - gecenin oyuncusu, HoopLife Elo modelinin
-                               gecesi (surpriz, karne, Scorigami), skor defteri. Mac yoksa bulmaca gonderisi.
-  puzzle 00:30 UTC (19:30 ET): yeni gunun bulmacasi (Londra gunu 00:00 UTC'de degisir). Cift gunler 3x3 Grid,
-                               tek gunler Mystery Player "scouting report"u ve dunun cevabi. Cevap asla yok.
+  recap  16:00 UTC (11:00 ET): dun gecenin 3 karelik ozeti - gecenin oyuncusu (fotografli), HoopLife Elo modelinin
+                               gecesi (surpriz, karne, Scorigami), skor defteri. Mac yoksa ikinci bir istatistik.
+  stat   22:00 UTC (17:00 ET): gunun istatistigi - sezonun nis bir kategorisinde ilk 5 (gune gore doner).
+                               Oyun (Grid, Mystery Player) paylasilmaz.
 
 Gorseller /ig/{gun}/{slot}.jpg (ve carousel icin {slot}-2, {slot}-3) adresinden herkese acik: Instagram
 resmi bu adresten ceker.
@@ -31,7 +31,7 @@ import config
 from services import ig_posts
 from services.database import db
 
-SLOTS = {"recap": (16, 0), "puzzle": (0, 30)}
+SLOTS = {"recap": (16, 0), "stat": (22, 0)}
 WINDOW_H = 3                       # slot saatinden sonra bu kadar saat icinde gonderilir (makine yeniden baslarsa)
 MAX_TRIES = 3
 REFRESH_DAYS = 6
@@ -50,27 +50,6 @@ def utc_today():
 
 # ==================== GONDERI ====================
 
-def puzzle_kind(day):
-    return "grid" if day.toordinal() % 2 == 0 else "mystery"
-
-
-def _puzzle(day, kind):
-    from services import daily_player, grid
-    if kind == "grid":
-        g = grid.daily(day)
-        if g:
-            n = grid.puzzle_number(day)
-            return {"kind": "grid", "title": f"3x3 Grid #{n}", "images": [ig_posts.grid_image(g, n, day)],
-                    "caption": ig_posts.grid_caption(g, n, day)}
-    a = daily_player.answer_for(day)
-    if not a:
-        return None
-    prev = daily_player.answer_for(day - timedelta(days=1))
-    n = daily_player.puzzle_number(day)
-    return {"kind": "mystery", "title": f"Mystery Player #{n}", "images": [ig_posts.mystery_image(a, prev, n, day)],
-            "caption": ig_posts.mystery_caption(a, prev, n, day)}
-
-
 def build(day, slot):
     """{kind, title, images [JPEG], caption} ya da None. Bellekte tutulur (dun gecenin verisi degismez)."""
     key = (day, slot)
@@ -87,9 +66,9 @@ def build(day, slot):
             post = {"kind": "recap", "title": "Last night in the NBA", "images": ig_posts.recap_images(data, day),
                     "caption": ig_posts.recap_caption(data, day)}
         else:
-            post = _puzzle(day, "mystery" if puzzle_kind(day) == "grid" else "grid")
-    elif slot == "puzzle":
-        post = _puzzle(day, puzzle_kind(day))
+            post = ig_posts.stat_post(day, shift=1)        # mac yok (yaz, All-Star arasi): ikinci bir istatistik
+    elif slot == "stat":
+        post = ig_posts.stat_post(day)
     with _LOCK:
         if len(_BUILT) > 40:
             _BUILT.pop(min(_BUILT, key=lambda k: _BUILT[k][0]), None)

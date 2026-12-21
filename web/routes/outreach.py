@@ -175,7 +175,7 @@ def _ig_page(request, notice=None, error=None):
     for d in (today, today + timedelta(days=1)):
         slots = []
         for s in instagram.schedule_for(d):
-            post = instagram.build(d, s["slot"]) if (d == today or s["slot"] == "puzzle") else None
+            post = instagram.build(d, s["slot"]) if (d == today or s["slot"] == "stat") else None
             slots.append(dict(s, post=post))
         days.append({"day": d, "slots": slots})
     acc = instagram.account()
@@ -242,7 +242,7 @@ def _share_posts():
     recap_day = today if now.hour >= 9 else today - timedelta(days=1)
     out = []
     for slot, day, when in (("recap", recap_day, "Best around 16:00 UTC (19:00 TR, 11:00 ET)"),
-                            ("puzzle", today, "Best around 00:30 UTC (03:30 TR, 19:30 ET)")):
+                            ("stat", today, "Best around 22:00 UTC (01:00 TR, 17:00 ET)")):
         post = instagram.build(day, slot)
         entry = instagram.log(day, slot) or {}
         item = {"id": f"{day.isoformat()}-{slot}", "day": day.isoformat(), "slot": slot, "when": when,
@@ -252,7 +252,7 @@ def _share_posts():
                         images=[f"/ig/{day.isoformat()}/{instagram.image_name(slot, i)}.jpg?v={zlib.crc32(img) % 100000}"
                                 for i, img in enumerate(post["images"])])
         else:
-            item["title"] = "Last night in the NBA" if slot == "recap" else "Daily puzzle"
+            item["title"] = "Last night in the NBA" if slot == "recap" else "Stat of the day"
         out.append(item)
     return out
 

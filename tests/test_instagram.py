@@ -55,9 +55,9 @@ DAY = date(2026, 12, 21)
 
 
 def test_posts_once_per_slot(fake):
-    assert ig.run_slot(DAY, "puzzle")["status"] == "posted"
-    assert ig.run_slot(DAY, "puzzle")["status"] == "posted"
-    assert ig.run_slot(DAY, "puzzle", manual=True)["status"] == "posted"
+    assert ig.run_slot(DAY, "stat")["status"] == "posted"
+    assert ig.run_slot(DAY, "stat")["status"] == "posted"
+    assert ig.run_slot(DAY, "stat", manual=True)["status"] == "posted"
     assert len(fake.calls) == 1
 
 
@@ -67,24 +67,24 @@ def test_retries_only_before_publish(fake):
         ig.run_slot(DAY, "recap")
     assert len(fake.calls) == ig.MAX_TRIES
     fake.mode = "broken"
-    ig.run_slot(DAY, "puzzle")
-    ig.run_slot(DAY, "puzzle")
-    assert fake.calls.count((DAY, "puzzle")) == 1
-    assert json.loads(fake.db.s[f"ig_post:{DAY}:puzzle"])["status"] == "failed"
+    ig.run_slot(DAY, "stat")
+    ig.run_slot(DAY, "stat")
+    assert fake.calls.count((DAY, "stat")) == 1
+    assert json.loads(fake.db.s[f"ig_post:{DAY}:stat"])["status"] == "failed"
 
 
 def test_tick_window_and_pause(fake):
     ig.tick(datetime(2026, 12, 21, 15, 59, tzinfo=timezone.utc))
     assert fake.calls == []
     ig.tick(datetime(2026, 12, 21, 16, 5, tzinfo=timezone.utc))
-    ig.tick(datetime(2026, 12, 22, 0, 35, tzinfo=timezone.utc))
-    assert fake.calls == [(DAY, "recap"), (date(2026, 12, 22), "puzzle")]
+    ig.tick(datetime(2026, 12, 21, 22, 5, tzinfo=timezone.utc))
+    assert fake.calls == [(DAY, "recap"), (DAY, "stat")]
     ig.tick(datetime(2026, 12, 22, 19, 30, tzinfo=timezone.utc))         # pencere (3 saat) gecti
     assert len(fake.calls) == 2
     fake.db.s["ig_paused"] = "1"
-    ig.tick(datetime(2026, 12, 23, 0, 31, tzinfo=timezone.utc))
+    ig.tick(datetime(2026, 12, 22, 22, 31, tzinfo=timezone.utc))
     assert len(fake.calls) == 2
-    assert [h["slot"] for h in ig.recent_log()] == ["puzzle", "recap"]
+    assert [h["slot"] for h in ig.recent_log()] == ["stat", "recap"]
 
 
 def test_no_token_no_posts(fake):
@@ -134,7 +134,7 @@ def test_share_page_needs_key_and_marks_shared(fake, monkeypatch):
     r = c.get("/share/ig?k=s3cret")
     assert r.status_code == 200 and r.text.count("<button class=\"go\"") == 2 and "-2.jpg" in r.text
     day = ig.utc_today().isoformat()
-    assert c.post("/share/ig/done", data={"k": "s3cret", "day": day, "slot": "puzzle"}).json() == {"ok": True}
-    assert json.loads(fake.db.s[f"ig_post:{day}:puzzle"])["status"] == "shared"
-    assert ig.run_slot(ig.utc_today(), "puzzle")["status"] == "shared"      # API sonradan baglansa da tekrar gitmez
+    assert c.post("/share/ig/done", data={"k": "s3cret", "day": day, "slot": "stat"}).json() == {"ok": True}
+    assert json.loads(fake.db.s[f"ig_post:{day}:stat"])["status"] == "shared"
+    assert ig.run_slot(ig.utc_today(), "stat")["status"] == "shared"      # API sonradan baglansa da tekrar gitmez
     assert fake.calls == []
