@@ -15,7 +15,7 @@ class FakeDB:
     def __init__(self):
         self.s = {}
 
-    def get_setting(self, k):
+    def setting(self, k):
         return self.s.get(k)
 
     def set_setting(self, k, v):

@@ -118,7 +118,7 @@ def image_url(day, slot, post, i=0):
 # ==================== INSTAGRAM API ====================
 
 def _token():
-    return (db.get_setting("ig_token") if db.available else None) or os.environ.get("IG_ACCESS_TOKEN", "").strip() or None
+    return (db.setting("ig_token") if db.available else None) or os.environ.get("IG_ACCESS_TOKEN", "").strip() or None
 
 
 def _host(tok):
@@ -181,7 +181,7 @@ def refresh_token():
     tok = _token()
     if not tok or tok.startswith("EAA") or not db.available:
         return None
-    at = db.get_setting("ig_token_at")
+    at = db.setting("ig_token_at")
     try:
         if at and datetime.now(timezone.utc) - datetime.fromisoformat(at) < timedelta(days=REFRESH_DAYS):
             return None
@@ -261,7 +261,7 @@ def _key(day, slot):
 
 
 def log(day, slot):
-    raw = db.get_setting(_key(day, slot)) if db.available else None
+    raw = db.setting(_key(day, slot)) if db.available else None
     try:
         return json.loads(raw) if raw else None
     except ValueError:
@@ -285,7 +285,7 @@ def recent_log(limit=20):
 
 
 def paused():
-    return db.available and db.get_setting("ig_paused") == "1"
+    return db.available and db.setting("ig_paused") == "1"
 
 
 def run_slot(day, slot, manual=False):
