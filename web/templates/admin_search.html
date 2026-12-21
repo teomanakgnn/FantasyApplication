@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Google Search · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Google Search</h1>
+  <p>What people search for when HoopLife shows up on Google: impressions, clicks, click rate and average position, from Search Console. Data arrives two or three days late.</p>
+</div>
+<nav class="seg" style="margin-bottom:14px">
+  {% for d, label in [(7, '7 days'), (28, '28 days'), (90, '3 months')] %}<a href="/admin/search?days={{ d }}" class="{{ 'is-on' if days == d }}">{{ label }}</a>{% endfor %}
+  <a href="/admin/visitors">Visitors</a>
+</nav>
+{% if not r.ready %}
+<section class="card">
+  <div class="card-title">Connect Search Console</div>
+  {% if r.error %}<p class="small bad">{{ r.error }}</p>{% endif %}
+  <ol class="small" style="line-height:1.7">
+    <li>Open <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console</a> and add the property <b>hooplifenba.com</b> (Domain) or <b>https://app.hooplifenba.com/</b> (URL prefix).{% if not verified %} For the URL prefix, choose "HTML tag" and send the code from <code>content="..."</code>: it goes into the GOOGLE_SITE_VERIFICATION secret.{% else %} Site verification tag is already on every page.{% endif %}</li>
+    <li>Submit the sitemap: <code>{{ site_url }}/sitemap.xml</code></li>
+    <li>In Google Cloud, create a service account, enable the "Google Search Console API" and download a JSON key.</li>
+    <li>In Search Console, Settings, Users and permissions: add {% if r.email %}<b>{{ r.email }}</b>{% else %}the service account's email{% endif %} as a <b>Restricted</b> user.</li>
+    <li>Put the JSON key in the GSC_SERVICE_ACCOUNT secret. This page fills in by itself.</li>
+  </ol>
+</section>
+{% else %}
+{% set t = r.totals %}
+<div class="grid grid-4" style="margin-bottom:12px">
+  <div class="tile"><div class="k">Clicks</div><div class="v">{{ '{:,}'.format(t.clicks|int) }}</div></div>
+  <div class="tile"><div class="k">Impressions</div><div class="v">{{ '{:,}'.format(t.impressions|int) }}</div></div>
+  <div class="tile"><div class="k">Click rate</div><div class="v">{{ '%.1f'|format(t.ctr * 100) }}%</div></div>
+  <div class="tile"><div class="k">Avg. position</div><div class="v">{{ '%.1f'|format(t.position) }}</div></div>
+</div>
+<p class="tiny dim">{{ r.site }} · {{ r.start }} to {{ r.end }}</p>
+{% if r.daily %}
+<section class="card" style="margin-bottom:12px">
+  <div class="card-title">Clicks per day</div>
+  {% set mx = (r.daily|map(attribute='clicks')|max) or 1 %}
+  <div class="gsc-bars">{% for d in r.daily %}<span title="{{ d['keys'][0] }}: {{ d.clicks|int }} clicks, {{ d.impressions|int }} impressions" style="height:{{ (100 * d.clicks / mx)|round|int + 2 }}%"></span>{% endfor %}</div>
+</section>
+{% endif %}
+{% if r.chances %}
+<section class="card" style="margin-bottom:12px">
+  <div class="card-title">Close to page one <span class="dim small">· many impressions, position 8-20: small improvements here bring clicks</span></div>
+  <div class="table-wrap"><table class="table small"><thead><tr><th class="l">Query</th><th>Impr.</th><th>Clicks</th><th>Position</th></tr></thead><tbody>
+  {% for q in r.chances %}<tr><td class="l">{{ q['keys'][0] }}</td><td>{{ q.impressions|int }}</td><td>{{ q.clicks|int }}</td><td>{{ '%.1f'|format(q.position) }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+<div class="grid grid-2">
+  <section class="card">
+    <div class="card-title">Top searches</div>
+    <div class="table-wrap"><table class="table small sortable-table"><thead><tr><th class="l">Query</th><th class="sortable">Clicks</th><th class="sortable">Impr.</th><th class="sortable">CTR</th><th class="sortable">Pos.</th></tr></thead><tbody>
+    {% for q in r.queries %}<tr><td class="l">{{ q['keys'][0] }}</td><td>{{ q.clicks|int }}</td><td>{{ q.impressions|int }}</td><td>{{ '%.1f'|format(q.ctr * 100) }}%</td><td>{{ '%.1f'|format(q.position) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="card">
+    <div class="card-title">Top pages</div>
+    <div class="table-wrap"><table class="table small sortable-table"><thead><tr><th class="l">Page</th><th class="sortable">Clicks</th><th class="sortable">Impr.</th><th class="sortable">Pos.</th></tr></thead><tbody>
+    {% for p in r.pages %}<tr><td class="l">{{ p['keys'][0]|replace(site_url, '') or '/' }}</td><td>{{ p.clicks|int }}</td><td>{{ p.impressions|int }}</td><td>{{ '%.1f'|format(p.position) }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    <div class="card-title" style="margin-top:14px">Countries and devices</div>
+    <p class="small">{% for c in r.countries %}{{ c['keys'][0]|upper }} {{ c.clicks|int }}{{ ', ' if not loop.last }}{% endfor %}</p>
+    <p class="small">{% for d in r.devices %}{{ d['keys'][0]|lower }} {{ d.clicks|int }}{{ ', ' if not loop.last }}{% endfor %}</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
+{% block head %}<style>
+.gsc-bars { display: flex; align-items: flex-end; gap: 2px; height: 120px; }
+.gsc-bars span { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; min-height: 2px; }
+</style>{% endblock %}

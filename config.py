@@ -67,6 +67,12 @@ AUCTION_AI_DAILY = int(get("AUCTION_AI_DAILY") or 200)
 # Google Ads: etiket (AW-...) ve istege bagli kayit donusumu etiketi
 # (Ads > Donusumler > etiket kurulumu > "send_to" degerinin / sonrasi).
 GOOGLE_ADS_ID = get("GOOGLE_ADS_ID")
+# Search Console / Bing Webmaster site dogrulama etiketleri (HTML tag yontemi; content degeri)
+GOOGLE_SITE_VERIFICATION = get("GOOGLE_SITE_VERIFICATION") or ""
+BING_SITE_VERIFICATION = get("BING_SITE_VERIFICATION") or ""
+# AdSense: yayinci kimligi (ca-pub-...) ve duyarli reklam birimi. Bos ise sitede hic reklam yok.
+ADSENSE_CLIENT = get("ADSENSE_CLIENT") or ""
+ADSENSE_SLOT = get("ADSENSE_SLOT") or ""
 GOOGLE_ADS_SIGNUP_LABEL = get("GOOGLE_ADS_SIGNUP_LABEL")
 
 YAHOO_CLIENT_ID = get("YAHOO_CLIENT_ID")

@@ -224,8 +224,10 @@ def _career_teams():
 
 @router.get("/career")
 def career_page(request: Request):
+    from services.career_board import daily_number
     teams = _career_teams()
-    payload = {"teams": teams, "signed_in": bool(current_user(request))}
+    payload = {"teams": teams, "signed_in": bool(current_user(request)),
+               "daily": {"n": daily_number(), "next_in": daily.seconds_to_next()}}
     return render(request, "career.html", active="career", payload=_json(payload), ready=len(teams) >= 20)
 
 
@@ -263,18 +265,21 @@ def scratch_hint(request: Request, game: str = "", span: str = ""):
 
 
 @router.get("/api/career/leaderboard")
-def career_leaderboard():
-    from services.career_board import public_name
+def career_leaderboard(daily_board: int = 0):
+    """Tum zamanlar ilk 5 ya da (daily_board=1) bugunku Daily Career ilk 10."""
+    from services.career_board import daily_number, public_name
     from services.database import db
     if not db.available:
         return {"top": [], "total": 0}
+    n = daily_number()
+    rows = db.career_top_daily(n, 10) if daily_board else db.career_top(5)
     top = []
-    for r in db.career_top(5):
+    for r in rows:
         row = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
         row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
         top.append(row)
-    _, total = db.career_rank(10 ** 9)
-    return {"top": top, "total": total or 0}
+    _, total = db.career_rank_daily(n, 10 ** 9) if daily_board else db.career_rank(10 ** 9)
+    return {"top": top, "total": total or 0, "daily": n if daily_board else None}
 
 
 @router.post("/api/career/claim")
@@ -307,11 +312,19 @@ async def career_submit(request: Request):
     ip = client_ip(request) or ""
     if db.career_recent_from_ip(ip, 20) >= 3:
         return _bad("Slow down a little.", 429)
+    from services.career_board import daily_number
     u = current_user(request)
-    row.update({"user_id": u["id"] if u else None, "owner": u["username"] if u else "Guest", "ip": ip[:64]})
+    n = daily_number()
+    is_daily = isinstance(body, dict) and body.get("daily") == n          # yalnizca bugunun meydan okumasi gunluk tabloya
+    row.update({"user_id": u["id"] if u else None, "owner": u["username"] if u else "Guest", "ip": ip[:64],
+                "daily": n if is_daily else None})
     db.add_career_score(row)
     rank, total = db.career_rank(row["score"])
-    return {"rank": rank, "total": total, "score": row["score"], "hof": row["hof"]}
+    out = {"rank": rank, "total": total, "score": row["score"], "hof": row["hof"]}
+    if is_daily:
+        out["daily_rank"], out["daily_total"] = db.career_rank_daily(n, row["score"])
+        out["daily"] = n
+    return out
 
 
 # ==================== 82-0 ====================

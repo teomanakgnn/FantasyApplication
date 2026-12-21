@@ -185,6 +185,15 @@ def service_worker():
                              headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
+@app.get("/ads.txt", include_in_schema=False)
+def ads_txt():
+    """AdSense yetkili satici kaydi (ADSENSE_CLIENT ayarliysa)."""
+    pub = (config.ADSENSE_CLIENT or "").replace("ca-", "")
+    if not pub:
+        return PlainTextResponse("", status_code=404)
+    return PlainTextResponse(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n")
+
+
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
     base = config.SITE_URL.rstrip("/")

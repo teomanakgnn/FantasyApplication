@@ -11,7 +11,12 @@
   const KEY = "hl_career_v1", BEST = "hl_career_best", LANG_KEY = "hl_career_lang";
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const rnd = Math.random;
+  // Daily Career: herkese ayni sans dizisi. Durum kariyer kaydinda (st.rs) tutulur, sayfa yenilense de surer.
+  let seedBox = null;
+  const mul = (o) => { o.rs = (o.rs + 0x6D2B79F5) >>> 0; let x = o.rs; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+  const rnd = () => (seedBox ? mul(seedBox) : st && st.daily ? mul(st) : Math.random());
+  const hashStr = (s) => { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; };
+  const DAILY_KEY = "hl_career_daily";
   const gauss = (m = 0, s = 1) => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return m + s * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const sig = (x) => 1 / (1 + Math.exp(-x));
@@ -112,6 +117,13 @@
       claim_title: "Put your name on this career", claim_text: "It is on the leaderboard as a guest right now. Create a free account and it moves to your username, plus daily game streaks and a scratch card every day.",
       claim_google: "Continue with Google", claim_create: "Create free account", claim_login: "Sign in", claimed: "Moved to your username: {n} career(s).",
       nx_title: "Play next", nx_sub: "More NBA games, free and quick.",
+      dc_eyebrow: "Daily Career #{n}", dc_title: "Today's Career Challenge", dc_p: "Same draft board and the same luck for everyone today. One run, a daily leaderboard and a streak to keep.",
+      dc_play: "Play today's career", dc_free: "Free play (unlimited)", dc_done: "You played today's challenge", dc_done_p: "{name}: {hof}% Hall of Fame. Ranked #{rank} of {total} today.",
+      dc_done_p2: "{name}: {hof}% Hall of Fame.", dc_next: "New challenge in {time}.", dc_pill: "Daily #{n}",
+      dc_board: "Today's leaderboard", dc_board_sub: "Daily Career #{n} · {n2} played", dc_board_empty: "Nobody has finished today's career yet.",
+      dc_you: "Today you rank #{rank} of {total}.", dc_cta_title: "Now try today's challenge", dc_cta_p: "Same luck for everyone, one run, a daily leaderboard. Can you beat today's best?",
+      dc_streak: "Daily streak", dc_streak_n: "{n}-day streak", dc_keep: "Keep the streak going", dc_keep_sub: "Today's other daily games",
+      dc_played: "Played", dc_todo: "Not played", dc_all_done: "You played every daily game today. Come back tomorrow.",
       nx_daily: "Mystery Player", nx_daily_d: "Guess today's NBA player from clues.",
       nx_82: "82-0", nx_82_d: "Draft a team and chase a perfect season.",
       nx_s5: "Starting Five", nx_s5_d: "Name the starting lineup of a famous team.",
@@ -203,6 +215,13 @@
       claim_title: "Bu kariyere adını yaz", claim_text: "Liderlik tablosunda şu an misafir olarak görünüyor. Ücretsiz hesap aç, kariyer kullanıcı adına geçsin; günlük oyun serileri ve her gün bir kazı kazan da senin olsun.",
       claim_google: "Google ile devam et", claim_create: "Ücretsiz hesap aç", claim_login: "Giriş yap", claimed: "Kullanıcı adına geçen kariyer: {n}.",
       nx_title: "Sıradaki oyun", nx_sub: "Daha fazla NBA oyunu, ücretsiz ve kısa.",
+      dc_eyebrow: "Günün Kariyeri #{n}", dc_title: "Günün Kariyer Meydan Okuması", dc_p: "Bugün herkese aynı draft tahtası ve aynı şans. Tek deneme, günlük sıralama ve sürdürülecek bir seri.",
+      dc_play: "Günün kariyerini oyna", dc_free: "Serbest oyun (sınırsız)", dc_done: "Bugünün meydan okumasını oynadın", dc_done_p: "{name}: Hall of Fame %{hof}. Bugün {total} kişi içinde {rank}. sıradasın.",
+      dc_done_p2: "{name}: Hall of Fame %{hof}.", dc_next: "Yeni meydan okuma {time} sonra.", dc_pill: "Günlük #{n}",
+      dc_board: "Bugünün sıralaması", dc_board_sub: "Günün Kariyeri #{n} · {n2} kişi oynadı", dc_board_empty: "Bugünün kariyerini henüz bitiren yok.",
+      dc_you: "Bugün {total} kişi içinde {rank}. sıradasın.", dc_cta_title: "Şimdi günün meydan okumasını dene", dc_cta_p: "Herkese aynı şans, tek deneme, günlük sıralama. Bugünün en iyisini geçebilir misin?",
+      dc_streak: "Günlük seri", dc_streak_n: "{n} günlük seri", dc_keep: "Seriyi sürdür", dc_keep_sub: "Bugünün diğer günlük oyunları",
+      dc_played: "Oynandı", dc_todo: "Oynanmadı", dc_all_done: "Bugünün tüm günlük oyunlarını oynadın. Yarın gel.",
       nx_daily: "Gizemli Oyuncu", nx_daily_d: "İpuçlarından günün NBA oyuncusunu bul.",
       nx_82: "82-0", nx_82_d: "Takımını kur, kusursuz sezonu kovala.",
       nx_s5: "İlk Beş", nx_s5_d: "Ünlü bir takımın ilk beşini say.",
@@ -300,13 +319,14 @@
     if (!board) loadBoard().then(paintBoard);
     const best = load(BEST, []);
     let pos = "SG", arch = "scorer";
-    app.innerHTML = langSwitch() + `
+    app.innerHTML = langSwitch() + dailyCard() + `
       <section class="card cr-create">
         <div class="card-title">${t("your_player")}</div>
         <label class="field"><span>${t("name")}</span><input class="input" id="cr-name" maxlength="24" placeholder="${h(t("name_ph"))}" value="${h(load("hl_career_name", ""))}"></label>
         <div class="field"><span>${t("position")}</span><div class="seg seg-block" id="cr-pos">${Object.keys(POS).map((p) => `<button type="button" data-pos="${p}" class="${p === pos ? "is-on" : ""}">${p}</button>`).join("")}</div></div>
         <div class="field"><span>${t("ptype")}</span><div class="cr-archs" id="cr-arch">${Object.keys(ARCH).map((k) => `<button type="button" data-arch="${k}" class="cr-arch ${k === arch ? "is-on" : ""}"><b>${t("a_" + k)}</b><small>${t("d_" + k)}</small></button>`).join("")}</div></div>
-        <button class="btn btn-primary btn-block" id="cr-go">${t("enter_draft")}</button>
+        ${dailyDone() ? `<button class="btn btn-primary btn-block" id="cr-go">${t("enter_draft")}</button>`
+          : `<div class="cr-dc-btns"><button class="btn btn-primary btn-block" id="cr-go-daily">${t("dc_play")}</button><button class="btn btn-ghost btn-block" id="cr-go">${t("dc_free")}</button></div>`}
       </section>
       ${boardHtml()}
       ${best.length ? `<section class="card" style="margin-top:12px"><div class="card-title">${t("best")}</div>
@@ -316,12 +336,14 @@
       if (p) { pos = p.dataset.pos; app.querySelectorAll("[data-pos]").forEach((b) => b.classList.toggle("is-on", b === p)); return; }
       const a = e.target.closest("[data-arch]");
       if (a) { arch = a.dataset.arch; app.querySelectorAll("[data-arch]").forEach((b) => b.classList.toggle("is-on", b === a)); return; }
-      if (e.target.closest("#cr-go")) {
+      const go = e.target.closest("#cr-go, #cr-go-daily");
+      if (go) {
         const name = $("#cr-name").value.trim().replace(/\s+/g, " ").slice(0, 24);
         if (name.length < 3) return toast(t("need_name"), true);
         save("hl_career_name", name);
-        newCareer(name, pos, arch);
+        newCareer(name, pos, arch, go.id === "cr-go-daily" && !dailyDone());
       }
+      if (e.target.closest("[data-dc-scroll]")) { const nm = $("#cr-name"); if (nm) { nm.scrollIntoView({ behavior: "smooth", block: "center" }); nm.focus(); } }
     };
   }
 
@@ -390,6 +412,75 @@
         <a class="btn btn-ghost" href="/login?next=${next}">${t("claim_login")}</a></div>
     </div>`;
   }
+  // ---------------- Daily Career Challenge ----------------
+  const dailyState = () => { const g = load(DAILY_KEY, null); return g && D.daily && g.n === D.daily.n ? g : null; };
+  const dailyDone = () => { const g = dailyState(); return !!(g && g.done); };
+  function markDaily(extra) {
+    if (!st || !st.daily || !D.daily || st.daily !== D.daily.n) return;
+    const g = Object.assign({ n: st.daily, name: st.name }, dailyState() || {}, extra || {}, { done: true });
+    save(DAILY_KEY, g);
+    if (window.hlDailyRefresh) window.hlDailyRefresh();
+  }
+  const leftTime = () => {
+    const sec = Math.max(60, (D.daily && D.daily.next_in || 0) - Math.floor((Date.now() - T0) / 1000));
+    return `${Math.floor(sec / 3600)}h ${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}m`;
+  };
+  const T0 = Date.now();
+  let dboard = null;
+  async function loadDaily(force) {
+    if (dboard && !force) return dboard;
+    try { dboard = await window.HL.api("/api/career/leaderboard?daily_board=1"); } catch (e) { dboard = { top: [], total: 0 }; }
+    return dboard;
+  }
+  function dailyBoardHtml() {
+    if (!D.daily) return "";
+    if (!dboard) { loadDaily().then(paintDaily); return `<section class="card cr-board" id="cr-dboard"><div class="card-title">${t("dc_board")}</div><div class="spinner"></div></section>`; }
+    const g = dailyState();
+    const rows = dboard.top.map((r, i) => `<li class="${i === 0 ? "first" : ""}"><span class="cr-rank">${i + 1}</span>
+        <div class="cr-lb-main"><b>${h(r.name)}</b> <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${h(r.pos)} · ${t("a_" + r.arch)}</span>
+          <small>${t("lb_seasons", { n: r.seasons })} · ${Number(r.ppg).toFixed(1)} PPG${r.rings ? " · " + (r.rings === 1 ? t("lb_ring1") : t("lb_rings", { n: r.rings })) : ""}${r.mvps ? " · " + t("lb_mvp", { n: r.mvps }) : ""}</small></div>
+        <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`).join("");
+    return `<section class="card cr-board cr-dboard" id="cr-dboard"><div class="card-title">${t("dc_board")} <span class="dim small">· ${t("dc_board_sub", { n: D.daily.n, n2: num(dboard.total || 0) })}</span></div>
+      ${g && g.rank ? `<p class="small ${g.rank <= 10 ? "good" : "muted"}" style="margin:0 0 8px">${t("dc_you", { rank: num(g.rank), total: num(g.total) })}</p>` : ""}
+      ${rows ? `<ol class="cr-lb">${rows}</ol>` : `<p class="small muted" style="margin:0">${t("dc_board_empty")}</p>`}</section>`;
+  }
+  function paintDaily() { const el = document.getElementById("cr-dboard"); if (el) el.outerHTML = dailyBoardHtml(); }
+  // Olusturma ekraninin ustu: bugunun meydan okumasi (oynandiysa sonucu)
+  function dailyCard() {
+    if (!D.daily) return "";
+    const g = dailyState();
+    if (g && g.done) {
+      const line = g.rank ? t("dc_done_p", { name: g.name || "", hof: g.hof != null ? g.hof : "-", rank: num(g.rank), total: num(g.total) }) : t("dc_done_p2", { name: g.name || "", hof: g.hof != null ? g.hof : "-" });
+      return `<section class="card cr-dc is-done"><div class="eyebrow">${t("dc_eyebrow", { n: D.daily.n })}</div><h3>${t("dc_done")}</h3>
+        <p class="small">${h(line)}</p><p class="small muted">${t("dc_next", { time: leftTime() })} ${streakLine()}</p></section>` + dailyBoardHtml();
+    }
+    return `<section class="card cr-dc"><div class="eyebrow">${t("dc_eyebrow", { n: D.daily.n })}</div><h3>${t("dc_title")}</h3>
+      <p class="small">${t("dc_p")}</p><button type="button" class="btn btn-sm" data-dc-scroll>${t("dc_play")}</button></section>`;
+  }
+  function streakLine() {
+    const P = window.HL_PUZZLES || {}, s = (load("hl_streaks", {}) || {}).career;
+    const n = s && (s.last === P.career || s.last === P.career - 1) ? s.streak : dailyDone() ? 1 : 0;
+    return n ? `<b class="cr-dc-streak">${t("dc_streak_n", { n })}</b>` : "";
+  }
+  // Gunluk kariyerden sonra: bugunun diger gunluk oyunlari (oynanmamislar once)
+  const DAILY_LINKS = [["daily", "/daily", "nx_daily"], ["grid", "/grid", "nx_grid"], ["eightytwo", "/82-0", "nx_82"], ["starting5", "/starting-five", "nx_s5"],
+    ["statmatch", "/stat-match", "Stat Match"], ["pyramid", "/pyramid", "Pyramid"], ["goat", "/goat-quiz", "GOAT Quiz"], ["sixdeg", "/six-degrees", "Six Degrees"]];
+  function keepCard() {
+    const P = window.HL_PUZZLES || {}, done = window.HL_gamesDone ? window.HL_gamesDone() : {};
+    const isDone = (k) => { try { return done[k] ? done[k]() : localStorage.getItem("hl_done_" + k) === String(P[k]); } catch (e) { return false; } };
+    const items = DAILY_LINKS.filter(([k]) => P[k]).map(([k, href, label]) => ({ k, href, label: label.startsWith("nx_") ? t(label) : label, ok: isDone(k) }))
+      .sort((a, b) => a.ok - b.ok);
+    const left = items.filter((x) => !x.ok).length;
+    return `<section class="card cr-more cr-keep"><div class="card-title">${t("dc_keep")} <span class="dim small">· ${t("dc_keep_sub")}</span> ${streakLine()}</div>
+      ${left ? "" : `<p class="small good" style="margin:0 0 8px">${t("dc_all_done")}</p>`}
+      <div class="cr-more-grid">${items.map((x) => `<a class="cr-more-item${x.ok ? " is-done" : ""}" href="${x.href}?ref=career-daily" data-next="${x.k}"><b>${h(x.label)}</b><span>${x.ok ? t("dc_played") : t("dc_todo")}</span></a>`).join("")}</div></section>`;
+  }
+  function dailyCta() {
+    if (!D.daily || dailyDone()) return "";
+    return `<section class="card cr-dc"><div class="eyebrow">${t("dc_eyebrow", { n: D.daily.n })}</div><h3>${t("dc_cta_title")}</h3>
+      <p class="small">${t("dc_cta_p")}</p><button type="button" class="btn btn-primary" id="cr-dc-start">${t("dc_play")}</button></section>`;
+  }
+
   // Career aramadan en cok gelinen sayfa; biten kariyerden sonra diger oyunlara kopru
   const NEXT = [["daily", "/daily"], ["82", "/82-0"], ["grid", "/grid"], ["s5", "/starting-five"], ["auction", "/auction"]];
   function nextCard() {
@@ -402,27 +493,34 @@
     if (st.submitted || st.submitting) return;
     st.submitting = true;
     st.id = st.id || newId();
-    const body = { id: st.id, name: st.name, pos: st.pos, arch: st.arch, gold: st.awards.gold || 0,
+    const body = { id: st.id, name: st.name, pos: st.pos, arch: st.arch, gold: st.awards.gold || 0, daily: st.daily || null,
       earnings: st.earnings.salary + st.earnings.endorse,
       seasons: st.seasons.map((x) => ({ gp: x.gp, pts: x.pts, age: x.age, aw: x.awards.map(awardKey).filter(Boolean) })) };
     try {
       const r = await window.HL.api("/api/career/submit", { method: "POST", body });
       st.submitted = true; st.board = { rank: r.rank, total: r.total }; persist();
+      if (st.daily && r.daily === st.daily) {
+        st.dboard = { rank: r.daily_rank, total: r.daily_total }; persist();
+        markDaily({ rank: r.daily_rank, total: r.daily_total });
+        dboard = null; await loadDaily(true); paintDaily();
+      }
       rememberGuestCareer();
       await loadBoard(true); paintBoard();
     } catch (e) { toast(t("lb_failed"), true); }
     finally { if (st) st.submitting = false; }
   }
 
-  function newCareer(name, pos, arch) {
+  function newCareer(name, pos, arch, isDaily) {
+    seedBox = isDaily && D.daily ? { rs: hashStr("hooplife-career-daily-" + D.daily.n) } : null;
     st = { v: 2, id: newId(), name, pos, arch, age: 19 + (rnd() < 0.35 ? 1 : 0) + (rnd() < 0.15 ? 1 : 0), year: FIRST_YEAR,
            ovr: 0, pot: clamp(Math.round(gauss(85.5, 6)), 72, 99), dur: clamp(0.82 + gauss(0, 0.07), 0.6, 0.98),
            fame: 0, team: null, pick: 0, contract: null, seasons: [], awards: {}, earnings: { salary: 0, endorse: 0 },
            phase: "draft", pending: null, forcedRole: null, training: null, rushed: false, flags: {},
            teams: freshTeams(), offers: null, log: [] };
+    if (seedBox) { st.daily = D.daily.n; st.rs = seedBox.rs; seedBox = null; }
     st.offers = draftOffers();
     persist();
-    if (window.gtag) gtag("event", "career_start", { pos, arch, lang: LANG });
+    if (window.gtag) gtag("event", "career_start", { pos, arch, lang: LANG, daily: st.daily ? 1 : 0 });
     render();
   }
 
@@ -482,7 +580,7 @@
     const x = st.team ? T(st, st.team) : null;
     const c = st.contract;
     return `<section class="card cr-head" style="--tc:${x ? x.color : "#3987E5"}">
-      <div class="cr-who"><div><div class="eyebrow">${st.pos} · ${t("a_" + st.arch)}</div><h2>${h(st.name)}</h2>
+      <div class="cr-who"><div><div class="eyebrow">${st.daily ? `<span class="cr-dc-pill">${t("dc_pill", { n: st.daily })}</span> ` : ""}${st.pos} · ${t("a_" + st.arch)}</div><h2>${h(st.name)}</h2>
         <span class="small muted">${t("age_line", { age: st.age, season: seasonLabel(st.year) })}${st.seasons.length ? t("year_n", { n: st.seasons.length + 1 }) : ""}</span></div>
         ${x ? teamBadge(st.team, true) : ""}</div>
       <div class="cr-meters">
@@ -884,7 +982,9 @@
           <div><span>${t("hof")}</span><b class="${H.p >= 70 ? "good" : H.p >= 30 ? "warn" : ""}">${H.p}%</b><small>${h(t("pts_place", { pts: num(x.pts), place: scoringPlace(x.pts) }))}</small></div>
         </div>
         <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button></div>
-      </section>` + claimCard() + nextCard() + boardHtml() + seasonRows() + logHtml();
+      </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() : dailyCta() + nextCard()) + boardHtml() + seasonRows() + logHtml();
+    if (window.hlAdFill) window.hlAdFill(document.getElementById("cr-ad"));
+    if (st.daily) markDaily({ name: st.name, hof: H.p });
     rememberGuestCareer();
     if (!st.submitted) submitCareer(); else if (!board) loadBoard().then(paintBoard);
     if (!D.signed_in && window.gtag) gtag("event", "gate_view", { gate: "career-end" });
@@ -892,7 +992,10 @@
       if (e.target.closest("[data-claim] a") && window.gtag) gtag("event", "gate_click", { gate: "career-end" });
       const nx = e.target.closest("[data-next]");
       if (nx && window.gtag) gtag("event", "career_next", { game: nx.dataset.next });
-      if (e.target.closest("#cr-new")) { st = null; save(KEY, null); return render(); }
+      if (e.target.closest("#cr-new") || e.target.closest("#cr-dc-start")) {
+        if (e.target.closest("#cr-dc-start") && window.gtag) gtag("event", "career_daily_cta");
+        st = null; save(KEY, null); render(); window.scrollTo({ top: 0, behavior: "smooth" }); return;
+      }
       if (e.target.closest("#cr-share")) return share(x, H, earned);
     };
   }

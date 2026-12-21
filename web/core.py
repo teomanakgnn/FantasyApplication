@@ -102,6 +102,9 @@ DAILY_GAMES = [
     ("eightytwo", "/82-0", "82-0 Challenge"),
 ]
 
+# "Today" seridi: gunluk oyunlar + gunun kariyeri (menude kariyer "More games" altinda kalir)
+TODAY_GAMES = DAILY_GAMES + [("career", "/career", "Daily Career")]
+
 NAV = [
     ("home", "/", "Home"),
     {"key": "daily", "label": "Daily games", "open": True, "items": DAILY_GAMES},
@@ -225,6 +228,22 @@ def is_pro(user):
     return bool(user and user.get("is_pro"))
 
 
+# Reklam olmayan sayfalar: hesap/giris/yonetim, yasal metinler, canli oda ve sohbet ekranlari.
+# Oyunlarin ortasina reklam konmaz; yalnizca sayfa sonunda (ve kariyer bitisinde) bir alan.
+NO_AD_PAGES = {"login", "register", "password", "account", "admin", "legal", "privacy", "terms", "survey", "unsubscribe",
+               "locked", "error", "watch", "watchroom", "outreach", "visitors", "sims"}
+
+
+def ads_for(request, user, active):
+    """Bu istekte reklam gosterilir mi: AdSense ayarli, Pro ya da yonetici degil, uygun sayfa."""
+    if not config.ADSENSE_CLIENT or is_pro(user) or is_admin(user):
+        return None
+    path = request.url.path
+    if (active or "") in NO_AD_PAGES or path.startswith(("/admin", "/account", "/login", "/register", "/password", "/auth"))             or "/room/" in path:
+        return None
+    return {"client": config.ADSENSE_CLIENT, "slot": config.ADSENSE_SLOT}
+
+
 def set_session_cookie(response, token, remember=True):
     response.set_cookie(
         SESSION_COOKIE, token,
@@ -336,7 +355,9 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "user": user,
         "pro": is_pro(user),
         "nav": NAV,
-        "daily_games": DAILY_GAMES,
+        "daily_games": TODAY_GAMES,
+        "ads": ads_for(request, user, active),
+        "site_verify": {"google": config.GOOGLE_SITE_VERIFICATION, "bing": config.BING_SITE_VERIFICATION},
         # Varsayilan tema "Program"; isteyen tek dugmeyle eski koyu temaya doner (cerezde hatirlanir).
         # Deneme temalari (PREVIEW_THEMES) yalnizca yoneticiye.
         **_theme_context(request, user),
@@ -380,11 +401,12 @@ def _streaks(user):
 def _puzzles():
     """Gunluk oyunlarin bugunku numarasi: menude 'bugun oynanmadi' rozeti icin."""
     try:
-        from services import daily_player, eighty_two, game_boards, grid, minigames, pyramid, starting_five
+        from services import career_board, daily_player, eighty_two, game_boards, grid, minigames, pyramid, starting_five
         return {"daily": daily_player.puzzle_number(), "statmatch": minigames.stat_match_number(),
                 "starting5": starting_five.puzzle_number(), "eightytwo": eighty_two.puzzle_number(),
                 "pyramid": pyramid.puzzle_number(), "grid": grid.puzzle_number(),
-                "goat": game_boards.daily_number(), "sixdeg": game_boards.daily_number()}
+                "goat": game_boards.daily_number(), "sixdeg": game_boards.daily_number(),
+                "career": career_board.daily_number()}
     except Exception:
         return {}
 

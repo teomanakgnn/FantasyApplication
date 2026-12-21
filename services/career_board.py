@@ -9,6 +9,15 @@ sunucuda tutarlilik kontrolunden gecer ve puani burada yeniden hesaplanir
 """
 import math
 import re
+from datetime import date
+
+DAILY_START = date(2026, 12, 21)          # Daily Career Challenge #1
+
+
+def daily_number(day=None):
+    """Gunluk kariyer meydan okumasi numarasi (Londra gunu, diger gunluk oyunlarla ayni sinir)."""
+    from services.daily_player import today
+    return ((day or today()) - DAILY_START).days + 1
 
 AWARDS = ("roy", "mip", "smoy", "as", "allnba", "mvp", "dpoy", "scoring", "ring", "fmvp")
 ARCHS = {"scorer", "playmaker", "threeD", "rim", "twoway"}

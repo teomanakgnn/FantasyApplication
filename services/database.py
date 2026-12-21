@@ -438,6 +438,9 @@ class Database:
                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
                )""",
             "CREATE INDEX IF NOT EXISTS career_scores_score ON career_scores (score DESC)",
+            # Daily Career Challenge: gunun numarasi (bos: serbest kariyer)
+            "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS daily INTEGER",
+            "CREATE INDEX IF NOT EXISTS career_scores_daily ON career_scores (daily, score DESC) WHERE daily IS NOT NULL",
             # Oyun skor tablolari (GOAT Quiz, Six Degrees, Virtual GM): gunluk ve genel
             """CREATE TABLE IF NOT EXISTS game_scores (
                    id SERIAL PRIMARY KEY,
@@ -1369,7 +1372,7 @@ class Database:
     # ---------------- NBA Career liderlik ----------------
     def add_career_score(self, row):
         cols = ["career_id", "user_id", "owner", "name", "pos", "arch", "seasons", "ppg", "pts", "rings", "mvps",
-                "allstars", "earnings", "hof", "score", "ip"]
+                "allstars", "earnings", "hof", "score", "ip", "daily"]
         return self._run(f"INSERT INTO career_scores ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) "
                          "ON CONFLICT (career_id) DO NOTHING RETURNING id", tuple(row.get(c) for c in cols), fetch="one")
 
@@ -1381,6 +1384,16 @@ class Database:
     def career_rank(self, score):
         r = self._run("SELECT (SELECT COUNT(*) FROM career_scores WHERE score > %s) + 1 AS rank, "
                       "(SELECT COUNT(*) FROM career_scores) AS total", (float(score),), fetch="one")
+        return (int(r["rank"]), int(r["total"])) if r else (None, None)
+
+    def career_top_daily(self, n, limit=10):
+        return self._run("SELECT name, owner, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, "
+                         "created_at FROM career_scores WHERE daily = %s ORDER BY score DESC, created_at ASC LIMIT %s",
+                         (int(n), int(limit)), fetch="all") or []
+
+    def career_rank_daily(self, n, score):
+        r = self._run("SELECT (SELECT COUNT(*) FROM career_scores WHERE daily = %s AND score > %s) + 1 AS rank, "
+                      "(SELECT COUNT(*) FROM career_scores WHERE daily = %s) AS total", (int(n), float(score), int(n)), fetch="one")
         return (int(r["rank"]), int(r["total"])) if r else (None, None)
 
     def career_claim(self, ids, user_id, username):

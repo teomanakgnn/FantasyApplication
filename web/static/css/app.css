@@ -617,3 +617,9 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .chat-invite-btn { margin-left: 6px; }
 @media (max-width: 560px) { .chat-panel { width: 100vw; border-left: 0; } }
 body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent, body.chat-on .chat-fab { display: none !important; }
+
+/* ---------- reklam alani (AdSense; Pro ve yoneticide yok) ---------- */
+.ad-slot { margin: 22px 0 8px; min-height: 110px; text-align: center; }
+.ad-slot .ad-label { display: block; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: var(--dim, #7a8599); margin-bottom: 4px; }
+.ad-slot:has(ins[data-ad-status="unfilled"]) { display: none; }
+.ad-slot:empty { display: none; }

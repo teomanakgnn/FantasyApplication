@@ -127,6 +127,20 @@ def visitors_page(request: Request, days: int = 7):
     return render(request, "admin_visitors.html", active="account", days=days, r=report)
 
 
+@router.get("/admin/search")
+def search_page(request: Request, days: int = 28):
+    """Search Console: aramalar, gosterim, tiklama, sira (servis hesabi baglaninca)."""
+    from services import search_console
+    gate = login_required(request)
+    if gate:
+        return gate
+    if not _admin(request):
+        return redirect("/account", "Admins only.", "error")
+    days = days if days in (7, 28, 90) else 28
+    return render(request, "admin_search.html", active="account", days=days, r=search_console.report(days),
+                  site_url=config.SITE_URL.rstrip("/"), verified=bool(config.GOOGLE_SITE_VERIFICATION))
+
+
 # ==================== ABONELIKTEN CIKMA ====================
 
 @router.get("/unsubscribe")

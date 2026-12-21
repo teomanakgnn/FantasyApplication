@@ -229,6 +229,7 @@
       starting5: () => { const g = get("hl_sf_game"); return !!(g && g.puzzle === P.starting5 && g.done); },
       pyramid: () => { const g = get("hl_pyr_game"); return !!(g && g.puzzle === P.pyramid && g.done); },
       grid: () => { const g = get("hl_grid_game"); return !!(g && g.puzzle === P.grid && g.done); },
+      career: () => { const g = get("hl_career_daily"); return !!(g && g.n === P.career && g.done); },
       eightytwo: () => {
         try {
           for (let i = 0; i < localStorage.length; i++) {
@@ -368,6 +369,8 @@
     // Kapali grupta bugun oynanmamis oyun varsa grup basliginda nokta
     document.querySelectorAll(".nav-group").forEach((g) => g.classList.toggle("has-todo", !!g.querySelector(".nav-badge.cold")));
   }
+  window.HL_gamesDone = gamesDone;
+  window.hlDailyRefresh = () => { dailyBadges(); todayStrip(); };
   dailyBadges();
   todayStrip();
   // Tema secici: ilk ziyarette "New" ve ipucu balonu; bir kez acilinca ya da kapatilinca bir daha cikmaz

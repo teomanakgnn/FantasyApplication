@@ -508,6 +508,16 @@
 .cr-more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
 .cr-more-item { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
 .cr-more-item:hover { border-color: var(--accent); }
+/* Daily Career Challenge */
+.cr-dc { margin-bottom: 12px; border-left: 4px solid var(--accent); }
+.cr-dc h3 { margin: 4px 0 6px; }
+.cr-dc.is-done { border-left-color: var(--good, #3fb950); }
+.cr-dc-btns { display: grid; gap: 8px; }
+.cr-dc-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 800; letter-spacing: .02em; }
+.cr-dc-streak { display: inline-block; margin-left: 6px; color: var(--warn, #d29922); }
+.cr-dboard { margin-bottom: 12px; }
+.cr-more-item.is-done { opacity: .55; }
+.cr-more-item.is-done span { color: var(--good, #3fb950); }
 .cr-more-item b { font-size: 1rem; }
 .cr-more-item span { color: var(--muted); font-size: .85rem; line-height: 1.35; }
 .cr-headline { font-size: 1.2rem; font-weight: 900; color: var(--warn); }
