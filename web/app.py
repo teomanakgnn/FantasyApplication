@@ -465,3 +465,6 @@ def start_warmup():
     # Uye memnuniyet anketi (SURVEY_START'tan sonra gunluk kota ile)
     from services import survey as member_survey
     member_survey.start()
+    # Instagram: gunde iki gonderi (anahtar baglaninca; services/instagram.py)
+    from services import instagram
+    instagram.start()

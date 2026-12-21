@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Instagram · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Instagram</h1>
+  <p>Two posts a day, made from HoopLife data. <b>16:00 UTC</b> (11:00 ET): last night's top performances and every final score. <b>00:30 UTC</b> (19:30 ET, right after the new puzzles open): today's 3x3 Grid or Mystery Player hints, on alternate days. Answers are never shown.</p>
+</div>
+{% if notice %}<p class="card small" style="border-left:3px solid var(--good, #1E9E5A)">{{ notice }}</p>{% endif %}
+{% if error %}<p class="card small bad" style="border-left:3px solid var(--bad, #D0112B)">{{ error }}</p>{% endif %}
+
+<section class="card" style="margin-bottom:14px">
+  {% if connected %}
+  <div class="card-title">Connected as @{{ acc.username }}</div>
+  <p class="small">Posts go out automatically{% if paused %}, but auto-posting is <b>paused</b>{% endif %}. The access token renews itself every few days.</p>
+  <form method="post" action="/admin/instagram" style="display:inline"><input type="hidden" name="action" value="{{ 'resume' if paused else 'pause' }}"><button class="btn btn-sm">{{ 'Resume auto-posting' if paused else 'Pause auto-posting' }}</button></form>
+  {% else %}
+  <div class="card-title">Connect the Instagram account</div>
+  {% if acc and acc.error %}<p class="small bad">{{ acc.error }}</p>{% endif %}
+  <ol class="small" style="line-height:1.7">
+    <li>In the Instagram app: create the account, then Settings, <b>Account type and tools</b>, <b>Switch to professional account</b> (Creator or Business).</li>
+    <li>Bio link: <code>{{ bio_link }}</code> (visits from it show up as "instagram" in Visitors).</li>
+    <li>On <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a>: Create app, use case <b>Manage messaging and content on Instagram</b>. Under <b>API setup with Instagram login</b>, step 1 <b>Generate access tokens</b>: Add account, sign in with the Instagram account, copy the token.</li>
+    <li>Paste it here. It stays on the server and renews itself.</li>
+  </ol>
+  <form method="post" action="/admin/instagram" class="row" style="gap:8px;flex-wrap:wrap">
+    <input type="hidden" name="action" value="connect">
+    <input type="password" name="token" placeholder="Instagram access token" autocomplete="off" style="flex:1;min-width:240px">
+    <button class="btn btn-primary">Connect</button>
+  </form>
+  <p class="tiny dim" style="margin-top:8px">Until it is connected, post by hand: save the image below, copy the caption.</p>
+  {% endif %}
+</section>
+
+{% for d in days %}
+<h2 class="small" style="margin:18px 0 8px">{{ 'Today' if loop.first else 'Tomorrow' }} · {{ d.day.strftime('%a %d %b') }}</h2>
+<div class="grid grid-2">
+  {% for s in d.slots %}
+  <section class="card ig-post">
+    <div class="card-title">{{ s.time }} · {{ s.post.title if s.post else ('Last night in the NBA' if s.slot == 'recap' else 'Daily puzzle') }}
+      {% if s.log %}<span class="small {{ 'good' if s.log.status == 'posted' else 'bad' if s.log.status in ('failed', 'retry') else 'dim' }}"> · {{ s.log.status }}</span>{% endif %}
+    </div>
+    {% if s.post %}
+    {% set img = '/ig/' ~ d.day.isoformat() ~ '/' ~ s.slot ~ '.jpg' %}
+    <a href="{{ img }}" target="_blank" rel="noopener"><img src="{{ img }}" alt="{{ s.post.title }}" loading="lazy" style="width:100%;border-radius:10px;display:block"></a>
+    <textarea readonly rows="8" class="ig-cap small" style="width:100%;margin-top:10px">{{ s.post.caption }}</textarea>
+    <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-sm" data-copy>Copy caption</button>
+      <a class="btn btn-sm" href="{{ img }}" download="hooplife-{{ d.day.isoformat() }}-{{ s.slot }}.jpg">Save image</a>
+      {% if connected and d.day == days[0].day and (not s.log or s.log.status != 'posted') %}
+      <form method="post" action="/admin/instagram" style="display:inline" onsubmit="return confirm('Post this to Instagram now?')">
+        <input type="hidden" name="action" value="post"><input type="hidden" name="day" value="{{ d.day.isoformat() }}"><input type="hidden" name="slot" value="{{ s.slot }}">
+        <button class="btn btn-sm btn-primary">Post now</button>
+      </form>
+      {% endif %}
+      {% if s.log and s.log.permalink %}<a class="btn btn-sm" href="{{ s.log.permalink }}" target="_blank" rel="noopener">Open on Instagram</a>{% endif %}
+    </div>
+    {% if s.log and s.log.error %}<p class="tiny bad">{{ s.log.error }}</p>{% endif %}
+    {% else %}
+    <p class="small dim">{% if s.slot == 'recap' %}Ready after tonight's games.{% else %}No data yet.{% endif %}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endfor %}
+
+{% if history %}
+<section class="card" style="margin-top:16px">
+  <div class="card-title">Recent posts</div>
+  <div class="table-wrap"><table class="table small"><thead><tr><th class="l">Day</th><th class="l">Slot</th><th class="l">Status</th><th class="l">Link or error</th></tr></thead><tbody>
+  {% for h in history %}<tr><td class="l">{{ h.day }}</td><td class="l">{{ h.slot }}{% if h.kind %} · {{ h.kind }}{% endif %}</td><td class="l">{{ h.status }}</td>
+    <td class="l">{% if h.permalink %}<a href="{{ h.permalink }}" target="_blank" rel="noopener">{{ h.permalink }}</a>{% else %}{{ h.error or '' }}{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endif %}
+<script>
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+  const t = b.closest(".ig-post").querySelector(".ig-cap");
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(() => { t.select(); document.execCommand("copy"); });
+  b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy caption", 1500);
+}));
+</script>
+{% endblock %}

@@ -1279,6 +1279,15 @@ class Database:
             "INSERT INTO app_settings (key, value, updated_at) VALUES (%s, %s, NOW()) "
             "ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()", (key, value)))
 
+    def claim_setting(self, key, value):
+        """Anahtar yoksa yazar ve True doner; varsa dokunmaz (tek seferlik isler icin atomik kilit)."""
+        return self._run("INSERT INTO app_settings (key, value, updated_at) VALUES (%s, %s, NOW()) "
+                         "ON CONFLICT (key) DO NOTHING", (key, value), fetch="rowcount") == 1
+
+    def settings_like(self, prefix, limit=20):
+        return self._run("SELECT key, value, updated_at FROM app_settings WHERE key LIKE %s "
+                         "ORDER BY key DESC LIMIT %s", (prefix.replace("%", "") + "%", int(limit)), fetch="all") or []
+
     def set_user_lang(self, user_id, lang):
         return bool(self._run("UPDATE users SET lang = %s WHERE id = %s AND lang IS DISTINCT FROM %s",
                               (lang, int(user_id), lang)))

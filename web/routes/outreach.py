@@ -141,6 +141,84 @@ def search_page(request: Request, days: int = 28):
                   site_url=config.SITE_URL.rstrip("/"), verified=bool(config.GOOGLE_SITE_VERIFICATION))
 
 
+# ==================== INSTAGRAM ====================
+
+def _ig_day(value):
+    from datetime import date
+    try:
+        return date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@router.get("/ig/{day}/{slot}.jpg")
+def instagram_image(request: Request, day: str, slot: str):
+    """Gonderi gorseli: Instagram resmi bu adresten ceker. Gelecek gunler yalnizca yoneticiye."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from services import instagram
+    d = _ig_day(day)
+    if not d or slot not in instagram.SLOTS or (d > instagram.utc_today() and not _admin(request)):
+        raise HTTPException(404)
+    post = instagram.build(d, slot)
+    if not post:
+        raise HTTPException(404)
+    return Response(post["image"], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
+
+def _ig_page(request, notice=None, error=None):
+    from datetime import timedelta
+    from services import instagram
+    today = instagram.utc_today()
+    days = []
+    for d in (today, today + timedelta(days=1)):
+        slots = []
+        for s in instagram.schedule_for(d):
+            post = instagram.build(d, s["slot"]) if (d == today or s["slot"] == "puzzle") else None
+            slots.append(dict(s, post=post))
+        days.append({"day": d, "slots": slots})
+    acc = instagram.account()
+    return render(request, "admin_instagram.html", active="account", days=days, acc=acc,
+                  connected=bool(acc and not acc.get("error")), paused=instagram.paused(),
+                  history=instagram.recent_log(20), notice=notice, error=error,
+                  bio_link=f"{config.SITE_URL.rstrip('/')}/?ref=instagram")
+
+
+@router.get("/admin/instagram")
+def instagram_page(request: Request):
+    gate = login_required(request)
+    if gate:
+        return gate
+    if not _admin(request):
+        return redirect("/account", "Admins only.", "error")
+    return _ig_page(request)
+
+
+@router.post("/admin/instagram")
+def instagram_action(request: Request, action: str = Form(""), token: str = Form(""),
+                     day: str = Form(""), slot: str = Form("")):
+    from services import instagram
+    if not _admin(request):
+        return redirect("/account", "Admins only.", "error")
+    if action == "connect":
+        acc = instagram.connect(token)
+        if acc.get("error"):
+            return _ig_page(request, error=f"Instagram did not accept the token. {acc['error']}")
+        return _ig_page(request, notice=f"Connected as @{acc.get('username')}. Posts go out on schedule.")
+    if action in ("pause", "resume"):
+        db.set_setting("ig_paused", "1" if action == "pause" else "0")
+        return _ig_page(request, notice="Auto-posting paused." if action == "pause" else "Auto-posting is on.")
+    if action == "post":
+        d = _ig_day(day)
+        if not d or slot not in instagram.SLOTS or d != instagram.utc_today():
+            return _ig_page(request, error="Only today's posts can be sent by hand.")
+        entry = instagram.run_slot(d, slot, manual=True)
+        if entry and entry.get("status") == "posted":
+            return _ig_page(request, notice="Posted." + (f" {entry['permalink']}" if entry.get("permalink") else ""))
+        return _ig_page(request, error=f"Not posted: {(entry or {}).get('error') or (entry or {}).get('status')}")
+    return _ig_page(request)
+
+
 # ==================== ABONELIKTEN CIKMA ====================
 
 @router.get("/unsubscribe")
