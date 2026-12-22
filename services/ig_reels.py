@@ -1,25 +1,28 @@
 """
-Instagram Reels: gunde bir dikey video (1080x1920, 30 kare/sn, ~15 sn, sessiz ses izi; muzik Instagram'da eklenir).
+Instagram Reels: gunde bir dikey video (1080x1920, 30 kare/sn, ~12 sn, sessiz ses izi; muzik Instagram'da eklenir).
+
+Ilk saniyede kanca: soru ("Who is #1...?", "Who did this last night?") ve karanlik siluet; "Comment your guess"
+cikartmasi; sonunda flas, yakinlasan fotograf, ekran sarsintisi, konfeti ile acilis. Ustte ilerleme cubugu,
+takim renginde akan seritler, sayilar ekrana carparak gelir, sert kesmeler. Son kare basa baglanir (dongu).
 
 Format haftanin gunune gore doner (her biri haftada iki kez, pazar bir kez slate):
-  recap      Dun gece 15 saniyede: gecenin oyuncusu (fotograf, sayilar sayarak artar), gecenin surprizi, skorlar
-  countdown  Gunun istatistigi geri sayim: 5'ten 1'e, her oyuncu fotografiyla
-  duel       Iki oyuncu: bolunmus ekran, istatistik cubuklari tek tek dolar, kazanan
-  slate      Bu gecenin maclari ve model sanslari, gecenin yazi-turasi
+  recap      Dun gecenin en iyi performansi: once sayilar ve siluet, sonra kim oldugu; modelin surprizi (ibre)
+  countdown  Gunun istatistiginde 5'ten 1'e; 1 numara sona kadar siluet
+  duel       Iki oyuncu, yedi tur: her istatistik bir tur, skor tabelasi, kazanan
+  slate      Bu gecenin maclari ve modelin yazi-turasi
 
-Kareler Pillow ile cizilip ffmpeg'e (imageio-ffmpeg paketindeki ikili) boru ile verilir. Video sitenin sunucusunda
-URETILMEZ (Python kilidi yuzunden site dakikalarca yavasliyordu): GitHub Actions her gun scripts/make_reel.py ile
-uretir ve /api/ig/reel'e yukler; site veritabanindan (app_settings "ig_reel:{gun}") okuyup sunar.
+Video sitenin sunucusunda URETILMEZ (Python kilidi yuzunden site dakikalarca yavasliyordu): GitHub Actions her gun
+scripts/make_reel.py ile uretir ve /api/ig/reel'e yukler; site veritabanindan (app_settings "ig_reel:{gun}") sunar.
 """
 import math
 import os
+import random
 import subprocess
 import tempfile
 import threading
-import time
 from datetime import timedelta
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 from services import ig_art as A
 from services import ig_formats as F
@@ -27,61 +30,240 @@ from services import ig_posts as P
 
 RW, RH, FPS = 1080, 1920, 30
 WEEK = {0: "recap", 1: "countdown", 2: "duel", 3: "recap", 4: "countdown", 5: "duel", 6: "slate"}
-WIPE = 0.22
+HANDLE = "@HOOPLIFENBA"
+DARK = (10, 18, 32)
+BLACK = (0, 0, 0)
+SAFE_R = 920            # sag kenarda Instagram dugmeleri var
+SAFE_B = 1520           # altta aciklama ve dugmeler
+
+
+# ==================== HAREKET ====================
+
+def clamp(t):
+    return max(0.0, min(1.0, t))
 
 
 def ease(t):
-    t = max(0.0, min(1.0, t))
-    return 1 - (1 - t) ** 3
+    return 1 - (1 - clamp(t)) ** 3
 
 
 def back(t):
-    """Hafif tasarak oturan hareket."""
-    t = max(0.0, min(1.0, t))
-    c = 1.7
+    t = clamp(t)
+    c = 1.9
     return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 
 
+def slam(t, dur=0.22, big=1.7):
+    """Ekrana carpma: buyukten normale, hafif tasarak."""
+    return big - (big - 1) * back(t / dur)
+
+
+def shake(t, t0, amp=26, decay=7.0):
+    if t < t0:
+        return 0, 0
+    k = amp * math.exp(-(t - t0) * decay)
+    return int(k * math.sin((t - t0) * 61)), int(k * math.cos((t - t0) * 47))
+
+
+# ==================== GORSEL PARCALAR ====================
+
+_SRC = {}
+
+
+def _src(pid):
+    if pid not in _SRC:
+        _SRC[pid] = P.headshot(pid)
+    return _SRC[pid]
+
+
 def photo(pid, height):
-    img = P.headshot(pid)
+    img = _src(pid)
     if not img:
         return None
     return img.resize((max(1, int(img.width * height / img.height)), int(height)), Image.LANCZOS)
 
 
-def disc(pid, d):
-    img = P.headshot(pid)
-    return P.face_disc(img, d / A.S) if img else None
+def silhouette(img, rim=A.BALL, fill=(4, 8, 16)):
+    """Karanlik siluet, kenarinda renkli parlama."""
+    a = img.getchannel("A")
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    glow = a.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(6))
+    out.paste(Image.new("RGBA", img.size, rim + (255,)), (0, 0), glow)
+    body = Image.new("RGBA", img.size, fill + (255,))
+    out.paste(body, (0, 0), a)
+    return out
 
+
+def scaled(img, s):
+    if abs(s - 1) < 0.01:
+        return img
+    return img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.BILINEAR)
+
+
+def paste_c(canvas, img, cx, bottom, s=1.0):
+    """Alt-orta hizali, olcekli yapistir."""
+    im = scaled(img, s)
+    canvas.paste(im, (int(cx - im.width / 2), int(bottom - im.height)), im)
+
+
+class Stripes:
+    """Takim renginde, capraz akan hiz seritleri + kenar karartmasi."""
+
+    def __init__(self, color):
+        self.color = color
+        light = tuple(min(255, int(v * 0.86 + 255 * 0.14)) for v in color) if A.lum(color) < 0.5 else A.shade(color, 0.9)
+        pat = Image.new("RGB", (RW + 400, RH), color)
+        d = ImageDraw.Draw(pat)
+        for x in range(-RH, RW + 400, 200):
+            d.polygon([(x, RH), (x + 90, RH), (x + 90 + RH * 0.45, 0), (x + RH * 0.45, 0)], fill=light)
+        self.pat = pat
+
+    def frame(self, t):
+        off = int((t * 260) % 200)
+        img = self.pat.crop((off, 0, off + RW, RH))
+        img.paste(BLACK, (0, 0), _vignette())
+        return img
+
+
+_VIG = {}
+
+
+def _vignette():
+    if "v" not in _VIG:
+        m = Image.radial_gradient("L").resize((RW, RH))
+        _VIG["v"] = m.point(lambda v: int(min(255, max(0, (v - 90) * 1.1))))
+    return _VIG["v"]
+
+
+def spotlight():
+    if "s" not in _VIG:
+        img = Image.new("RGB", (RW, RH), DARK)
+        glow = Image.radial_gradient("L").resize((RW, int(RH * 0.9))).point(lambda v: int(max(0, 150 - v)))
+        layer = Image.new("RGB", glow.size, (44, 74, 120))
+        img.paste(layer, (0, int(RH * 0.18)), glow)
+        _VIG["s"] = img
+    return _VIG["s"].copy()
+
+
+def headline(art, text, t, start, y, size=118, color=A.WHITE, per=0.08, max_w=RW - 140, stroke=7):
+    """Kelime kelime carparak gelen baslik (ortali). Son satirin altinin y'sini doner."""
+    lines = art.wrap(text, "jersey", size, max_w)
+    while len(lines) > 3 and size > 60:
+        size -= 8
+        lines = art.wrap(text, "jersey", size, max_w)
+    size = min(size, min(art.fit(ln, "jersey", size, max_w) for ln in lines))
+    lh = size * 1.02
+    k = 0
+    for li, ln in enumerate(lines):
+        words = ln.split()
+        widths = [art.tw(w, "jersey", size) for w in words]
+        space = art.tw(" ", "jersey", size)
+        x = RW / 2 - (sum(widths) + space * (len(words) - 1)) / 2
+        for w, ww in zip(words, widths):
+            appear = start + k * per
+            k += 1
+            if t >= appear:
+                sc = slam(t - appear, 0.2, 1.5)
+                art.text((x + ww / 2, y + li * lh), w, "jersey", size * sc, color, anchor="ms",
+                         stroke=stroke, stroke_fill=BLACK)
+            x += ww + space
+    return y + (len(lines) - 1) * lh
+
+
+def sticker(art, text, cy, t, start, color=A.BALL):
+    if t < start:
+        return
+    sc = slam(t - start, 0.25, 1.6)
+    size = 44 * sc
+    tw = art.tw(text, "cond-x", size, spacing=2)
+    cy = cy + math.sin(t * 9) * 5
+    art.rect((RW / 2 - tw / 2 - 34, cy - size * 0.75, RW / 2 + tw / 2 + 34, cy + size * 0.75), fill=A.WHITE, radius=18,
+             outline=color, width=6)
+    art.text((RW / 2, cy + 2), text, "cond-x", size, A.INK, anchor="mm", spacing=2)
+
+
+def confetti(img, t, t0, seed="c"):
+    if t < t0:
+        return
+    rng = random.Random(seed)
+    d = ImageDraw.Draw(img)
+    tt = t - t0
+    for _ in range(90):
+        x = rng.uniform(0, RW) + rng.uniform(-260, 260) * tt
+        y = -60 + rng.uniform(300, 900) * tt + 700 * tt * tt - rng.uniform(0, 500)
+        if y > RH or y < -40:
+            continue
+        col = rng.choice((A.BALL, A.WHITE, A.PEACH, (255, 214, 64)))
+        s = rng.uniform(8, 18)
+        a = rng.uniform(0, 6) + tt * rng.uniform(4, 10)
+        pts = [(x + s * math.cos(a + q), y + s * 0.5 * math.sin(a + q)) for q in (0, 1.57, 3.14, 4.71)]
+        d.polygon(pts, fill=col)
+
+
+def flash(img, t, t0, dur=0.14):
+    if t0 <= t < t0 + dur:
+        return Image.blend(img, Image.new("RGB", img.size, A.WHITE), 1 - (t - t0) / dur)
+    return img
+
+
+def shaken(img, t, t0, amp=26):
+    dx, dy = shake(t, t0, amp)
+    if not dx and not dy:
+        return img
+    out = Image.new("RGB", img.size, img.getpixel((5, 5)))
+    out.paste(img, (dx, dy))
+    return out
+
+
+def stat_slam(art, value, label, cx, y, t, start, size=150, color=A.WHITE):
+    if t < start:
+        return
+    sc = slam(t - start, 0.22, 1.8)
+    art.text((cx, y), value, "jersey", size * sc, color, anchor="ms", stroke=8, stroke_fill=BLACK)
+    if t > start + 0.12:
+        art.text((cx, y + 52), label, "cond-x", 36, A.PEACH, anchor="ms", spacing=3, stroke=3, stroke_fill=BLACK)
+
+
+def name_block(art, name, team, y, t, start, color=A.WHITE):
+    if t < start:
+        return
+    k = ease((t - start) / 0.3)
+    first = " ".join(w for w in name.split()[:-1] if w not in P.SUFFIX).upper()
+    last = P.surname(name).upper()
+    x = 70 - 500 * (1 - k)
+    if first:
+        art.text((x, y), first, "cond-x", 50, A.PEACH, anchor="ls", spacing=3, stroke=3, stroke_fill=BLACK)
+    size = art.fit(last, "jersey", 130, SAFE_R - 80)
+    art.text((x - 4, y + size * 0.95), last, "jersey", size, color, anchor="ls", stroke=7, stroke_fill=BLACK)
+    if team and t > start + 0.15:
+        A.chip(art, (x, y + size * 0.95 + 50), team, P.colors(team)[0], size=38)
+
+
+# ==================== MOTOR ====================
 
 class Reel:
     def __init__(self, seed):
         self.scenes = []
         self.t = 0.0
-        self.floor = A.floor(seed, RW, RH)
-        self.paper = A.paper(seed, RW, RH)
+        self.seed = seed
 
     def add(self, dur, fn):
         self.scenes.append((self.t, dur, fn))
         self.t += dur
 
     def frame(self, t):
+        img = None
         for i, (start, dur, fn) in enumerate(self.scenes):
             if t < start + dur or i == len(self.scenes) - 1:
-                local = min(t - start, dur)
-                art = fn(local, dur)
-                img = art.img if isinstance(art, A.Art) else art
-                # sahne gecisi: lacivert perde soldan girer, sagdan cikar
-                if i < len(self.scenes) - 1 and local > dur - WIPE:
-                    p = ease((local - (dur - WIPE)) / WIPE)
-                    img.paste(A.PAINT, (0, 0, int(RW * p), RH))
-                    img.paste(A.BALL, (max(0, int(RW * p) - 10), 0, int(RW * p), RH))
-                elif i > 0 and local < WIPE:
-                    p = ease(local / WIPE)
-                    img.paste(A.PAINT, (int(RW * p), 0, RW, RH))
-                    img.paste(A.BALL, (int(RW * p), 0, min(RW, int(RW * p) + 10), RH))
-                return img
-        return Image.new("RGB", (RW, RH), A.PAINT)
+                out = fn(min(t - start, dur), dur)
+                img = out.img if isinstance(out, A.Art) else out
+                break
+        img = img.convert("RGB")
+        d = ImageDraw.Draw(img, "RGBA")
+        d.rounded_rectangle((40, 44, RW - 40, 54), radius=5, fill=(255, 255, 255, 70))      # ilerleme cubugu
+        d.rounded_rectangle((40, 44, 40 + (RW - 80) * clamp(t / self.t), 54), radius=5, fill=(255, 255, 255, 235))
+        d.text((42, 74), HANDLE, font=A.font("cond-x", 30), fill=(255, 255, 255, 220), stroke_width=2, stroke_fill=(0, 0, 0, 160))
+        return img
 
     def render(self):
         import imageio_ffmpeg
@@ -90,13 +272,13 @@ class Reel:
         cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error",
                "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RW}x{RH}", "-r", str(FPS), "-i", "-",
                "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100", "-shortest",
-               "-c:v", "libx264", "-preset", "superfast", "-crf", "21", "-pix_fmt", "yuv420p", "-threads", "2",
+               "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
                "-c:a", "aac", "-b:a", "64k", "-movflags", "+faststart", path]
-        nice = (lambda: os.nice(10)) if os.name == "posix" else None      # site isteklerinin onune gecmesin
+        nice = (lambda: os.nice(10)) if os.name == "posix" else None
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, preexec_fn=nice)
         try:
             for i in range(int(self.t * FPS)):
-                proc.stdin.write(self.frame(i / FPS).convert("RGB").tobytes())
+                proc.stdin.write(self.frame(i / FPS).tobytes())
             proc.stdin.close()
             proc.wait(timeout=900)
             with open(path, "rb") as f:
@@ -109,59 +291,107 @@ class Reel:
             except OSError:
                 pass
 
-    # ---------- ortak sahneler ----------
-    def on_floor(self):
-        return A.Art(self.floor, scale=1)
-
-    def on_paper(self):
-        return A.Art(self.paper, scale=1)
-
-    def on_paint(self, court=True):
-        art = A.Art(Image.new("RGB", (RW, RH), A.PAINT), scale=1)
-        if court:                                  # boyali alan ve serbest atis yayi, yazilarin altinda
-            art.rect((60, -20, RW - 60, 1290), outline=A.WHITE, width=8)
-            art.arc((RW / 2 - 220, 1290 - 220, RW / 2 + 220, 1290 + 220), 0, 180, A.WHITE, 8)
-            art.dashed_arc((RW / 2 - 220, 1290 - 220, RW / 2 + 220, 1290 + 220), 180, 360, A.WHITE, 8)
-        return art
-
-    def end_card(self, line):
-        base = self.on_paint().img
+    def outro(self, line):
+        st = Stripes(A.PAINT)
 
         def fn(t, dur):
-            art = A.Art(base, scale=1)
-            y = 640 - 120 * (1 - ease(t / 0.5))
-            art.text((RW / 2, y), "HOOPLIFENBA", "jersey", 112, A.WHITE, anchor="mm")
-            art.text((RW / 2, y + 96), ".COM", "jersey", 72, A.PEACH, anchor="mm")
+            art = A.Art(st.frame(t), scale=1)
+            art.text((RW / 2, 640), "FOLLOW", "jersey", 150 * slam(t, 0.25, 1.6), A.WHITE, anchor="ms", stroke=8, stroke_fill=BLACK)
+            if t > 0.15:
+                for k, ln in enumerate(art.wrap(line.upper(), "cond-x", 52, RW - 200)):
+                    art.text((RW / 2, 740 + k * 62), ln, "cond-x", 52, A.PEACH, anchor="ms", spacing=3, stroke=3, stroke_fill=BLACK)
             if t > 0.3:
-                art.text((RW / 2, 880), line.upper(), "cond-b", 40, A.PEACH, anchor="mm", spacing=3)
-            if t > 0.6:
-                art.rect((RW / 2 - 190, 960, RW / 2 + 190, 1050), fill=A.BALL, radius=45)
-                art.text((RW / 2, 1006), "LINK IN BIO", "cond-x", 46, A.WHITE, anchor="mm", spacing=4)
-            by = 1420 - abs(math.sin(t * 5.2)) * 200
-            sq = 1 - min(1, abs(math.sin(t * 5.2)) * 4)
-            art.ellipse((RW / 2 - 60 - 20 * sq, 1478, RW / 2 + 60 + 20 * sq, 1494), fill=(10, 30, 55))
-            A.ball(art, RW / 2, by, 52)
+                art.text((RW / 2, 1010), HANDLE, "jersey", 92 * slam(t - 0.3, 0.2, 1.5), A.BALL, anchor="ms", stroke=7, stroke_fill=BLACK)
+            A.ball(art, RW / 2, 1300 - abs(math.sin(t * 6)) * 180, 58)
             return art
-        self.add(2.2, fn)
+        self.add(1.4, fn)
 
-    def title_card(self, kicker, title, sub, bg="paper"):
-        base = (self.on_paper() if bg == "paper" else self.on_paint(court=False)).img
-        ink = A.PAINT if bg == "paper" else A.WHITE
 
-        def fn(t, dur):
-            art = A.Art(base, scale=1)
-            art.text((80, 700), kicker, "cond-x", 44, A.BALL, anchor="ls", spacing=6)
-            lines = art.wrap(title.upper(), "jersey", 150, RW - 160)
-            size = 150 if len(lines) <= 3 else 110
-            lines = art.wrap(title.upper(), "jersey", size, RW - 160)
-            for k, ln in enumerate(lines[:4]):
-                p = ease((t - 0.12 * k) / 0.45)
-                art.text((80 - 500 * (1 - p), 860 + k * size * 0.95), ln, "jersey", art.fit(ln, "jersey", size, RW - 160), ink, anchor="ls")
-            if t > 0.6 and sub:
-                for k, ln in enumerate(art.wrap(sub, "sans-m", 40, RW - 160)[:3]):
-                    art.text((82, 900 + len(lines[:4]) * size * 0.95 + k * 54), ln, "sans-m", 40, A.MUTED if bg == "paper" else A.PEACH, anchor="ls")
+# ==================== GERI SAYIM ====================
+
+HOOKS = {
+    "ts": "Who is the most efficient scorer in the NBA?",
+    "stocks": "Who leads the NBA in steals plus blocks?",
+    "astto": "The safest passer in the NBA is...",
+    "pps": "Nobody scores more per shot than...",
+    "ftr": "Who lives at the free throw line?",
+    "tp": "The deadliest shooter in the NBA right now",
+    "greb": "The guard who rebounds like a big man",
+    "bigast": "The best passing big in the NBA",
+    "p36": "The bench scorer nobody talks about",
+    "gblk": "A guard who blocks shots like a center",
+    "dd": "The double-double king this season",
+    "lowto": "He never turns it over. Guess who.",
+}
+
+
+def reel_countdown(day):
+    s = P.stat_data(day)
+    if not s:
+        return None
+    hero = s["top"][0]
+    hero_img = photo(hero["id"], 840)
+    hero_big = photo(hero["id"], 1240)
+    hero_sil = silhouette(hero_big) if hero_big else None
+    r = Reel(day.isoformat() + "-cd")
+    hook = HOOKS.get(s["key"], f"Who is number one in {s['title'].lower()}?")
+
+    def intro(t, dur):
+        img = spotlight()
+        if hero_sil:
+            paste_c(img, hero_sil, RW / 2, RH + 30, 1.0 + 0.04 * t)
+        art = A.Art(img, scale=1)
+        art.text((RW / 2, 230), "STAT OF THE DAY", "cond-x", 40, A.PEACH, anchor="ms", spacing=6)
+        headline(art, hook.upper(), t, 0.05, 380, size=112)
+        if t > 1.1:
+            art.text((RW / 2, 1210), s["sub"], "sans-s", art.fit(s["sub"], "sans-s", 36, RW - 160), A.WHITE, anchor="ms", stroke=3, stroke_fill=BLACK)
+        sticker(art, "COMMENT YOUR GUESS FOR #1", 1340, t, 1.0)
+        return art
+    r.add(2.4, intro)
+
+    for rank in range(5, 1, -1):
+        p = s["top"][rank - 1]
+        col = P.colors(p["team"])[0]
+        st = Stripes(col)
+        ph = photo(p["id"], 760)
+
+        def fn(t, dur, p=p, st=st, ph=ph, rank=rank):
+            img = st.frame(t)
+            if ph:
+                paste_c(img, ph, 520 + 300 * (1 - ease(t / 0.25)), 1230, 1.0 + 0.12 * (1 - ease(t / 0.35)))
+            art = A.Art(img, scale=1)
+            art.text((60, 400), f"#{rank}", "jersey", 200 * slam(t, 0.2, 1.6), A.WHITE, anchor="ls", stroke=9, stroke_fill=BLACK)
+            stat_slam(art, p["shown"], "", SAFE_R - 150, 360, t, 0.25, size=110)
+            name_block(art, p["name"], p["team"], 1290, t, 0.15)
             return art
-        return fn
+        r.add(1.35, fn)
+
+    col = P.colors(hero["team"])[0]
+    st = Stripes(col)
+
+    def number_one(t, dur):
+        reveal = 1.0
+        if t < reveal:
+            img = spotlight()
+            if hero_sil:
+                paste_c(img, hero_sil, RW / 2 + math.sin(t * 40) * 6 * t, RH + 30, 0.96 + 0.05 * t)
+            art = A.Art(img, scale=1)
+            headline(art, "AND NUMBER ONE IS...", t, 0.0, 400, size=120, per=0.12)
+            return art
+        tt = t - reveal
+        img = st.frame(t)
+        if hero_img:
+            paste_c(img, hero_img, RW / 2 + 40, 1250, 1.0 + 0.35 * (1 - ease(tt / 0.3)))
+        confetti(img, t, reveal, hero["id"])
+        art = A.Art(img, scale=1)
+        art.text((60, 400), "#1", "jersey", 210 * slam(tt, 0.2, 1.8), A.BALL, anchor="ls", stroke=10, stroke_fill=BLACK)
+        stat_slam(art, hero["shown"], s["title"].upper(), SAFE_R - 170, 330, tt, 0.3, size=120, color=A.BALL)
+        name_block(art, hero["name"], hero["team"], 1290, tt, 0.2)
+        out = shaken(art.img, t, reveal)
+        return flash(out, t, reveal)
+    r.add(3.6, number_one)
+    r.outro("for a new NBA stat every day")
+    return r
 
 
 # ==================== DUN GECE ====================
@@ -170,135 +400,79 @@ def reel_recap(day):
     data = P.recap_data(day - timedelta(days=1))
     if data.get("pending") or not data["games"] or not data["top"]:
         return None
-    r = Reel(day.isoformat() + "-r1")
-    r.add(2.0, r.title_card(P._date_label(data["day"]), "Last night in the NBA", f"{len(data['games'])} games in fifteen seconds."))
-
     p = data["top"][0]
-    ph = photo(p["id"], 700)
-    lane = r.on_floor()
-    A.lane(lane, 140, 940, 1000, 230)
-    lane_img = lane.img
+    img_full = photo(p["id"], 800)
+    big = photo(p["id"], 1240)
+    sil = silhouette(big) if big else None
     blocks = P.stat_blocks(p)
+    r = Reel(day.isoformat() + "-rc")
 
-    def player(t, dur):
-        art = A.Art(lane_img, scale=1)
-        art.text((RW / 2, 180), "PLAYER OF THE NIGHT", "cond-x", 46, A.BALL, anchor="mm", spacing=6)
-        if ph:
-            y = 1000 - ph.height + 700 * (1 - ease(t / 0.6))
-            art.img.paste(ph, (int(RW / 2 - ph.width / 2), int(y)), ph)
-            art.rect((136, 996, 944, 1004), fill=A.WHITE)
-        k = ease((t - 0.35) / 0.5)
-        first = " ".join(w for w in p["name"].split()[:-1] if w not in P.SUFFIX).upper()
-        last = P.surname(p["name"]).upper()
-        x = 80 - 600 * (1 - k)
-        if first:
-            art.text((x, 1100), first, "jersey", 56, A.MUTED, anchor="ls")
-        art.text((x, 1100 + 128), last, "jersey", art.fit(last, "jersey", 136, RW - 160), A.PAINT, anchor="ls")
-        cw = (RW - 160) / 3
-        for i, (key, v) in enumerate(blocks):
-            c = ease((t - 0.8 - 0.15 * i) / 1.0)
-            if c <= 0:
-                continue
-            cx = 80 + cw * i + cw / 2
-            art.text((cx, 1420), str(round(v * c)), "jersey", 150, A.BALL if i == 0 else A.PAINT, anchor="ms")
-            art.text((cx, 1478), {"3PM": "THREES"}.get(key, P.STAT_WORDS[key].upper()), "cond-x", 36, A.MUTED, anchor="ms", spacing=3)
-        if t > 2.3:
-            res = f"{P.nick(p['team']).upper()} {p['own']}, {P.nick(p['opp']).upper()} {p['oppsc']}"
-            art.text((RW / 2, 1570), res, "cond-x", art.fit(res, "cond-x", 44, RW - 160, spacing=2), A.INK, anchor="ms", spacing=2)
+    def hook(t, dur):
+        img = spotlight()
+        if sil:
+            paste_c(img, sil, RW / 2, RH + 30, 1.0 + 0.04 * t)
+        art = A.Art(img, scale=1)
+        art.text((RW / 2, 230), "LAST NIGHT", "cond-x", 42, A.PEACH, anchor="ms", spacing=6)
+        cw = (SAFE_R - 80) / 3
+        for i, (k, v) in enumerate(blocks):
+            stat_slam(art, str(v), {"3PM": "THREES"}.get(k, P.STAT_WORDS[k].upper()), 80 + cw * i + cw / 2, 430, t, 0.1 + 0.28 * i, size=150)
+        if t > 1.0:
+            headline(art, "WHO DID THIS LAST NIGHT?", t, 1.0, 680, size=104)
+        sticker(art, "COMMENT YOUR GUESS", 1380, t, 1.5)
         return art
-    r.add(4.6, player)
+    r.add(2.8, hook)
+
+    col = P.colors(p["team"])[0]
+    st = Stripes(col)
+
+    def reveal(t, dur):
+        img = st.frame(t)
+        if img_full:
+            paste_c(img, img_full, RW / 2, 1230, 1.0 + 0.3 * (1 - ease(t / 0.3)))
+        confetti(img, t, 0.0, p["id"])
+        art = A.Art(img, scale=1)
+        cw = (SAFE_R - 80) / 3
+        for i, (k, v) in enumerate(blocks):
+            art.text((80 + cw * i + cw / 2, 290), str(v), "jersey", 100, A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+            art.text((80 + cw * i + cw / 2, 332), k, "cond-x", 30, A.PEACH, anchor="ms", spacing=3, stroke=3, stroke_fill=BLACK)
+        name_block(art, p["name"], None, 1270, t, 0.15)
+        if t > 0.5:
+            res = f"{P.nick(p['team']).upper()} {p['own']}, {P.nick(p['opp']).upper()} {p['oppsc']}"
+            art.text((70, 1500), res, "cond-x", art.fit(res, "cond-x", 46, SAFE_R - 80, spacing=2), A.WHITE, anchor="ls", spacing=2, stroke=3, stroke_fill=BLACK)
+        return flash(shaken(art.img, t, 0.0), t, 0.0)
+    r.add(2.6, reveal)
 
     m = data["model"]
     if m and m["upset"]:
         u = m["upset"]
-        pct = round(u["win_p"] * 100)
-        paper = r.on_paper().img
+        pct = u["win_p"]
+        stamp_img = A.stamp(["UPSET", f"THEY WON {max(u['hs'], u['as'])}-{min(u['hs'], u['as'])}"], color=A.BALL, angle=-9, size=70)
+        stamp_img = stamp_img.resize((stamp_img.width // A.S, stamp_img.height // A.S), Image.LANCZOS)
 
         def upset(t, dur):
-            art = A.Art(paper, scale=1)
-            art.text((RW / 2, 420), "UPSET OF THE NIGHT", "cond-x", 50, A.PAINT, anchor="mm", spacing=6)
-            v = round(pct * ease(t / 1.2))
-            art.text((RW / 2, 820), f"{v}%", "jersey", 380, A.BALL, anchor="ms")
-            where = "at the" if not u["winner_home"] else "at home against the"
-            for k, ln in enumerate(art.wrap(f"The {P.poss(u['winner'])} chance {where} {P.nick(u['loser'])}, per our model.", "sans-s", 48, RW - 200)):
-                art.text((RW / 2, 950 + k * 62), ln, "sans-s", 48, A.INK, anchor="ms")
-            if t > 1.5:
-                s = max(0.0, min(1.0, (t - 1.5) / 0.25))
-                art.text((RW / 2, 1240), f"THEY WON {max(u['hs'], u['as'])}-{min(u['hs'], u['as'])}", "jersey", int(70 + 30 * (1 - s)), A.PAINT, anchor="ms")
-            if t > 2.2:
-                rr, nn = m["record"]
-                art.text((RW / 2, 1380), f"The model went {rr}-{nn - rr} on the night.", "sans-m", 40, A.MUTED, anchor="ms")
-            return art
-        r.add(3.6, upset)
+            img = spotlight()
+            art = A.Art(img, scale=1)
+            headline(art, f"OUR MODEL GAVE THE {P.nick(u['winner']).upper()}", t, 0.0, 330, size=100)
+            cx, cy, rad = RW / 2, 1020, 330
+            box = (cx - rad, cy - rad, cx + rad, cy + rad)
+            art.arc(box, 180, 360, (70, 90, 120), 46)
+            k = ease((t - 0.5) / 0.9)
+            art.arc(box, 180, 180 + 180 * pct * k, A.BALL, 46)
+            ang = math.pi + math.pi * pct * k
+            art.line([(cx, cy), (cx + (rad - 70) * math.cos(ang), cy + (rad - 70) * math.sin(ang))], A.WHITE, 12)
+            art.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=A.WHITE)
+            art.text((cx, cy + 170), f"{round(pct * 100 * k)}%", "jersey", 170, A.WHITE, anchor="ms", stroke=8, stroke_fill=BLACK)
+            where = f"AT THE {P.nick(u['loser']).upper()}" if not u["winner_home"] else f"VS THE {P.nick(u['loser']).upper()}"
+            art.text((cx, cy + 240), where, "cond-x", 46, A.PEACH, anchor="ms", spacing=3)
+            out = art.img
+            if t > 1.6:
+                s2 = slam(t - 1.6, 0.18, 2.2)
+                sti = scaled(stamp_img, s2)
+                out.paste(sti, (int(cx - sti.width / 2), int(1440 - sti.height / 2)), sti)
+            return shaken(out, t, 1.6, 22)
+        r.add(3.2, upset)
 
-    games = data["games"]
-    rows = (m or {}).get("rows") or [{"home": g["home_team"], "away": g["away_team"], "hs": int(g["home_score"] or 0),
-                                      "as": int(g["away_score"] or 0)} for g in games]
-    paper2 = r.on_paper()
-    paper2.text((80, 330), "FINAL SCORES", "jersey", 110, A.PAINT, anchor="ls")
-    paper2.double_rule(370, x0=80, x1=RW - 80)
-    p2 = paper2.img
-    rh = min(112, 1150 / max(len(rows), 1))
-
-    def scores(t, dur):
-        art = A.Art(p2, scale=1)
-        for i, g in enumerate(rows):
-            k = ease((t - 0.1 * i) / 0.4)
-            if k <= 0:
-                continue
-            y = 430 + rh * i + rh / 2
-            dx = 700 * (1 - k)
-            A.chip(art, (80 + dx, y), g["away"], P.colors(g["away"])[0], size=min(40, rh * 0.38))
-            art.text((420 + dx, y + 2), str(g["as"]), "jersey", min(64, rh * 0.58), A.INK if g["as"] > g["hs"] else A.DIM, anchor="rm")
-            art.text((480 + dx, y), "@", "cond-b", 34, A.DIM, anchor="mm")
-            art.text((540 + dx, y + 2), str(g["hs"]), "jersey", min(64, rh * 0.58), A.INK if g["hs"] > g["as"] else A.DIM, anchor="lm")
-            A.chip(art, (RW - 80 + dx, y), g["home"], P.colors(g["home"])[0], size=min(40, rh * 0.38), anchor="r")
-            art.line([(80 + dx, y + rh / 2), (RW - 80 + dx, y + rh / 2)], A.RULE, 2)
-        return art
-    r.add(max(3.2, 0.1 * len(rows) + 2.2), scores)
-    r.end_card("Box scores, stats and playoff odds")
-    return r
-
-
-# ==================== GERI SAYIM ====================
-
-def reel_countdown(day):
-    s = P.stat_data(day)
-    if not s:
-        return None
-    r = Reel(day.isoformat() + "-r2")
-    r.add(2.3, r.title_card("STAT OF THE DAY", s["title"], s["sub"] + "."))
-    paper = r.on_paper().img
-    paint = r.on_paint(court=False).img
-    for rank in range(5, 0, -1):
-        p = s["top"][rank - 1]
-        ph = photo(p["id"], 820 if rank == 1 else 720)
-        num_end = p["value"]
-        dec = 0 if s["key"] == "dd" else 1 if "%" in p["shown"] or s["key"] in ("stocks", "greb", "bigast", "p36") else 2
-
-        def fn(t, dur, p=p, ph=ph, rank=rank, num_end=num_end, dec=dec):
-            top1 = rank == 1
-            art = A.Art(paint if top1 else paper, scale=1)
-            art.text((70, 400), f"#{rank}", "jersey", 360, (44, 82, 128) if top1 else A.RULE, anchor="ls")
-            if ph:
-                x = RW - ph.width + 80 + 700 * (1 - ease(t / 0.5))
-                art.img.paste(ph, (int(x), int(1260 - ph.height)), ph)
-            art.rect((0, 1260, RW, 1270), fill=A.BALL if top1 else A.PAINT)
-            k = ease((t - 0.2) / 0.45)
-            ink = A.WHITE if top1 else A.PAINT
-            first = " ".join(p["name"].split()[:-1]).upper()
-            last = P.surname(p["name"]).upper()
-            x = 80 - 600 * (1 - k)
-            art.text((x, 1360), first, "jersey", 52, A.PEACH if top1 else A.MUTED, anchor="ls")
-            art.text((x, 1470), last, "jersey", art.fit(last, "jersey", 120, RW - 160), ink, anchor="ls")
-            A.chip(art, (x, 1530), p["team"], P.colors(p["team"])[0], size=40)
-            c = ease((t - 0.45) / 0.8)
-            v = num_end * c
-            txt = (f"{v:.{dec}f}%" if "%" in p["shown"] else f"{v:.{dec}f}")
-            art.text((RW - 80, 1660), txt, "jersey", 150, A.BALL, anchor="rs")
-            return art
-        r.add(3.0 if rank == 1 else 1.9, fn)
-    r.end_card("Full player stats")
+    r.outro("for every NBA night in 15 seconds")
     return r
 
 
@@ -308,77 +482,87 @@ def reel_duel(day):
     d = F.duel_data(day)
     if not d:
         return None
-    r = Reel(day.isoformat() + "-r3")
     a, b = d["a"], d["b"]
     ca, cb = P.colors(a["team"])[0], P.colors(b["team"])[0]
-    pa, pb = photo(a["id"], 640), photo(b["id"], 640)
+    pa, pb = photo(a["id"], 600), photo(b["id"], 600)
+    sa_img, sb_img = Stripes(ca), Stripes(cb)
+    r = Reel(day.isoformat() + "-du")
 
     def intro(t, dur):
-        art = A.Art(Image.new("RGB", (RW, RH), ca), scale=1)
-        cut = ease(t / 0.4)
-        art.d.polygon([(RW, 0), (RW, RH), (RW * (1 - cut * 0.5) - 120, RH), (RW * (1 - cut * 0.5) + 120, 0)], fill=cb)
-        k = ease((t - 0.15) / 0.5)
+        left, right = sa_img.frame(t), sb_img.frame(t)
+        img = left.copy()
+        mask = Image.new("L", (RW, RH), 0)
+        cut = ease(t / 0.3)
+        ImageDraw.Draw(mask).polygon([(RW, 0), (RW, RH), (RW * (1 - 0.5 * cut) - 130, RH), (RW * (1 - 0.5 * cut) + 130, 0)], fill=255)
+        img.paste(right, (0, 0), mask)
+        k = ease((t - 0.1) / 0.35)
         if pa:
-            art.img.paste(pa, (int(-pa.width * 0.12 - 500 * (1 - k)), int(980 - pa.height)), pa)
+            img.paste(pa, (int(-60 - 500 * (1 - k)), int(1010 - pa.height)), pa)
         if pb:
-            art.img.paste(pb, (int(RW - pb.width * 0.88 + 500 * (1 - k)), int(1520 - pb.height)), pb)
-        art.text((60, 1070), P.surname(a["name"]).upper(), "jersey", art.fit(P.surname(a["name"]).upper(), "jersey", 100, 560), A.on(ca), anchor="ls")
-        art.text((RW - 60, 1610), P.surname(b["name"]).upper(), "jersey", art.fit(P.surname(b["name"]).upper(), "jersey", 100, 560), A.on(cb), anchor="rs")
-        s = back((t - 0.5) / 0.35)
+            img.paste(pb, (int(RW - pb.width + 60 + 500 * (1 - k)), int(1460 - pb.height)), pb)
+        art = A.Art(img, scale=1)
+        headline(art, "WHO'S BETTER?", t, 0.0, 230, size=104)
+        art.text((60, 1070), P.surname(a["name"]).upper(), "jersey", art.fit(P.surname(a["name"]).upper(), "jersey", 92, 520), A.WHITE, anchor="ls", stroke=6, stroke_fill=BLACK)
+        art.text((SAFE_R, 1530), P.surname(b["name"]).upper(), "jersey", art.fit(P.surname(b["name"]).upper(), "jersey", 92, 520), A.WHITE, anchor="rs", stroke=6, stroke_fill=BLACK)
+        s = back((t - 0.45) / 0.3)
         if s > 0:
-            rr = 110 * s
-            art.ellipse((RW / 2 - rr, 1180 - rr, RW / 2 + rr, 1180 + rr), fill=A.BALL, outline=A.WHITE, width=8)
-            art.text((RW / 2, 1182), "VS", "jersey", int(90 * s) or 1, A.WHITE, anchor="mm")
-        art.text((RW / 2, 230), "PLAYER DUEL", "cond-x", 50, A.WHITE, anchor="mm", spacing=8)
+            rr = 105 * s
+            art.ellipse((RW / 2 - rr, 1170 - rr, RW / 2 + rr, 1170 + rr), fill=A.BALL, outline=A.WHITE, width=8)
+            art.text((RW / 2, 1172), "VS", "jersey", max(1, int(86 * s)), A.WHITE, anchor="mm")
+        sticker(art, "COMMENT YOUR PICK", 1660 - 260, t, 1.1)
         return art
-    r.add(2.6, intro)
+    r.add(2.3, intro)
 
-    paper = r.on_paper()
-    for x, p in ((80, a), (RW - 80, b)):
-        dsc = disc(p["id"], 150)
-        if dsc:
-            paper.img.paste(dsc, (int(x - (0 if x < RW / 2 else 150)), 250), dsc)
-        paper.text((x, 450), P.surname(p["name"]).upper(), "jersey", 52, A.PAINT, anchor="ls" if x < RW / 2 else "rs")
-    paper.text((RW / 2, 330), "VS", "jersey", 60, A.BALL, anchor="mm")
-    pimg = paper.img
+    da, db_ = P.face_disc(_src(a["id"]), 150 / A.S) if _src(a["id"]) else None, P.face_disc(_src(b["id"]), 150 / A.S) if _src(b["id"]) else None
+    rows = d["rows"]
+    per = 0.78
 
-    def stats(t, dur):
-        art = A.Art(pimg, scale=1)
-        rh = 150
-        for i, row in enumerate(d["rows"]):
-            k = ease((t - 0.55 * i) / 0.5)
-            if k <= 0:
-                continue
-            y = 560 + rh * i
-            art.text((RW / 2, y + 20), row["k"], "cond-x", 40, A.MUTED, anchor="mm", spacing=3)
-            tot = (abs(row["va"]) + abs(row["vb"])) or 1
-            half = RW / 2 - 100
-            wa, wb = half * abs(row["va"]) / tot * k, half * abs(row["vb"]) / tot * k
-            art.rect((RW / 2 - 12 - wa, y + 50, RW / 2 - 12, y + 80), fill=A.BALL if row["win"] == "a" and k >= 1 else A.PAINT)
-            art.rect((RW / 2 + 12, y + 50, RW / 2 + 12 + wb, y + 80), fill=A.BALL if row["win"] == "b" and k >= 1 else A.PAINT)
-            art.text((80, y + 20), row["a"], "jersey", 60, A.INK if row["win"] == "a" else A.DIM, anchor="lm")
-            art.text((RW - 80, y + 20), row["b"], "jersey", 60, A.INK if row["win"] == "b" else A.DIM, anchor="rm")
+    def rounds(t, dur):
+        i = min(int(t / per), len(rows) - 1)
+        tt = t - i * per
+        row = rows[i]
+        sa = sum(1 for x in rows[:i] if x["win"] == "a") + (1 if row["win"] == "a" and tt > 0.5 else 0)
+        sb = sum(1 for x in rows[:i] if x["win"] == "b") + (1 if row["win"] == "b" and tt > 0.5 else 0)
+        img = spotlight()
+        if da:
+            img.paste(da, (80, 170), da)
+        if db_:
+            img.paste(db_, (SAFE_R - 150, 170), db_)
+        art = A.Art(img, scale=1)
+        art.text((155, 380), P.surname(a["name"]).upper(), "cond-x", 38, A.WHITE, anchor="ms", spacing=2)
+        art.text((SAFE_R - 75, 380), P.surname(b["name"]).upper(), "cond-x", 38, A.WHITE, anchor="ms", spacing=2)
+        art.text(((155 + SAFE_R - 75) / 2, 300), f"{sa} - {sb}", "jersey", 120, A.BALL, anchor="ms", stroke=6, stroke_fill=BLACK)
+        art.text((RW / 2 - 40, 620), f"ROUND {i + 1}", "cond-x", 44, A.PEACH, anchor="ms", spacing=5)
+        art.text((RW / 2 - 40, 760), row["k"], "jersey", 130 * slam(tt, 0.18, 1.5), A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+        k = ease(tt / 0.45)
+        for side, cx in (("a", 270), ("b", SAFE_R - 190)):
+            v = row["va"] if side == "a" else row["vb"]
+            txt = f"{v * k:.1f}"
+            won = row["win"] == side and tt > 0.5
+            art.text((cx, 1060), txt, "jersey", 140 * (slam(tt - 0.5, 0.16, 1.4) if won else 1), A.BALL if won else A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+            if won:
+                art.d.polygon([(cx - 60, 860), (cx - 60, 800), (cx - 30, 830), (cx, 790), (cx + 30, 830), (cx + 60, 800), (cx + 60, 860)], fill=(255, 214, 64))
         return art
-    r.add(0.55 * len(d["rows"]) + 1.6, stats)
+    r.add(per * len(rows), rounds)
 
     sa, sb = d["score"]
     lead = a if sa > sb else b if sb > sa else None
-    paint = r.on_paint().img
+    win = lead or a
+    stw = Stripes(P.colors(win["team"])[0])
+    wimg = photo(win["id"], 780)
 
     def verdict(t, dur):
-        art = A.Art(paint, scale=1)
-        s = back(t / 0.4)
-        if lead:
-            art.text((RW / 2, 560), P.surname(lead["name"]).upper(), "jersey", art.fit(P.surname(lead["name"]).upper(), "jersey", 140, RW - 160), A.WHITE, anchor="ms")
-            art.text((RW / 2, 680), "TAKES IT", "jersey", 90, A.PEACH, anchor="ms")
-        else:
-            art.text((RW / 2, 620), "DEAD EVEN", "jersey", 140, A.WHITE, anchor="ms")
-        art.text((RW / 2, 930), f"{max(sa, sb)}-{min(sa, sb)}", "jersey", max(1, int(260 * s)), A.BALL, anchor="ms")
-        if t > 0.8:
-            art.text((RW / 2, 1040), "Who are you taking?", "sans-s", 50, A.WHITE, anchor="ms")
-        return art
+        img = stw.frame(t)
+        if wimg:
+            paste_c(img, wimg, RW / 2 - 40, 1320, 1.0 + 0.3 * (1 - ease(t / 0.3)))
+        confetti(img, t, 0.0, win["id"])
+        art = A.Art(img, scale=1)
+        headline(art, f"{P.surname(win['name']).upper()} WINS {max(sa, sb)}-{min(sa, sb)}" if lead else f"DEAD EVEN {sa}-{sb}", t, 0.05, 280, size=104)
+        if t > 0.6:
+            art.text((RW / 2 - 40, 1440), "AGREE?", "jersey", 110 * slam(t - 0.6, 0.2, 1.6), A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+        return flash(shaken(art.img, t, 0.0), t, 0.0)
     r.add(2.2, verdict)
-    r.end_card("Full player stats")
+    r.outro("for a new NBA stat every day")
     return r
 
 
@@ -388,54 +572,64 @@ def reel_slate(day):
     s = F.slate_data(day)
     if not s:
         return None
-    r = Reel(day.isoformat() + "-r4")
-    r.add(2.0, r.title_card("TONIGHT", f"{len(s['games'])} games tonight", "Win chances from the HoopLife Elo model.", bg="paint"))
-    paper = r.on_paper()
-    paper.text((80, 300), "THE ODDS", "jersey", 110, A.PAINT, anchor="ls")
-    paper.double_rule(340, x0=80, x1=RW - 80)
-    pimg = paper.img
+    r = Reel(day.isoformat() + "-sl")
+    f = s["flip"]
+
+    def hook(t, dur):
+        art = A.Art(spotlight(), scale=1)
+        headline(art, f"{len(s['games'])} GAMES TONIGHT. ONE IS A COIN FLIP.", t, 0.0, 420, size=118)
+        w = abs(math.cos(t * 7)) * 170 + 6
+        art.ellipse((RW / 2 - w, 1080 - 170, RW / 2 + w, 1080 + 170), fill=(255, 196, 60), outline=(150, 100, 10), width=10)
+        return art
+    r.add(2.2, hook)
+
     rows = s["games"]
-    rh = min(250, 1250 / len(rows))
+    rh = min(260, 1150 / len(rows))
 
     def odds(t, dur):
-        art = A.Art(pimg, scale=1)
+        art = A.Art(spotlight(), scale=1)
+        art.text((RW / 2, 260), "WIN CHANCES · HOOPLIFE MODEL", "cond-x", 40, A.PEACH, anchor="ms", spacing=4)
         for i, g in enumerate(rows):
-            k = ease((t - 0.12 * i) / 0.6)
+            k = ease((t - 0.08 * i) / 0.5)
             if k <= 0:
                 continue
-            y = 400 + rh * i
-            cs = min(52, rh * 0.3)
-            A.chip(art, (80, y + rh * 0.3), g["away"], P.colors(g["away"])[0], size=cs)
-            A.chip(art, (RW - 80, y + rh * 0.3), g["home"], P.colors(g["home"])[0], size=cs, anchor="r")
-            art.text((RW / 2, y + rh * 0.3), f"{g['tip']} ET", "cond-b", min(44, rh * 0.26), A.MUTED, anchor="mm")
+            y = 340 + rh * i
+            cs = min(56, rh * 0.24)
+            ca_, cb_ = P.colors(g["away"])[0], P.colors(g["home"])[0]
+            A.chip(art, (70, y + rh * 0.28), g["away"], ca_, size=cs)
+            A.chip(art, (SAFE_R, y + rh * 0.28), g["home"], cb_, size=cs, anchor="r")
+            art.text((RW / 2 - 70, y + rh * 0.28), f"{g['tip']} ET", "cond-b", min(40, rh * 0.24), A.WHITE, anchor="mm")
             pa = 0.5 + (1 - g["p_home"] - 0.5) * k
-            mid = 80 + (RW - 160) * pa
-            bh = min(64, rh * 0.26)
+            mid = 70 + (SAFE_R - 70) * pa
+            bh = min(72, rh * 0.3)
             yb = y + rh * 0.66
-            art.rect((80, yb - bh / 2, mid, yb + bh / 2), fill=P.colors(g["away"])[0])
-            art.rect((mid, yb - bh / 2, RW - 80, yb + bh / 2), fill=P.colors(g["home"])[0])
+            art.rect((70, yb - bh / 2, mid, yb + bh / 2), fill=ca_)
+            art.rect((mid, yb - bh / 2, SAFE_R, yb + bh / 2), fill=cb_)
             if k >= 1:
-                art.text((92, yb + 1), f"{round((1 - g['p_home']) * 100)}%", "cond-x", bh * 0.85, A.on(P.colors(g["away"])[0]), anchor="lm")
-                art.text((RW - 92, yb + 1), f"{round(g['p_home'] * 100)}%", "cond-x", bh * 0.85, A.on(P.colors(g["home"])[0]), anchor="rm")
+                art.text((84, yb + 1), f"{round((1 - g['p_home']) * 100)}%", "cond-x", bh * 0.85, A.on(ca_), anchor="lm")
+                art.text((SAFE_R - 14, yb + 1), f"{round(g['p_home'] * 100)}%", "cond-x", bh * 0.85, A.on(cb_), anchor="rm")
         return art
-    r.add(0.12 * len(rows) + 2.6, odds)
+    r.add(0.08 * len(rows) + 2.0, odds)
 
-    f = s["flip"]
     ca, cb = P.colors(f["away"])[0], P.colors(f["home"])[0]
+    s1, s2 = Stripes(ca), Stripes(cb)
 
     def flip(t, dur):
-        art = A.Art(Image.new("RGB", (RW, RH), ca), scale=1)
-        art.rect((0, RH / 2, RW, RH), fill=cb)
-        art.text((RW / 2, 260), "COIN FLIP OF THE NIGHT", "cond-x", 50, A.on(ca), anchor="mm", spacing=5)
+        img = s1.frame(t)
+        img.paste(s2.frame(t).crop((0, RH // 2, RW, RH)), (0, RH // 2))
+        art = A.Art(img, scale=1)
+        headline(art, "THE COIN FLIP", t, 0.0, 260, size=100)
         k = ease(t / 1.0)
-        art.text((RW / 2, 640), P.nick(f["away"]).upper(), "jersey", art.fit(P.nick(f["away"]).upper(), "jersey", 120, RW - 160), A.on(ca), anchor="ms")
-        art.text((RW / 2, 860), f"{round((1 - f['p_home']) * 100 * k)}%", "jersey", 200, A.on(ca), anchor="ms")
-        art.text((RW / 2, 1240), f"{round(f['p_home'] * 100 * k)}%", "jersey", 200, A.on(cb), anchor="ms")
-        art.text((RW / 2, 1420), P.nick(f["home"]).upper(), "jersey", art.fit(P.nick(f["home"]).upper(), "jersey", 120, RW - 160), A.on(cb), anchor="ms")
-        A.ball(art, RW / 2, RH / 2, 70 * (0.6 + 0.4 * abs(math.cos(t * 6))))
+        art.text((RW / 2 - 40, 640), P.nick(f["away"]).upper(), "jersey", art.fit(P.nick(f["away"]).upper(), "jersey", 120, SAFE_R - 100), A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+        art.text((RW / 2 - 40, 850), f"{round((1 - f['p_home']) * 100 * k)}%", "jersey", 190, A.WHITE, anchor="ms", stroke=8, stroke_fill=BLACK)
+        art.text((RW / 2 - 40, 1230), f"{round(f['p_home'] * 100 * k)}%", "jersey", 190, A.WHITE, anchor="ms", stroke=8, stroke_fill=BLACK)
+        art.text((RW / 2 - 40, 1400), P.nick(f["home"]).upper(), "jersey", art.fit(P.nick(f["home"]).upper(), "jersey", 120, SAFE_R - 100), A.WHITE, anchor="ms", stroke=7, stroke_fill=BLACK)
+        w = abs(math.cos(t * 7)) * 80 + 4
+        art.ellipse((RW / 2 - 40 - w, RH / 2 - 80, RW / 2 - 40 + w, RH / 2 + 80), fill=(255, 196, 60), outline=(150, 100, 10), width=6)
+        sticker(art, "WHO YOU GOT?", 1520 - 30, t, 1.2)
         return art
-    r.add(2.6, flip)
-    r.end_card("Odds for every game")
+    r.add(2.8, flip)
+    r.outro("for tonight's odds every day")
     return r
 
 
@@ -443,10 +637,10 @@ def reel_slate(day):
 
 BUILDERS = {"recap": reel_recap, "countdown": reel_countdown, "duel": reel_duel, "slate": reel_slate}
 CAPTIONS = {
-    "recap": lambda day: "Last night in the NBA, in fifteen seconds. Player of the night, the upset our model missed, every final.",
-    "countdown": lambda day: "Stat of the day, counted down from five to one.",
-    "duel": lambda day: "Two players, seven stats, one winner.",
-    "slate": lambda day: "Tonight's games and our model's odds. Who are you taking in the coin flip?",
+    "recap": lambda day: "Who did this last night? Guess before the reveal, then tell us in the comments.",
+    "countdown": lambda day: "Guess number one before the reveal. Comment your pick.",
+    "duel": lambda day: "Seven rounds, one winner. Who are you taking?",
+    "slate": lambda day: "Tonight's games and our model's odds. Who wins the coin flip?",
 }
 _CACHE = {}
 _LOCK = threading.Lock()
