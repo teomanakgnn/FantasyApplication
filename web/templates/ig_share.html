@@ -69,7 +69,7 @@ pre { white-space:pre-wrap; font:14px/1.45 "Work Sans", sans-serif; background:#
   <p class="status" aria-live="polite"></p>
   <details><summary>Caption</summary><pre class="cap">{{ p.caption }}</pre></details>
   {% else %}
-  <p class="wait">{% if p.slot == 'reel' %}The Reel is being made, about two minutes. Refresh the page.{% else %}Not ready yet: last night's games may still be going. Refresh in a few minutes.{% endif %}</p>
+  <p class="wait">{% if p.slot == 'reel' %}Today's Reel arrives around 10:30 UTC (13:30 TR). Refresh then.{% else %}Not ready yet: last night's games may still be going. Refresh in a few minutes.{% endif %}</p>
   {% endif %}
 </section>
 {% endfor %}

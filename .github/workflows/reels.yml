@@ -1,0 +1,30 @@
+name: reels
+
+# Gunun Instagram reel'i: burada uretilir (sitenin sunucusunu yormasin), siteye yuklenir.
+# 10:15 UTC: ABD'deki dunku maclar coktan bitmis olur. Elle de calistirilabilir.
+on:
+  schedule:
+    - cron: "15 10 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Gun (YYYY-MM-DD), bos ise bugun"
+        required: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: reels
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Make and upload today's reel
+        run: python scripts/make_reel.py ${{ github.event.inputs.day && format('--day {0}', github.event.inputs.day) || '' }}
+        env:
+          IG_SHARE_KEY: ${{ secrets.IG_SHARE_KEY }}
+          SKIP_WARMUP: "1"

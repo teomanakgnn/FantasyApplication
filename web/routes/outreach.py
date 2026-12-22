@@ -169,7 +169,7 @@ def instagram_image(request: Request, day: str, name: str):
 
 @router.get("/ig/{day}/reel.mp4")
 def instagram_reel(request: Request, day: str):
-    """Gunun reel videosu (hazir degilse 404; uretim arka planda)."""
+    """Gunun reel videosu (henuz yuklenmediyse 404)."""
     from fastapi import HTTPException
     from fastapi.responses import Response
     from services import ig_reels, instagram
@@ -180,6 +180,25 @@ def instagram_reel(request: Request, day: str):
     if not reel:
         raise HTTPException(404)
     return Response(reel["video"], media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
+
+
+@router.post("/api/ig/reel")
+async def instagram_reel_upload(request: Request):
+    """GitHub Actions'in urettigi reel'i al (gizli anahtarla)."""
+    import base64
+    from fastapi import HTTPException
+    from services import ig_reels
+    body = await request.json()
+    if not _share_ok(request, request.headers.get("x-key", "")):
+        raise HTTPException(404)
+    d = _ig_day(body.get("day"))
+    if not d or body.get("kind") not in ig_reels.BUILDERS:
+        raise HTTPException(400, "bad day or kind")
+    video = base64.b64decode(body.get("video") or "")
+    if len(video) < 10000 or len(video) > 30_000_000:
+        raise HTTPException(400, "bad video")
+    ig_reels.store(d, body["kind"], str(body.get("caption") or "")[:2200], video)
+    return {"ok": True, "bytes": len(video)}
 
 
 def _ig_page(request, notice=None, error=None):
@@ -269,7 +288,7 @@ def _share_posts():
         else:
             item["title"] = "Post"
         out.append(item)
-    reel = ig_reels.get(day)                          # yoksa arka planda uretmeye baslar
+    reel = ig_reels.get(day)                          # GitHub Actions her gun ~10:30 UTC'de yukler
     entry = instagram.log(day, "reel") or {}
     item = {"id": f"{day.isoformat()}-reel", "day": day.isoformat(), "slot": "reel", "when": "Reel · any time, best in the US evening",
             "done": entry.get("status") == "shared", "ready": bool(reel), "images": [], "title": "Reel"}

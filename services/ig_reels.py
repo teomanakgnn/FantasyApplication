@@ -7,8 +7,9 @@ Format haftanin gunune gore doner (her biri haftada iki kez, pazar bir kez slate
   duel       Iki oyuncu: bolunmus ekran, istatistik cubuklari tek tek dolar, kazanan
   slate      Bu gecenin maclari ve model sanslari, gecenin yazi-turasi
 
-Kareler Pillow ile cizilip ffmpeg'e (imageio-ffmpeg paketindeki ikili) boru ile verilir. Hazir video bellekte
-ve diskte (/tmp) tutulur; ilk istekte arka planda uretilir (paylun cpu'da ~1 dk).
+Kareler Pillow ile cizilip ffmpeg'e (imageio-ffmpeg paketindeki ikili) boru ile verilir. Video sitenin sunucusunda
+URETILMEZ (Python kilidi yuzunden site dakikalarca yavasliyordu): GitHub Actions her gun scripts/make_reel.py ile
+uretir ve /api/ig/reel'e yukler; site veritabanindan (app_settings "ig_reel:{gun}") okuyup sunar.
 """
 import math
 import os
@@ -448,9 +449,7 @@ CAPTIONS = {
     "slate": lambda day: "Tonight's games and our model's odds. Who are you taking in the coin flip?",
 }
 _CACHE = {}
-_BUSY = {}
 _LOCK = threading.Lock()
-_DIR = os.path.join(tempfile.gettempdir(), "hl_reels")
 
 
 def kind_for(day):
@@ -465,7 +464,9 @@ def _caption(kind, day, extra=""):
     return "\n".join(lines)
 
 
-def _produce(day):
+def produce(day):
+    """Gunun reel'ini cizip kodlar: {kind, video, caption}. AGIR: sitenin sunucusunda calistirma
+    (Python kilidi yuzunden site yavaslar). GitHub Actions'ta scripts/make_reel.py ile calisir."""
     kind = kind_for(day)
     order = [kind] + [k for k in ("countdown", "duel", "slate", "recap") if k != kind]
     for k in order:
@@ -482,59 +483,47 @@ def _produce(day):
             elif k == "duel":
                 d = F.duel_data(day)
                 extra = f"{d['a']['name']} vs {d['b']['name']}, the top two in {d['cat']['title'].lower()}." if d else ""
-            return {"kind": k, "video": reel.render(), "caption": _caption(k, day, extra), "title": f"Reel: {k}"}
+            return {"kind": k, "video": reel.render(), "caption": _caption(k, day, extra)}
     return None
 
 
-def get(day, wait=False):
-    """Hazir reel {kind, video, caption} ya da None. Yoksa arka planda uretmeye baslar."""
+def store(day, kind, caption, video):
+    """Hazir videoyu veritabanina yaz (sunucu yeniden baslasa da kalsin) ve bellege al."""
+    import base64
+    import json
+    from services.database import db
+    key = day.isoformat()
+    item = {"kind": kind, "video": video, "caption": caption, "title": f"Reel: {kind}"}
+    if db.available:
+        db.set_setting(f"ig_reel:{key}", json.dumps({"kind": kind, "caption": caption,
+                                                     "video": base64.b64encode(video).decode("ascii")}))
+        for row in db.settings_like("ig_reel:", 30)[7:]:            # bir haftadan eskiler silinir
+            db.set_setting(row["key"], "")
+    with _LOCK:
+        _CACHE[key] = item
+    return item
+
+
+def get(day):
+    """Hazir reel {kind, video, caption, title} ya da None. Burada video URETILMEZ."""
+    import base64
+    import json
+    from services.database import db
     key = day.isoformat()
     with _LOCK:
         hit = _CACHE.get(key)
-        if hit:
-            return hit
-        busy = _BUSY.get(key)
-    path = os.path.join(_DIR, f"{key}.mp4")
-    if os.path.exists(path) and os.path.exists(path + ".txt"):
-        try:
-            with open(path, "rb") as f, open(path + ".txt", encoding="utf-8") as c:
-                kind, _, caption = c.read().partition("\n")
-                hit = {"kind": kind, "video": f.read(), "caption": caption, "title": f"Reel: {kind}"}
-            with _LOCK:
-                _CACHE[key] = hit
-            return hit
-        except OSError:
-            pass
-    if busy and busy.is_alive():
-        if wait:
-            busy.join()
-            return _CACHE.get(key)
+    if hit:
+        return hit
+    raw = db.setting(f"ig_reel:{key}") if db.available else None
+    if not raw:
         return None
-
-    def run():
-        t0 = time.time()
-        try:
-            out = _produce(day)
-        except Exception as exc:
-            print(f"reel failed: {exc}")
-            out = None
-        if out:
-            os.makedirs(_DIR, exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(out["video"])
-            with open(path + ".txt", "w", encoding="utf-8") as f:
-                f.write(out["kind"] + "\n" + out["caption"])
-            with _LOCK:
-                _CACHE[key] = out
-                for k in [k for k in _CACHE if k < (day - timedelta(days=3)).isoformat()]:
-                    _CACHE.pop(k, None)
-            print(f"reel {key} {out['kind']}: {len(out['video']) // 1024} KB in {time.time() - t0:.0f}s")
-
-    th = threading.Thread(target=run, daemon=True, name=f"reel-{key}")
+    try:
+        d = json.loads(raw)
+        item = {"kind": d["kind"], "caption": d["caption"], "video": base64.b64decode(d["video"]), "title": f"Reel: {d['kind']}"}
+    except (ValueError, KeyError):
+        return None
     with _LOCK:
-        _BUSY[key] = th
-    th.start()
-    if wait:
-        th.join()
-        return _CACHE.get(key)
-    return None
+        _CACHE[key] = item
+        for k in [k for k in _CACHE if k < (day - timedelta(days=3)).isoformat()]:
+            _CACHE.pop(k, None)
+    return item

@@ -129,7 +129,7 @@ def test_share_page_needs_key_and_marks_shared(fake, monkeypatch):
     post = {"kind": "grid", "title": "3x3 Grid #1", "images": [bytes([0xFF, 0xD8, 1]), bytes([0xFF, 0xD8, 2])], "caption": "Hi"}
     monkeypatch.setattr(ig, "build", lambda day, slot: post)
     from services import ig_reels
-    monkeypatch.setattr(ig_reels, "get", lambda day, wait=False: None)       # testte video uretilmesin
+    monkeypatch.setattr(ig_reels, "get", lambda day: None)
     c = TestClient(app)
     assert c.get("/share/ig").status_code == 404
     assert c.get("/share/ig?k=wrong").status_code == 404
