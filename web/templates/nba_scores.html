@@ -17,7 +17,7 @@
   <a class="btn btn-sm btn-ghost" href="/nba/scores?date={{ next.isoformat() }}">{{ next.strftime('%b') }} {{ next.day }} &rarr;</a>
   {% if games|selectattr('watch')|list %}<button type="button" class="btn btn-sm btn-ghost nb-spoil-btn" id="spoilBtn" aria-pressed="false">Spoiler-free: off</button>{% endif %}
 </nav>
-{% if games|selectattr('watch')|list %}<p class="small muted nb-watch-note">Finished games get a spoiler-free <b>watch rating</b> from 1 to 10: how close it stayed, how late it was decided, comebacks, overtime and big individual nights. Turn on spoiler-free to hide the scores and pick a replay.</p>{% endif %}
+{% if games|selectattr('watch')|list %}<p class="small muted nb-watch-note">Finished games get a spoiler-free <b>watch rating</b> from 1 to 10: how close it stayed, how late it was decided, comebacks, overtime and big individual nights. Turn on spoiler-free to hide the scores, or open the <a href="/nba/replays">Replay Guide</a>: ratings only, never a score.</p>{% endif %}
 
 {% if not games %}
 <div class="empty">No NBA games on {{ nice }}.</div>

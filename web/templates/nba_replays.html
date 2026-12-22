@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% set nice = day.strftime('%A, %B ') ~ day.day %}
+{% block title %}NBA Replay Guide - Which Games to Watch, No Spoilers · {{ nice }}{% endblock %}
+{% block description %}Spoiler-free NBA replay guide for {{ nice }}: every finished game rated 1 to 10 for how watchable it was, with no scores and no winners.{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}">
+<style>
+.rp-list { display: grid; gap: 10px; }
+.rp-game { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; align-items: center; padding: 12px 14px; }
+.rp-teams { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 0; }
+.rp-teams img { width: 28px; height: 28px; }
+.rp-teams .at { color: var(--muted); font-weight: 500; }
+.rp-score { text-align: center; min-width: 74px; }
+.rp-score b { display: block; font-size: 1.7rem; line-height: 1; }
+.rp-score span { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.rp-tags { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.rp-tags small { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .72rem; font-weight: 600; }
+.rp-links { grid-column: 1 / -1; font-size: .78rem; }
+.rp-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.rp-bar i { display: block; height: 100%; background: var(--brand); }
+.rp-game.top .rp-score b { color: var(--brand); }
+.rp-day { font-size: .72rem; color: var(--muted); font-weight: 600; }
+</style>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Spoiler-free</div>
+  <h1>Replay Guide <span class="dim">· {{ nice }}</span></h1>
+  <p>Every finished game rated 1 to 10 for how much fun it was to watch: how close it stayed, how late it was decided, comebacks, overtime and big individual nights. No scores, no winners. Pick a replay and enjoy it.</p>
+</div>
+<nav class="nb-days">
+  <a class="btn btn-sm btn-ghost" href="/nba/replays?date={{ prev.isoformat() }}">&larr; {{ prev.strftime('%b') }} {{ prev.day }}</a>
+  {% if next %}<a class="btn btn-sm btn-ghost" href="/nba/replays?date={{ next.isoformat() }}">{{ next.strftime('%b') }} {{ next.day }} &rarr;</a>{% endif %}
+</nav>
+
+{% macro row(g, show_day=False, top=False) %}
+<div class="card rp-game {{ 'top' if top }}">
+  <div class="rp-teams"><img src="{{ g.away_logo }}" alt="" loading="lazy">{{ g.away_nick }} <span class="at">at</span> <img src="{{ g.home_logo }}" alt="" loading="lazy">{{ g.home_nick }}{% if show_day %} <span class="rp-day">· {{ g.day.strftime('%a %b') }} {{ g.day.day }}</span>{% endif %}</div>
+  <div class="rp-score">{% if g.watch %}<b>{{ g.watch.score }}</b><span>{{ g.watch.label }}</span>{% else %}<span>Rating soon</span>{% endif %}</div>
+  {% if g.watch %}<div class="rp-bar"><i style="width:{{ (g.watch.score * 10)|round|int }}%"></i></div>{% endif %}
+  {% if g.watch and g.watch.tags %}<div class="rp-tags">{% for t in g.watch.tags %}<small>{{ t }}</small>{% endfor %}</div>{% endif %}
+  <div class="rp-links muted"><a href="{{ g.page }}" rel="nofollow">Box score</a> (shows the score)</div>
+</div>
+{% endmacro %}
+
+{% if games %}
+<div class="rp-list">{% for g in games %}{{ row(g, top=loop.first and g.watch and g.watch.score >= 7) }}{% endfor %}</div>
+{% else %}
+<div class="empty">No finished games on {{ nice }}.</div>
+{% endif %}
+
+{% if best %}
+<h2 style="margin-top:22px">Best of the last week</h2>
+<p class="small muted">The highest-rated games of the past seven days. Still no scores.</p>
+<div class="rp-list">{% for g in best %}{{ row(g, show_day=True) }}{% endfor %}</div>
+{% endif %}
+
+<p class="small muted" style="margin-top:16px">More: <a href="/nba/scores">NBA scores</a> (with scores) · <a href="/nba/standings">standings</a> · <a href="/nba/forecast">playoff odds</a></p>
+{% endblock %}

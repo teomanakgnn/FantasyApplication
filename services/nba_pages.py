@@ -172,7 +172,16 @@ def game(game_id):
                 s["sy"] = round(min(35.5, max(.5, s["y"] + 5.25)), 2)
                 ch["shots"].append(s)
 
-    return {"id": str(game_id), "away": away, "home": home, "when": when, "final": final, "started": started,
+    # Takim toplamlari (sut haritasinin altindaki ikinci satir): serbest atis, top kaybi, ribaunt
+    def _num(v):
+        try:
+            return int(float(str(v).split("-")[0]))
+        except (TypeError, ValueError):
+            return 0
+    totals = {abbr: {k: sum(_num(r.get(k)) for r in lst) for k in ("FTM", "FTA", "TO", "REB", "OREB")}
+              for abbr, lst in by_team.items()}
+
+    return {"id": str(game_id), "away": away, "home": home, "when": when, "final": final, "started": started, "totals": totals,
             "detail": st.get("shortDetail") or st.get("description") or "", "state": st.get("state"),
             "venue": venue.get("fullName"), "city": ", ".join(x for x in ((venue.get("address") or {}).get("city"),
                                                                          (venue.get("address") or {}).get("state")) if x),

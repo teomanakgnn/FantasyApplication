@@ -110,6 +110,7 @@ NAV = [
     {"key": "daily", "label": "Daily games", "open": True, "items": DAILY_GAMES},
     {"key": "nba", "label": "NBA", "open": True, "items": [
         ("scores", "/nba/scores", "Scores"),
+        ("replays", "/nba/replays", "Replay Guide"),
         ("standings", "/nba/standings", "Standings"),
         ("forecast", "/nba/forecast", "Playoff Odds"),
         ("stats", "/nba/stats/players", "Stats"),

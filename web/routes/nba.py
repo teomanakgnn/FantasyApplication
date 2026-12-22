@@ -49,6 +49,35 @@ def scores(request: Request, date: str = ""):
                   canonical="/nba/scores" if day == today or not date else f"/nba/scores?date={day.isoformat()}")
 
 
+@router.get("/nba/replays")
+def replays(request: Request, date: str = ""):
+    """Spoilersiz izleme rehberi: biten maclar yalnizca izlenme puaniyla (skor ve kazanan yok)."""
+    from services import watchability
+    today = nb.today_et()
+    day = _parse(date)
+    if not day:                     # bugun biten mac yoksa dun
+        day = today if any(g["final"] for g in nb.games_on(today)) else today - timedelta(days=1)
+    finals = [g for g in nb.games_on(day) if g["final"]]
+    got = watchability.ratings([g["game_id"] for g in finals], timeout=4)
+    for g in finals:
+        g["watch"] = got.get(g["game_id"])
+    finals.sort(key=lambda g: -((g["watch"] or {}).get("score") or 0))
+    # Son 7 gunun en iyileri (bugun haric, secili gun haric)
+    week = []
+    for back in range(1, 8):
+        d = today - timedelta(days=back)
+        if d == day:
+            continue
+        for g in nb.games_on(d):
+            if g["final"]:
+                week.append(dict(g, day=d))
+    got = watchability.ratings([g["game_id"] for g in week], timeout=4)
+    best = sorted((dict(g, watch=got.get(g["game_id"])) for g in week if got.get(g["game_id"])),
+                  key=lambda g: -g["watch"]["score"])[:8]
+    return render(request, "nba_replays.html", active="replays", day=day, today=today, games=finals, best=best,
+                  prev=day - timedelta(days=1), next=day + timedelta(days=1) if day < today else None)
+
+
 @router.get("/nba/game/{game_id}")
 def game_short(game_id: str):
     g = _game(game_id)
