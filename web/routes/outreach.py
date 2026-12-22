@@ -167,6 +167,21 @@ def instagram_image(request: Request, day: str, name: str):
     return Response(post["images"][i], media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
 
 
+@router.get("/ig/{day}/reel.mp4")
+def instagram_reel(request: Request, day: str):
+    """Gunun reel videosu (hazir degilse 404; uretim arka planda)."""
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from services import ig_reels, instagram
+    d = _ig_day(day)
+    if not d or (d > instagram.utc_today() and not _admin(request)):
+        raise HTTPException(404)
+    reel = ig_reels.get(d)
+    if not reel:
+        raise HTTPException(404)
+    return Response(reel["video"], media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
+
+
 def _ig_page(request, notice=None, error=None):
     from datetime import timedelta
     from services import instagram
@@ -175,7 +190,7 @@ def _ig_page(request, notice=None, error=None):
     for d in (today, today + timedelta(days=1)):
         slots = []
         for s in instagram.schedule_for(d):
-            post = instagram.build(d, s["slot"]) if (d == today or s["slot"] == "stat") else None
+            post = instagram.build(d, s["slot"]) if d == today else None
             slots.append(dict(s, post=post))
         days.append({"day": d, "slots": slots})
     acc = instagram.account()
@@ -235,25 +250,33 @@ def _share_ok(request, k):
 def _share_posts():
     import zlib
     from datetime import datetime, timedelta, timezone
-    from services import instagram
+    from services import ig_reels, instagram
     now = datetime.now(timezone.utc)
     today = now.date()
-    # Gece ozeti: ABD'de maclar ~06:00 UTC'de biter; ondan once dunku ozet gosterilir
-    recap_day = today if now.hour >= 9 else today - timedelta(days=1)
+    # Dun gecenin maclari ~06:00 UTC'de biter; ondan once bir onceki gunun gonderileri gosterilir
+    day = today if now.hour >= 9 else today - timedelta(days=1)
     out = []
-    for slot, day, when in (("recap", recap_day, "Best around 16:00 UTC (19:00 TR, 11:00 ET)"),
-                            ("stat", today, "Best around 22:00 UTC (01:00 TR, 17:00 ET)")):
+    for slot, when in (("early", "Best around 16:00 UTC (19:00 TR, 11:00 ET)"),
+                       ("late", "Best around 22:00 UTC (01:00 TR, 17:00 ET)")):
         post = instagram.build(day, slot)
         entry = instagram.log(day, slot) or {}
         item = {"id": f"{day.isoformat()}-{slot}", "day": day.isoformat(), "slot": slot, "when": when,
-                "done": entry.get("status") in ("posted", "shared"), "ready": bool(post)}
+                "done": entry.get("status") in ("posted", "shared"), "ready": bool(post), "video": None}
         if post:
             item.update(title=post["title"], caption=post["caption"],
                         images=[f"/ig/{day.isoformat()}/{instagram.image_name(slot, i)}.jpg?v={zlib.crc32(img) % 100000}"
                                 for i, img in enumerate(post["images"])])
         else:
-            item["title"] = "Last night in the NBA" if slot == "recap" else "Stat of the day"
+            item["title"] = "Post"
         out.append(item)
+    reel = ig_reels.get(day)                          # yoksa arka planda uretmeye baslar
+    entry = instagram.log(day, "reel") or {}
+    item = {"id": f"{day.isoformat()}-reel", "day": day.isoformat(), "slot": "reel", "when": "Reel · any time, best in the US evening",
+            "done": entry.get("status") == "shared", "ready": bool(reel), "images": [], "title": "Reel"}
+    if reel:
+        item.update(title=reel["title"].replace("Reel: ", "Reel · ").title(), caption=reel["caption"],
+                    video=f"/ig/{day.isoformat()}/reel.mp4?v={zlib.crc32(reel['video']) % 100000}")
+    out.append(item)
     return out
 
 
@@ -272,7 +295,7 @@ def ig_share_done(request: Request, k: str = Form(""), day: str = Form(""), slot
     from fastapi import HTTPException
     from services import instagram
     d = _ig_day(day)
-    if not _share_ok(request, k) or not d or slot not in instagram.SLOTS:
+    if not _share_ok(request, k) or not d or (slot not in instagram.SLOTS and slot != "reel"):
         raise HTTPException(404)
     cur = instagram.log(d, slot) or {}
     if cur.get("status") != "posted":

@@ -10,7 +10,7 @@
 <div class="page-head">
   <div class="eyebrow">Admin</div>
   <h1>Instagram</h1>
-  <p>Two posts a day, made from HoopLife data. <b>16:00 UTC</b> (11:00 ET): last night's top performances and every final score. <b>22:00 UTC</b> (17:00 ET): stat of the day, a niche season category (true shooting, stocks, passing bigs and more) with the top five.</p>
+  <p>Two posts a day, made from HoopLife data. <b>16:00 UTC</b> and <b>22:00 UTC</b>, a different format each day (each one twice a week): last night, the night in numbers, hot and cold, title odds, tonight's games, stat of the day, player duel. Plus a daily Reel on the phone share page.</p>
 </div>
 {% if notice %}<p class="card small" style="border-left:3px solid var(--good, #1E9E5A)">{{ notice }}</p>{% endif %}
 {% if error %}<p class="card small bad" style="border-left:3px solid var(--bad, #D0112B)">{{ error }}</p>{% endif %}
@@ -44,7 +44,7 @@
 <div class="grid grid-2">
   {% for s in d.slots %}
   <section class="card ig-post">
-    <div class="card-title">{{ s.time }} · {{ s.post.title if s.post else ('Last night in the NBA' if s.slot == 'recap' else 'Stat of the day') }}
+    <div class="card-title">{{ s.time }} · {{ s.post.title if s.post else ('Post') }}
       {% if s.log %}<span class="small {{ 'good' if s.log.status == 'posted' else 'bad' if s.log.status in ('failed', 'retry') else 'dim' }}"> · {{ s.log.status }}</span>{% endif %}
     </div>
     {% if s.post %}

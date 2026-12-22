@@ -78,13 +78,13 @@ def test_tick_window_and_pause(fake):
     assert fake.calls == []
     ig.tick(datetime(2026, 12, 21, 16, 5, tzinfo=timezone.utc))
     ig.tick(datetime(2026, 12, 21, 22, 5, tzinfo=timezone.utc))
-    assert fake.calls == [(DAY, "recap"), (DAY, "stat")]
+    assert fake.calls == [(DAY, "early"), (DAY, "late")]
     ig.tick(datetime(2026, 12, 22, 19, 30, tzinfo=timezone.utc))         # pencere (3 saat) gecti
     assert len(fake.calls) == 2
     fake.db.s["ig_paused"] = "1"
     ig.tick(datetime(2026, 12, 22, 22, 31, tzinfo=timezone.utc))
     assert len(fake.calls) == 2
-    assert [h["slot"] for h in ig.recent_log()] == ["stat", "recap"]
+    assert [h["slot"] for h in ig.recent_log()] == ["late", "early"]
 
 
 def test_no_token_no_posts(fake):
@@ -128,13 +128,27 @@ def test_share_page_needs_key_and_marks_shared(fake, monkeypatch):
     monkeypatch.setattr(outreach, "_admin", lambda request: None)
     post = {"kind": "grid", "title": "3x3 Grid #1", "images": [bytes([0xFF, 0xD8, 1]), bytes([0xFF, 0xD8, 2])], "caption": "Hi"}
     monkeypatch.setattr(ig, "build", lambda day, slot: post)
+    from services import ig_reels
+    monkeypatch.setattr(ig_reels, "get", lambda day, wait=False: None)       # testte video uretilmesin
     c = TestClient(app)
     assert c.get("/share/ig").status_code == 404
     assert c.get("/share/ig?k=wrong").status_code == 404
     r = c.get("/share/ig?k=s3cret")
     assert r.status_code == 200 and r.text.count("<button class=\"go\"") == 2 and "-2.jpg" in r.text
-    day = ig.utc_today().isoformat()
-    assert c.post("/share/ig/done", data={"k": "s3cret", "day": day, "slot": "stat"}).json() == {"ok": True}
-    assert json.loads(fake.db.s[f"ig_post:{day}:stat"])["status"] == "shared"
-    assert ig.run_slot(ig.utc_today(), "stat")["status"] == "shared"      # API sonradan baglansa da tekrar gitmez
+    from datetime import datetime as _dt, timezone as _tz
+    now = _dt.now(_tz.utc)
+    day = (now.date() if now.hour >= 9 else now.date() - timedelta(days=1)).isoformat()
+    assert c.post("/share/ig/done", data={"k": "s3cret", "day": day, "slot": "late"}).json() == {"ok": True}
+    assert json.loads(fake.db.s[f"ig_post:{day}:late"])["status"] == "shared"
+    assert ig.run_slot(date.fromisoformat(day), "late")["status"] == "shared"      # API sonradan baglansa da tekrar gitmez
     assert fake.calls == []
+
+
+def test_week_rotation_each_format_twice():
+    from collections import Counter
+    from services import ig_reels
+    c = Counter(k for pair in ig.WEEK.values() for k in pair)
+    assert set(c.values()) == {2} and len(c) == 7
+    assert all(ig.WEEK[d][0] != ig.WEEK[d][1] for d in range(7))
+    r = Counter(ig_reels.WEEK.values())
+    assert max(r.values()) == 2 and set(r) == set(ig_reels.BUILDERS)

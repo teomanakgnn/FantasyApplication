@@ -1,10 +1,10 @@
 """
 Instagram: her gun iki otomatik gonderi (icerik ve gorseller services/ig_posts.py, Hardwood cizimi ig_art.py).
 
-  recap  16:00 UTC (11:00 ET): dun gecenin 3 karelik ozeti - gecenin oyuncusu (fotografli), HoopLife Elo modelinin
-                               gecesi (surpriz, karne, Scorigami), skor defteri. Mac yoksa ikinci bir istatistik.
-  stat   22:00 UTC (17:00 ET): gunun istatistigi - sezonun nis bir kategorisinde ilk 5 (gune gore doner).
-                               Oyun (Grid, Mystery Player) paylasilmaz.
+  early 16:00 UTC (11:00 ET) ve late 22:00 UTC (17:00 ET); format haftanin gunune gore (WEEK), her format
+  haftada iki kez: recap (dun gece, 3 kare), night (gecenin sayilari), hotcold, odds, slate (bu gece),
+  stat (gunun istatistigi), duel. Icerikler ig_posts.py ve ig_formats.py; Reels ig_reels.py.
+  Oyun (Grid, Mystery Player) paylasilmaz.
 
 Gorseller /ig/{gun}/{slot}.jpg (ve carousel icin {slot}-2, {slot}-3) adresinden herkese acik: Instagram
 resmi bu adresten ceker.
@@ -31,7 +31,11 @@ import config
 from services import ig_posts
 from services.database import db
 
-SLOTS = {"recap": (16, 0), "stat": (22, 0)}
+SLOTS = {"early": (16, 0), "late": (22, 0)}
+# Haftalik donus: her format haftada iki kez (pazartesi = 0). early 16:00 UTC, late 22:00 UTC.
+WEEK = {0: ("recap", "slate"), 1: ("night", "stat"), 2: ("recap", "duel"), 3: ("hotcold", "slate"),
+        4: ("night", "stat"), 5: ("odds", "duel"), 6: ("hotcold", "odds")}
+FALLBACK = ["stat", "duel", "odds", "hotcold"]
 WINDOW_H = 3                       # slot saatinden sonra bu kadar saat icinde gonderilir (makine yeniden baslarsa)
 MAX_TRIES = 3
 REFRESH_DAYS = 6
@@ -50,6 +54,30 @@ def utc_today():
 
 # ==================== GONDERI ====================
 
+def kind_for(day, slot):
+    return WEEK[day.weekday()][0 if slot == "early" else 1]
+
+
+def _make(kind, day, shift=0):
+    """Bir formatin gonderisi; recap gece bitmediyse "pending"."""
+    from services import ig_formats
+    if kind == "recap":
+        data = ig_posts.recap_data(day - timedelta(days=1))
+        if data.get("pending"):
+            return "pending"
+        if data["games"] and data["top"]:
+            return {"kind": "recap", "title": "Last night in the NBA", "images": ig_posts.recap_images(data, day),
+                    "caption": ig_posts.recap_caption(data, day)}
+        return None
+    if kind == "stat":
+        return ig_posts.stat_post(day, shift=shift)
+    if kind == "duel" and shift:
+        d = ig_formats.duel_data(day, shift=shift)
+        return d and {"kind": "duel", "title": "Player duel", "images": [ig_formats.duel_image(d, day)],
+                      "caption": ig_formats.duel_caption(d, day)}
+    return ig_formats.build(kind, day)
+
+
 def build(day, slot):
     """{kind, title, images [JPEG], caption} ya da None. Bellekte tutulur (dun gecenin verisi degismez)."""
     key = (day, slot)
@@ -57,18 +85,27 @@ def build(day, slot):
         hit = _BUILT.get(key)
         if hit and time.time() - hit[0] < (6 * 3600 if hit[1] else 600):
             return hit[1]
-    post = None
-    if slot == "recap":
-        data = ig_posts.recap_data(day - timedelta(days=1))
-        if data.get("pending"):
-            post = None                                    # gece bitmedi: ozet hazir degil
-        elif data["games"] and data["top"]:
-            post = {"kind": "recap", "title": "Last night in the NBA", "images": ig_posts.recap_images(data, day),
-                    "caption": ig_posts.recap_caption(data, day)}
-        else:
-            post = ig_posts.stat_post(day, shift=1)        # mac yok (yaz, All-Star arasi): ikinci bir istatistik
-    elif slot == "stat":
-        post = ig_posts.stat_post(day)
+    kind = kind_for(day, slot)
+    try:
+        post = _make(kind, day)
+    except Exception as exc:
+        print(f"instagram {kind} failed: {exc}")
+        post = None
+    if post == "pending":
+        post = None                                       # gece bitmedi: ozet sonra hazirlanir
+    elif not post:                                        # veri yok (mac yok, yaz): baska format
+        other = kind_for(day, "late" if slot == "early" else "early")
+        for k in FALLBACK:
+            if k in (kind, other):
+                continue
+            try:
+                post = _make(k, day, shift=1)
+            except Exception as exc:
+                print(f"instagram fallback {k} failed: {exc}")
+                post = None
+            if post and post != "pending":
+                break
+        post = post if post != "pending" else None
     with _LOCK:
         if len(_BUILT) > 40:
             _BUILT.pop(min(_BUILT, key=lambda k: _BUILT[k][0]), None)
@@ -314,13 +351,25 @@ def tick(now=None):
             run_slot(at.date(), slot)
 
 
+def warm(now=None):
+    """Gunun gonderileri ve reel'i onceden hazirlansin (telefondaki paylasim sayfasi beklemesin)."""
+    now = now or datetime.now(timezone.utc)
+    if now.hour < 9:
+        return
+    for slot in SLOTS:
+        build(now.date(), slot)
+    from services import ig_reels
+    ig_reels.get(now.date())
+
+
 def _loop():
     time.sleep(90)                     # acilista isinma bitsin
     while True:
-        try:
-            tick()
-        except Exception as exc:
-            print(f"instagram tick failed: {exc}")
+        for job in (warm, tick):
+            try:
+                job()
+            except Exception as exc:
+                print(f"instagram {job.__name__} failed: {exc}")
         time.sleep(300)
 
 

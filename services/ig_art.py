@@ -144,17 +144,22 @@ def paper(seed, w=W, h=H, tone=CREAM):
 class Art:
     """1080x1350 koordinatlarla cizer, ici 2 kat buyuk."""
 
-    def __init__(self, base, mode="RGB"):
+    def __init__(self, base, mode="RGB", scale=S):
+        self.s = scale
         self.w, self.h = base.size
-        self.img = base.convert(mode).resize((self.w * S, self.h * S), Image.BICUBIC)
+        img = base.convert(mode)
+        self.img = img.resize((self.w * scale, self.h * scale), Image.BICUBIC) if scale != 1 else img.copy()
         self.d = ImageDraw.Draw(self.img, "RGBA")
 
-    @staticmethod
-    def f(kind, size):
-        return font(kind, size * S)
+    def f(self, kind, size):
+        return font(kind, size * self.s)
+
+    def flat(self):
+        """1x goruntu (RGB ya da RGBA)."""
+        return self.img.resize((self.w, self.h), Image.LANCZOS) if self.s != 1 else self.img
 
     def tw(self, text, kind, size, spacing=0):
-        return (self.d.textlength(text, font=self.f(kind, size)) + spacing * S * max(len(text) - 1, 0)) / S
+        return (self.d.textlength(text, font=self.f(kind, size)) + spacing * self.s * max(len(text) - 1, 0)) / self.s
 
     def fit(self, text, kind, size, max_w, min_size=14, spacing=0):
         while size > min_size and self.tw(text, kind, size, spacing) > max_w:
@@ -165,14 +170,14 @@ class Art:
         x, y = xy
         fnt = self.f(kind, size)
         if not spacing:
-            self.d.text((x * S, y * S), text, font=fnt, fill=fill, anchor=anchor,
-                        stroke_width=int(stroke * S), stroke_fill=stroke_fill)
+            self.d.text((x * self.s, y * self.s), text, font=fnt, fill=fill, anchor=anchor,
+                        stroke_width=int(stroke * self.s), stroke_fill=stroke_fill)
             return
         total = self.tw(text, kind, size, spacing)
         x = x - total / 2 if anchor[0] == "m" else x - total if anchor[0] == "r" else x
         for ch in text:
-            self.d.text((x * S, y * S), ch, font=fnt, fill=fill, anchor="l" + anchor[1])
-            x += self.d.textlength(ch, font=fnt) / S + spacing
+            self.d.text((x * self.s, y * self.s), ch, font=fnt, fill=fill, anchor="l" + anchor[1])
+            x += self.d.textlength(ch, font=fnt) / self.s + spacing
 
     def wrap(self, text, kind, size, max_w):
         lines, cur = [], ""
@@ -186,20 +191,20 @@ class Art:
         return lines + ([cur] if cur else [])
 
     def rect(self, box, fill=None, outline=None, width=1, radius=0):
-        b = [v * S for v in box]
+        b = [v * self.s for v in box]
         if radius:
-            self.d.rounded_rectangle(b, radius=radius * S, fill=fill, outline=outline, width=int(width * S))
+            self.d.rounded_rectangle(b, radius=radius * self.s, fill=fill, outline=outline, width=int(width * self.s))
         else:
-            self.d.rectangle(b, fill=fill, outline=outline, width=int(width * S))
+            self.d.rectangle(b, fill=fill, outline=outline, width=int(width * self.s))
 
     def line(self, pts, fill, width=1):
-        self.d.line([v * S for p in pts for v in p], fill=fill, width=max(1, int(width * S)), joint="curve")
+        self.d.line([v * self.s for p in pts for v in p], fill=fill, width=max(1, int(width * self.s)), joint="curve")
 
     def ellipse(self, box, fill=None, outline=None, width=1):
-        self.d.ellipse([v * S for v in box], fill=fill, outline=outline, width=int(width * S))
+        self.d.ellipse([v * self.s for v in box], fill=fill, outline=outline, width=int(width * self.s))
 
     def arc(self, box, a0, a1, fill, width=1):
-        self.d.arc([v * S for v in box], a0, a1, fill=fill, width=int(width * S))
+        self.d.arc([v * self.s for v in box], a0, a1, fill=fill, width=int(width * self.s))
 
     def dashed_arc(self, box, a0, a1, fill, width, dash=16, gap=14):
         r = (box[2] - box[0]) / 2
@@ -211,25 +216,25 @@ class Art:
 
     def paste(self, img, xy, shadow=None):
         """img 2x RGBA. shadow=(dx, dy, blur, alpha): sekle gore yumusak golge."""
-        x, y = int(xy[0] * S), int(xy[1] * S)
+        x, y = int(xy[0] * self.s), int(xy[1] * self.s)
         if shadow:
             dx, dy, blur, alpha = shadow
-            pad = blur * S * 3
+            pad = blur * self.s * 3
             a = img.getchannel("A")
             m = Image.new("L", (a.width + 2 * pad, a.height + 2 * pad), 0)
             m.paste(a.point(lambda v: v * alpha // 255), (pad, pad))
-            m = m.filter(ImageFilter.GaussianBlur(blur * S))
-            self.img.paste(Image.new("RGB", m.size, (55, 32, 12)), (x - pad + dx * S, y - pad + dy * S), m)
+            m = m.filter(ImageFilter.GaussianBlur(blur * self.s))
+            self.img.paste(Image.new("RGB", m.size, (55, 32, 12)), (x - pad + dx * self.s, y - pad + dy * self.s), m)
         self.img.paste(img, (x, y), img)
 
     def hatch(self, box, color, step=14, width=3):
         x0, y0, x1, y1 = box
-        layer = Image.new("RGBA", (int((x1 - x0) * S), int((y1 - y0) * S)), (0, 0, 0, 0))
+        layer = Image.new("RGBA", (int((x1 - x0) * self.s), int((y1 - y0) * self.s)), (0, 0, 0, 0))
         ld = ImageDraw.Draw(layer)
-        h = (y1 - y0) * S
-        for k in range(-int(h), layer.width, step * S):
-            ld.line((k, h, k + h, 0), fill=color, width=width * S)
-        self.img.paste(layer, (int(x0 * S), int(y0 * S)), layer)
+        h = (y1 - y0) * self.s
+        for k in range(-int(h), layer.width, step * self.s):
+            ld.line((k, h, k + h, 0), fill=color, width=width * self.s)
+        self.img.paste(layer, (int(x0 * self.s), int(y0 * self.s)), layer)
 
     def double_rule(self, y, x0=48, x1=W - 48, color=PAINT):
         self.rect((x0, y, x1, y + 6), fill=color)

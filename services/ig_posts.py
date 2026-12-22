@@ -90,6 +90,13 @@ def _n(stats, key):
         return 0
 
 
+def _pm(v):
+    try:
+        return int(str(v).strip())
+    except (TypeError, ValueError):
+        return 0
+
+
 def _game_score(s):
     """Hollinger game score: gecenin performanslarini tek sayiyla siralamak icin."""
     return (_n(s, "PTS") + 0.4 * _n(s, "FGM") - 0.7 * _n(s, "FGA") - 0.4 * (_n(s, "FTA") - _n(s, "FTM"))
@@ -115,17 +122,19 @@ def recap_data(et_day):
             perfs.append({"id": s["ID"], "name": s["PLAYER"], "team": s["TEAM"],
                           "opp": g["away_team"] if home else g["home_team"], "home": home,
                           "won": own > opp, "own": own, "oppsc": opp, "gs": _game_score(s), "MIN": str(s.get("MIN") or ""),
-                          **{k: _n(s, k) for k in ("PTS", "REB", "AST", "STL", "BLK", "TO", "FGM", "FGA", "3Pts", "3PTA", "FTM", "FTA")}})
+                          "PM": _pm(s.get("+/-")), "MINS": _n(s, "MIN"),
+                          **{k: _n(s, k) for k in ("PTS", "REB", "OREB", "AST", "STL", "BLK", "TO", "FGM", "FGA", "3Pts", "3PTA", "FTM", "FTA")}})
     perfs.sort(key=lambda p: -p["gs"])
     seen, top = set(), []
     for p in perfs:
         if p["id"] not in seen:
             seen.add(p["id"])
             top.append(p)
+    everyone = top
     top = top[:3]
     for p in top:
         p["jersey"] = _jersey_no(p["id"])
-    data = {"day": et_day, "games": games, "top": top, "model": None, "pending": len(pending)}
+    data = {"day": et_day, "games": games, "top": top, "all": everyone, "model": None, "pending": len(pending)}
     try:
         data["model"] = model_view(games)
     except Exception as exc:
