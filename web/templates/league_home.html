@@ -21,6 +21,7 @@
     {% if c.error %}<p class="small bad">{{ c.error }}</p>
     {% elif c.team_name %}
       <div class="lg-me"><b>{{ c.team_name }}</b><span>{{ c.record }}{% if c.rank %} · {{ c.rank }}{{ 'st' if c.rank == 1 else 'nd' if c.rank == 2 else 'rd' if c.rank == 3 else 'th' }} of {{ c.teams }}{% endif %}{% if c.form_rank %} · form {{ c.form_rank }}/{{ c.teams }}{% endif %}</span></div>
+      {% if c.platform == 'espn' and c.team_id %}<p class="lg-odds" data-odds="/api/league/{{ c.league_ref }}/outlook-summary?team={{ c.team_id }}" data-link="/league/my/{{ c.id }}?tab=outlook" hidden></p>{% endif %}
       {% if c.note %}<p class="small muted lg-note">{{ c.note }}</p>{% endif %}
       {% for a in (c.alerts or [])[:2] %}<div class="lg-alert {{ a.level }}">{{ a.text }}</div>{% endfor %}
     {% elif c.platform == 'espn' %}<p class="small muted">Pick your team to get alerts and notes.</p>
@@ -48,4 +49,23 @@
     <p class="tiny dim" style="margin:8px 0 0">After the league loads, pick your team and press Save.</p>
   </article>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Kartlara sezon simulasyonu ozeti: sayfa acildiktan sonra, kart kart
+(function () {
+  const pct = (v) => v >= 0.995 ? ">99%" : v < 0.005 ? "<1%" : Math.round(v * 100) + "%";
+  const ord = (n) => n + ((n % 100 >= 11 && n % 100 <= 13) ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"));
+  document.querySelectorAll("[data-odds]").forEach(async (el) => {
+    try {
+      const s = await window.HL.api(el.dataset.odds);
+      const link = `<a href="${el.dataset.link}" data-outlook>${s.kind === "playoffs" ? "Playoff odds" : "Projected finish"}</a>`;
+      el.innerHTML = s.kind === "playoffs"
+        ? `${link}: <b>${pct(s.value)}</b> to make it, ${pct(s.title)} to win it all`
+        : `${link}: <b>${ord(Math.round(s.value))}</b> of ${s.n} on average, ${pct(s.first)} to finish first`;
+      el.hidden = false;
+    } catch (e) { /* kart ozetsiz kalir */ }
+  });
+})();
+</script>
 {% endblock %}

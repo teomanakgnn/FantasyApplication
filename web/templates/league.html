@@ -109,6 +109,7 @@
   {% if platform == 'espn' and league_id %}<button class="tab" data-tab="night">Last night</button>{% endif %}
   {% if platform == 'espn' and team %}<button class="tab" data-tab="tradefit">Trade Fit</button>{% endif %}
   {% if wk %}<button class="tab" data-tab="week">This week</button>{% endif %}
+  {% if platform == 'espn' and league_id and insights %}<button class="tab" data-tab="outlook">{{ 'Playoff odds' if po_teams else 'Projected finish' }}</button>{% endif %}
   {% if insights %}<button class="tab" data-tab="insights">Insights</button>{% endif %}
   <button class="tab" data-tab="standings">Standings</button>
   <button class="tab" data-tab="matchups">Matchups</button>
@@ -133,6 +134,12 @@
 {% if platform == 'espn' and league_id %}
 <div class="tab-panel" data-panel-of="league" data-panel="night">
   <div id="ln-box" data-src="/api/league/{{ league_id }}/night?team={{ team or '' }}"><div class="spinner"></div></div>
+</div>
+{% endif %}
+
+{% if platform == 'espn' and league_id and insights %}
+<div class="tab-panel" data-panel-of="league" data-panel="outlook">
+  <div id="ol-box" data-src="/api/league/{{ league_id }}/outlook?team={{ team or '' }}"><div class="spinner"></div><p class="tiny dim" style="text-align:center">Playing out the rest of the season...</p></div>
 </div>
 {% endif %}
 
@@ -360,6 +367,25 @@
     };
     document.querySelector('[data-tab="traders"]')?.addEventListener("click", loadTrades);
     if (location.hash === "#traders") loadTrades();
+  }
+  // Sezon simulasyonu: sekme acilinca; sakatlik secenegi ayni kutuyu yeniden yukler
+  const outlook = document.getElementById("ol-box");
+  if (outlook) {
+    let started = false;
+    const loadOutlook = async (mode) => {
+      const url = outlook.dataset.src + (mode ? `&mode=${mode}` : "");
+      if (mode) outlook.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("is-on", b.dataset.mode === mode));
+      outlook.style.opacity = mode ? ".55" : "";
+      try { outlook.innerHTML = await window.HL.api(url); } catch (e) { outlook.innerHTML = `<p class="muted">${window.HL.escapeHtml(e.message)}</p>`; }
+      outlook.style.opacity = "";
+    };
+    const first = () => { if (!started) { started = true; loadOutlook(); } };
+    document.querySelector('[data-tab="outlook"]')?.addEventListener("click", first);
+    outlook.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-mode]");
+      if (b && !b.classList.contains("is-on")) loadOutlook(b.dataset.mode);
+    });
+    if (location.hash === "#outlook") first();
   }
   const night = document.getElementById("ln-box");
   if (night) {

@@ -510,6 +510,43 @@ def league_trades(request: Request, league_id: int):
     return templates.TemplateResponse(request, "partials/league_trades.html", {"t": t})
 
 
+@router.get("/api/league/{league_id}/outlook")
+def league_outlook(request: Request, league_id: int, team: int = 0, mode: str = "injuries"):
+    """Sezon simulasyonu: playoff ihtimalleri ya da tahmini final siralamasi."""
+    from html import escape
+
+    from fastapi.responses import HTMLResponse
+    from services import league_outlook as lo
+    from services.league_insights import league_data
+    from web.core import templates
+    try:
+        _, season, _ = league_data(int(league_id))
+        o = lo.view(int(league_id), season, team or None, "healthy" if mode == "healthy" else "injuries")
+    except lo.OutlookError as exc:
+        return HTMLResponse(f'<div class="empty">{escape(str(exc))}</div>')
+    except Exception as exc:
+        print(f"league outlook failed: {exc}")
+        return HTMLResponse('<p class="muted">The season simulation could not run right now. Try again shortly.</p>')
+    return templates.TemplateResponse(request, "partials/league_outlook.html", {"o": o, "league_id": league_id})
+
+
+@router.get("/api/league/{league_id}/outlook-summary")
+def league_outlook_summary(league_id: int, team: int = 0):
+    """My Leagues karti icin: takimin playoff ihtimali ya da ortalama final sirasi."""
+    from fastapi.responses import JSONResponse
+    from services import league_outlook as lo
+    from services.league_insights import league_data
+    if not team:
+        return JSONResponse({"error": "Pick a team."}, 400)
+    try:
+        _, season, _ = league_data(int(league_id))
+        s = lo.summary(int(league_id), season, team)
+    except Exception as exc:
+        print(f"league outlook summary failed: {exc}")
+        return JSONResponse({"error": "Not available."}, 502)
+    return s or JSONResponse({"error": "Team not found."}, 404)
+
+
 @router.post("/api/league/{league_id}/set-lineup")
 async def league_set_lineup(request: Request, league_id: int):
     from fastapi.responses import JSONResponse
@@ -530,7 +567,7 @@ async def league_set_lineup(request: Request, league_id: int):
 
 
 @router.get("/league/my/{league_id}")
-def my_league(request: Request, league_id: int):
+def my_league(request: Request, league_id: int, tab: str = ""):
     gate = login_required(request)
     if gate:
         return gate
@@ -538,7 +575,8 @@ def my_league(request: Request, league_id: int):
     if not row:
         return redirect("/league", "That league is not in your list.", "error")
     if row["platform"] == "espn":
-        return redirect(f"/league?platform=espn&league_id={row['league_ref']}&team={row['team_id'] or ''}#insights")
+        hash_ = "outlook" if tab == "outlook" else "insights"
+        return redirect(f"/league?platform=espn&league_id={row['league_ref']}&team={row['team_id'] or ''}#{hash_}")
     return redirect(f"/league?platform=yahoo&league_key={row['league_ref']}")
 
 
@@ -588,7 +626,7 @@ def league(request: Request):
     if not platform and user and db.available and db.list_leagues(user["id"]):
         return _dashboard(request, user)
     context = {"platform": platform, "error": None, "standings": None, "matchups": None, "activity": [],
-               "insights": None, "wk": None, "leaderboard": [], "team": "", "saved": None, "league_id": None, "signed_in": bool(user),
+               "insights": None, "wk": None, "leaderboard": [], "po_teams": 0, "team": "", "saved": None, "league_id": None, "signed_in": bool(user),
                "cats": CATS, "labels": LABELS, "yahoo_ready": _yahoo_ready()}
     try:
         week = int(q.get("week") or 0)
@@ -623,6 +661,14 @@ def league(request: Request):
                 context["error"] = str(exc)
             except Exception as exc:
                 print(f"league insights failed: {exc}")
+            # Sezon simulasyonu sekmesinin adi: playoff varsa "Playoff odds"
+            if season:
+                try:
+                    from services.espn_league import fetch_league
+                    ss = (fetch_league(int(league_id), season).get("settings") or {}).get("scheduleSettings") or {}
+                    context["po_teams"] = int(ss.get("playoffTeamCount") or 0)
+                except Exception as exc:
+                    print(f"league playoff settings failed: {exc}")
             # Bu hafta: beklenen skorlar ve tahminler
             if season:
                 try:

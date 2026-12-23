@@ -1,0 +1,109 @@
+{% macro pc(v) -%}
+{%- if v is none %}-{% elif v >= 0.995 %}&gt;99%{% elif v < 0.005 %}&lt;1%{% else %}{{ (100 * v)|round|int }}%{% endif -%}
+{%- endmacro %}
+{% macro ord(n) -%}{{ n }}{{ 'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th') }}{%- endmacro %}
+{% macro rec(r) -%}{{ r[0]|round|int }}-{{ r[1]|round|int }}{% if r[2]|round|int %}-{{ r[2]|round|int }}{% endif %}{%- endmacro %}
+{% set po = o.n_po > 0 %}
+{% set inj = o.mode == 'injuries' %}
+{% set unit = 'points' if o.points else ('category' if o.scoring == 'H2H_CATEGORY' else 'matchup') %}
+
+<div class="card ol-head">
+  <div>
+    <div class="eyebrow" style="margin:0">{{ 'Playoff odds' if po else 'Projected final standings' }}</div>
+    <p class="small muted" style="margin:4px 0 0">
+      {% if po %}{{ o.n_po }} of {{ o.n }} teams make the playoffs, {{ o.rounds }} round{{ 's' if o.rounds != 1 }}{% if o.byes %}, top {{ o.byes }} seed{{ 's' if o.byes != 1 }} get a first-round bye{% endif %}{% if o.reseed %}, reseeded each round{% endif %}.
+      {% else %}This league has no playoffs set on ESPN, so here is where every team is likely to finish.{% endif %}
+      {% if o.done %}The regular season is over.{% else %}{{ o.left }} regular-season week{{ 's' if o.left != 1 }} left, played out {{ '{:,}'.format(o.sims) }} times.{% endif %}
+    </p>
+  </div>
+  <nav class="seg ol-mode" role="group" aria-label="Injuries">
+    <button type="button" data-mode="injuries" class="{{ 'is-on' if inj }}">Injuries in</button>
+    <button type="button" data-mode="healthy" class="{{ 'is-on' if not inj }}">Everyone healthy</button>
+  </nav>
+</div>
+
+{% if o.me %}{% set me = o.me %}
+<div class="ol-me">
+  <section class="card">
+    <div class="card-title">{{ me.name }}</div>
+    <div class="lg-kpis">
+      {% if po %}
+      <div><b>{{ pc(me.playoffs) }}</b><span>Make the playoffs</span></div>
+      {% if o.byes %}<div><b>{{ pc(me.bye) }}</b><span>First-round bye</span></div>{% endif %}
+      <div><b>{{ pc(me.title) }}</b><span>Win the title</span></div>
+      {% else %}
+      <div><b>{{ '%.1f'|format(me.avg_rank) }}</b><span>Average finish</span></div>
+      <div><b>{{ pc(me.first) }}</b><span>Finish first</span></div>
+      <div><b>{{ pc(me.top3) }}</b><span>Top three</span></div>
+      {% endif %}
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Now {{ rec(me.now) }}, projected to finish around <b>{{ rec(me.proj) }}</b>{% if not o.points %} in {{ unit }} wins{% endif %}.
+      {% if me.alt is not none %}
+        {% if po %}{{ 'If everyone were healthy' if inj else 'With current injuries' }}: {{ pc(me.alt) }} to make it.
+        {% else %}{{ 'If everyone were healthy' if inj else 'With current injuries' }}: average finish {{ '%.1f'|format(me.alt) }}.{% endif %}
+      {% endif %}</p>
+    {% if inj and me.missing %}
+    <div class="ol-out">
+      <div class="tiny dim">Injured players sit until their expected return</div>
+      {% for p in me.missing[:6] %}<div class="ol-out-p"><b>{{ p.name }}</b><span>{{ p.status }} · back {{ p.back.strftime('%b %d').replace(' 0', ' ') }}</span></div>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% if o.path %}
+  <section class="card">
+    <div class="card-title">Your next matchups</div>
+    {% for m in o.path %}
+    <div class="ol-path">
+      <span class="ol-wk">Wk {{ m.period }}{% if m.live %}<small>live</small>{% endif %}</span>
+      <span class="ol-opp">vs {{ m.opp }}<small>{% if o.points %}{{ m.exp|round|int }} - {{ m.exp_opp|round|int }} pts{% else %}{{ '%.1f'|format(m.exp) }} - {{ '%.1f'|format(m.exp_opp) }} cats{% endif %}</small></span>
+      <span class="ol-win" title="Chance to win the matchup"><span><i style="width:{{ (100 * m.win)|round }}%"></i></span><b>{{ pc(m.win) }}</b></span>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="table-wrap" style="margin-top:12px"><table class="table ol-table">
+  <thead><tr>
+    <th>#</th><th class="l">Team</th><th>Now</th><th>Projected</th>
+    {% if po %}<th>Playoffs</th>{% if o.byes %}<th>Bye</th>{% endif %}<th>Final</th><th>Title</th>
+    {% else %}<th>Avg finish</th><th>1st</th><th>Top 3</th><th>Last</th>{% endif %}
+    <th class="ol-alt" title="{{ 'The same number if every injured player were back today' if inj else 'The same number with current injuries' }}">{{ 'If healthy' if inj else 'With injuries' }}</th>
+    <th class="l">{{ 'Seed' if po else 'Finish' }} 1 to {{ o.n }}</th>
+  </tr></thead>
+  <tbody>
+  {% for r in o.teams %}
+    <tr class="{{ 'lg-mine' if r.mine }}{{ ' ol-cut' if po and loop.index == o.n_po and not loop.last }}">
+      <td>{{ loop.index }}</td>
+      <td class="l"><b>{{ r.name }}</b>{% if inj and r.missing %}<small class="ol-inj" title="{{ r.missing|map(attribute='name')|join(', ') }}">{{ r.missing|length }} injured</small>{% endif %}</td>
+      <td class="dim">{{ rec(r.now) }}</td>
+      <td>{{ rec(r.proj) }}</td>
+      {% if po %}
+      <td class="score">{{ pc(r.playoffs) }}</td>
+      {% if o.byes %}<td>{{ pc(r.bye) }}</td>{% endif %}
+      <td>{{ pc(r.final) }}</td>
+      <td><b>{{ pc(r.title) }}</b></td>
+      <td class="dim">{{ pc(r.alt) if r.alt is not none else '-' }}</td>
+      {% else %}
+      <td class="score">{{ '%.1f'|format(r.avg_rank) }}</td>
+      <td>{{ pc(r.first) }}</td>
+      <td>{{ pc(r.top3) }}</td>
+      <td>{{ pc(r.last) }}</td>
+      <td class="dim">{{ '%.1f'|format(r.alt) if r.alt is not none else '-' }}</td>
+      {% endif %}
+      <td class="l"><div class="ol-dist" style="--n:{{ o.n }}">{% for p in r.dist %}<i class="{{ 'in' if po and loop.index <= o.n_po else '' }}" style="--p:{{ [p * 2.5, 1]|min }}" title="{{ ord(loop.index) }}: {{ pc(p) }}"></i>{% endfor %}</div></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<details class="more" style="margin-top:10px"><summary>How this works</summary>
+  <div class="more-body small muted">
+    <p>Every remaining matchup is played {{ '{:,}'.format(o.sims) }} times, {{ 'on fantasy points' if o.points else 'category by category' }}. Each team's week comes from its current roster: ESPN projections blended with the last 15 days, the real NBA schedule, and the best {{ 'lineup' }} that can play each day. Weeks are noisy on purpose: rest days, minutes and hot or cold stretches swing results, so a good roster still loses some weeks.</p>
+    <p>This week counts what has already been scored, plus a projection for the days left.</p>
+    <p><b>Injuries in</b>: an injured player sits until ESPN's expected return date (if there is none, about two weeks for "out" and a month for injured reserve). <b>Everyone healthy</b>: the whole roster plays from today.</p>
+    {% if po %}<p>Seeds follow {{ 'total points' if 'POINTS' in o.seed_rule else 'the head-to-head record' }}, as set in the league. Ties are broken at random. {% if o.divisions > 1 %}Division winners are not given a guaranteed spot here, so seeds may differ slightly in leagues that do that. {% endif %}ESPN has no play-in setting: if your league runs one on its own, look at the seed odds just below the line.</p>{% endif %}
+    <p>The strip on the right shows how often a team finishes in each spot, from 1st on the left{% if po %}; the blue cells are playoff spots{% endif %}. Rosters change through trades and pickups, so these numbers move during the week.</p>
+  </div>
+</details>

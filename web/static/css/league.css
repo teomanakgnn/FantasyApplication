@@ -144,3 +144,32 @@
 .lt-sum span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table td.score.good, .table td.good { color: var(--good); }
 .table td.score.bad, .table td.bad { color: var(--bad); }
+
+/* Season outlook: playoff odds / projected finish */
+.ol-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; }
+.ol-head > div { flex: 1 1 280px; min-width: 0; }
+.ol-me { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 12px; }
+.ol-me .lg-kpis { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); margin-bottom: 0; }
+.ol-out { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.ol-out-p { display: flex; justify-content: space-between; gap: 8px; font-size: .84rem; }
+.ol-out-p b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ol-out-p span { color: var(--bad); font-size: .76rem; white-space: nowrap; }
+.ol-path { display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ol-path:last-child { border-bottom: 0; }
+.ol-wk { font-weight: 800; font-size: .8rem; display: flex; flex-direction: column; }
+.ol-wk small { color: var(--accent); font-size: .66rem; text-transform: uppercase; }
+.ol-opp { min-width: 0; display: flex; flex-direction: column; font-size: .88rem; }
+.ol-opp small { color: var(--muted); font-size: .74rem; }
+.ol-table td, .ol-table th { white-space: nowrap; }
+.ol-table td.l b { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.ol-inj { margin-left: 6px; color: var(--bad); font-size: .7rem; font-weight: 700; }
+.ol-table tr.ol-cut td { border-bottom: 2px solid var(--accent); }
+.ol-dist { display: grid; grid-template-columns: repeat(var(--n), 9px); gap: 2px; }
+.ol-dist i { height: 16px; border-radius: 2px; background: color-mix(in srgb, var(--text) calc(var(--p) * 85%), var(--surface-2)); }
+.ol-dist i.in { background: color-mix(in srgb, var(--accent) calc(var(--p) * 100%), var(--surface-2)); }
+.ol-win { display: flex; align-items: center; gap: 8px; }
+.ol-win > span { width: 64px; height: 8px; border-radius: 4px; background: var(--surface-3, var(--line)); overflow: hidden; }
+.ol-win i { display: block; height: 100%; background: var(--accent); }
+.ol-win b { min-width: 38px; text-align: right; font-size: .86rem; }
+.lg-odds { font-size: .84rem; color: var(--muted); }
+.lg-odds b { color: var(--text); }
