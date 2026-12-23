@@ -31,13 +31,14 @@
     <div class="sa-kpis">
       <div class="sa-kpi"><b>{{ ov.sent }} / {{ ov.total }}</b><span>members emailed</span></div>
       <div class="sa-kpi"><b>{{ quota }}</b><span>left today (limit {{ cap }})</span></div>
-      <div class="sa-kpi"><b>{{ ov.known_lang }}</b><span>members with a known language</span></div>
+      <div class="sa-kpi"><b>{{ ov.reminded }}</b><span>reminded</span></div>
     </div>
     <p class="small">
       {% if not launched %}Nothing is sent until you press <b>Send to all members</b>. Up to {{ cap }} go out right away (daily email limit); if there are more members, the rest go out automatically over the next days.
       {% elif paused %}<b>Paused.</b> Members who have not got it yet get it when you resume.
-      {% elif ov.sent >= ov.total %}Everyone has it.
+      {% elif ov.sent + ov.waiting >= ov.total %}Everyone who is ready has it.
       {% else %}Sending. The rest go out automatically every day from {{ send_hour }}:00 UTC, up to the daily limit.{% endif %}
+      <br><span class="tiny dim">New members get it once they are 14 days old and have come back at least 3 days after signing up ({{ ov.waiting }} waiting). Members who got it 10+ days ago, came back and have not answered get one short reminder, from {{ remind_from }}.</span>
       {% if ov.failed %}<br><span style="color:var(--bad)">{{ ov.failed }} failed (they are retried).</span>{% endif %}
     </p>
     {% for r in ov.langs %}

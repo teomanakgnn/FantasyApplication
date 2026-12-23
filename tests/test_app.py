@@ -745,6 +745,20 @@ def test_member_survey(monkeypatch):
         assert set(S.T[lang]["want"]) == set(S.WANT) and "q_speed" not in S.T[lang]
         m = S.message({"id": 7, "username": "Jo", "email": "jo@example.com"}, lang)
         assert S.link(7, lang) in m["text"] and S.link(7, lang).replace("&", "&amp;") in m["html"] and "unsubscribe?" in m["text"] and m["headers"]["List-Unsubscribe"]
+        r = S.message({"id": 7, "username": "Jo", "email": "jo@example.com"}, lang, remind=True)
+        assert r["subject"] == S.R[lang]["subject"] and S.link(7, lang) in r["text"] and "unsubscribe?" in r["text"]
+
+    # Hatirlatma: REMIND_FROM'dan once hic gitmez; sonra gider ve isaretlenir
+    from datetime import timedelta
+    sent, marked = [], []
+    monkeypatch.setattr(S.mailer, "enabled", lambda: True)
+    monkeypatch.setattr(S.mailer, "send_batch", lambda msgs: sent.extend(msgs) or (True, ""))
+    monkeypatch.setattr(S, "quota_left", lambda: 50)
+    monkeypatch.setattr(type(S.db), "available", True)
+    monkeypatch.setattr(S.db, "survey_remind_targets", lambda n: [{"id": 9, "username": "Al", "email": "al@example.com", "lang": "pt"}])
+    monkeypatch.setattr(S.db, "survey_mark_reminded", lambda uid: marked.append(uid))
+    assert S.send_reminders(S.REMIND_FROM - timedelta(hours=1)) == 0 and not sent
+    assert S.send_reminders(S.REMIND_FROM) == 1 and marked == [9] and sent[0]["subject"] == S.R["pt"]["subject"]
 
     class F(dict):
         def getlist(self, k):

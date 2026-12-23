@@ -509,6 +509,7 @@ class Database:
                    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
                )""",
             "ALTER TABLE survey_responses ADD COLUMN IF NOT EXISTS want TEXT",
+            "ALTER TABLE survey_sends ADD COLUMN IF NOT EXISTS reminded_at TIMESTAMP",
         ]
         pool = self._pool
         if pool is None:
@@ -1298,12 +1299,31 @@ class Database:
                         "AND NOT EXISTS (SELECT 1 FROM outreach_contacts o "
                         "WHERE o.email = LOWER(u.email) AND o.status = 'unsubscribed') ")
 
+    # Yeni uyeye anket kayittan hemen sonra gitmez (siteyi tanimadan cevap vermiyordu):
+    # en az 14 gunluk olsun ve kayittan 3+ gun sonra siteye geri gelmis olsun.
+    _SURVEY_READY = ("AND u.created_at < NOW() - INTERVAL '14 days' "
+                     "AND u.last_seen > u.created_at + INTERVAL '3 days' ")
+
     def survey_targets(self, limit):
-        """Anket e-postasi henuz gitmemis uyeler; en son gorulen once."""
+        """Anket e-postasi henuz gitmemis, hazir uyeler; en son gorulen once."""
         return self._run(
-            "SELECT u.id, u.username, u.email, u.lang " + self._SURVEY_ELIGIBLE
+            "SELECT u.id, u.username, u.email, u.lang " + self._SURVEY_ELIGIBLE + self._SURVEY_READY
             + "AND NOT EXISTS (SELECT 1 FROM survey_sends s WHERE s.user_id = u.id AND s.status = 'sent') "
               "ORDER BY u.last_seen DESC NULLS LAST, u.id LIMIT %s", (int(limit),), fetch="all") or []
+
+    def survey_remind_targets(self, limit):
+        """Tek hatirlatma: 10+ gun once anketi alip cevaplamamis, sonra siteye donmus
+        ve son 30 gunde gorulmus uyeler."""
+        return self._run(
+            "SELECT u.id, u.username, u.email, s.lang " + self._SURVEY_ELIGIBLE.replace("FROM users u ", "FROM users u "
+            "JOIN survey_sends s ON s.user_id = u.id AND s.status = 'sent' AND s.reminded_at IS NULL "
+            "AND s.sent_at < NOW() - INTERVAL '10 days' ")
+            + "AND u.last_seen > s.sent_at + INTERVAL '1 day' AND u.last_seen > NOW() - INTERVAL '30 days' "
+              "AND NOT EXISTS (SELECT 1 FROM survey_responses r WHERE r.user_id = u.id) "
+              "ORDER BY u.last_seen DESC LIMIT %s", (int(limit),), fetch="all") or []
+
+    def survey_mark_reminded(self, user_id):
+        return bool(self._run("UPDATE survey_sends SET reminded_at = NOW() WHERE user_id = %s", (int(user_id),)))
 
     def survey_record_send(self, user_id, email, lang, ok, error=None):
         return bool(self._run(
@@ -1314,8 +1334,9 @@ class Database:
             (int(user_id), email, lang, "sent" if ok else "failed", (error or None) and str(error)[:300])))
 
     def survey_sent_today(self):
-        return int(self._run("SELECT COUNT(*) FROM survey_sends WHERE status = 'sent' "
-                             "AND sent_at >= date_trunc('day', NOW())", fetch="value") or 0)
+        return int(self._run("SELECT (SELECT COUNT(*) FROM survey_sends WHERE status = 'sent' "
+                             "AND sent_at >= date_trunc('day', NOW())) + (SELECT COUNT(*) FROM survey_sends "
+                             "WHERE reminded_at >= date_trunc('day', NOW()))", fetch="value") or 0)
 
     def survey_overview(self):
         """Gonderim durumu: uygun uye sayisi, dillere gore, gonderilen, kalan."""
@@ -1325,8 +1346,14 @@ class Database:
             "AND s.status = 'sent')) AS sent " + self._SURVEY_ELIGIBLE + "GROUP BY 1 ORDER BY 2 DESC",
             fetch="all") or []
         failed = int(self._run("SELECT COUNT(*) FROM survey_sends WHERE status = 'failed'", fetch="value") or 0)
+        reminded = int(self._run("SELECT COUNT(*) FROM survey_sends WHERE reminded_at IS NOT NULL", fetch="value") or 0)
+        waiting = int(self._run(
+            "SELECT COUNT(*) " + self._SURVEY_ELIGIBLE
+            + "AND NOT EXISTS (SELECT 1 FROM survey_sends s WHERE s.user_id = u.id AND s.status = 'sent') "
+              "AND NOT (u.created_at < NOW() - INTERVAL '14 days' AND u.last_seen > u.created_at + INTERVAL '3 days')",
+            fetch="value") or 0)
         return {"langs": rows, "total": sum(r["n"] for r in rows), "sent": sum(r["sent"] for r in rows),
-                "failed": failed, "known_lang": int(self._run(
+                "failed": failed, "reminded": reminded, "waiting": waiting, "known_lang": int(self._run(
                     "SELECT COUNT(*) FROM users WHERE lang IS NOT NULL", fetch="value") or 0)}
 
     def survey_get(self, user_id):

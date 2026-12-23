@@ -336,11 +336,62 @@ def texts(lang):
     return T.get(lang if lang in T else "en")
 
 
+# Tek hatirlatma: kisa, kisisel; formun yaninda tek cumlelik cevap da yeter
+REMIND_FROM = datetime(2027, 1, 5, tzinfo=timezone.utc)   # tatil donemi bitince
+R = {
+    "en": {"subject": "One quick question about HoopLife",
+           "body": ("A few weeks ago I sent you a short survey about HoopLife. I see you've been back on the site, "
+                    "so your answers would help me a lot.\n\n"
+                    "If you don't have two minutes, just reply to this email with one sentence: "
+                    "what is the one thing I should fix or add first?"),
+           "or": "Or open the form:"},
+    "tr": {"subject": "HoopLife hakkında tek bir soru",
+           "body": ("Birkaç hafta önce sana HoopLife hakkında kısa bir anket göndermiştim. Siteye tekrar uğradığını görüyorum, "
+                    "o yüzden fikrin bana çok yardımcı olur.\n\n"
+                    "İki dakikan yoksa bu e-postaya tek cümleyle cevap vermen yeter: "
+                    "önce neyi düzeltmemi ya da eklememi istersin?"),
+           "or": "Ya da formu aç:"},
+    "es": {"subject": "Una pregunta rápida sobre HoopLife",
+           "body": ("Hace unas semanas te envié una encuesta corta sobre HoopLife. Veo que has vuelto al sitio, "
+                    "así que tu opinión me ayudaría mucho.\n\n"
+                    "Si no tienes dos minutos, responde a este correo con una frase: "
+                    "¿qué es lo primero que debería arreglar o añadir?"),
+           "or": "O abre el formulario:"},
+    "de": {"subject": "Eine kurze Frage zu HoopLife",
+           "body": ("Vor ein paar Wochen habe ich dir eine kurze Umfrage zu HoopLife geschickt. Ich sehe, dass du wieder "
+                    "auf der Seite warst, deshalb würde mir deine Meinung sehr helfen.\n\n"
+                    "Wenn du keine zwei Minuten hast, antworte einfach mit einem Satz auf diese E-Mail: "
+                    "Was sollte ich als Erstes verbessern oder hinzufügen?"),
+           "or": "Oder öffne das Formular:"},
+    "fr": {"subject": "Une petite question sur HoopLife",
+           "body": ("Il y a quelques semaines, je t'ai envoyé un court sondage sur HoopLife. Je vois que tu es revenu sur le site, "
+                    "alors ton avis m'aiderait beaucoup.\n\n"
+                    "Si tu n'as pas deux minutes, réponds simplement à cet e-mail en une phrase : "
+                    "quelle est la première chose que je devrais corriger ou ajouter ?"),
+           "or": "Ou ouvre le formulaire :"},
+    "pt": {"subject": "Uma pergunta rápida sobre o HoopLife",
+           "body": ("Há algumas semanas te enviei uma pesquisa curta sobre o HoopLife. Vi que você voltou ao site, "
+                    "então sua opinião me ajudaria muito.\n\n"
+                    "Se não tiver dois minutos, é só responder a este e-mail com uma frase: "
+                    "qual é a primeira coisa que eu deveria corrigir ou adicionar?"),
+           "or": "Ou abra o formulário:"},
+    "it": {"subject": "Una domanda veloce su HoopLife",
+           "body": ("Qualche settimana fa ti ho inviato un breve sondaggio su HoopLife. Vedo che sei tornato sul sito, "
+                    "quindi la tua opinione mi aiuterebbe molto.\n\n"
+                    "Se non hai due minuti, rispondi a questa e-mail con una frase: "
+                    "qual è la prima cosa che dovrei sistemare o aggiungere?"),
+           "or": "Oppure apri il modulo:"},
+}
+
+
 # ==================== E-POSTA ====================
 
-def render_email(user, lang):
-    """Bir uyeye gidecek konu, duz metin ve HTML."""
-    t = texts(lang)
+def render_email(user, lang, remind=False):
+    """Bir uyeye gidecek konu, duz metin ve HTML (remind: tek hatirlatma)."""
+    t = dict(texts(lang))
+    if remind:
+        r = R.get(lang if lang in R else "en")
+        t.update(subject=r["subject"], body=r["body"] + "\n\n" + r["or"], cta=t["cta"])
     url = link(user["id"], lang)
     unsub = outreach.unsubscribe_url(user["email"])
     name = (user.get("username") or "").strip()
@@ -360,8 +411,8 @@ def render_email(user, lang):
     return {"subject": t["subject"], "text": text, "html": body, "unsubscribe": unsub}
 
 
-def message(user, lang):
-    r = render_email(user, lang)
+def message(user, lang, remind=False):
+    r = render_email(user, lang, remind)
     return {
         "from": config.OUTREACH_FROM,
         "to": [user["email"]],
@@ -410,6 +461,29 @@ def send_batch(limit=None):
         return sent
 
 
+def send_reminders(now=None):
+    """Hatirlatmalar (REMIND_FROM'dan sonra, uye basina bir kez). Ilk gonderimlerden sonra kalan kota."""
+    now = now or datetime.now(timezone.utc)
+    if now < REMIND_FROM or not (mailer.enabled() and db.available):
+        return 0
+    with _lock:
+        n = quota_left()
+        if n <= 0:
+            return 0
+        targets = db.survey_remind_targets(n)
+        if not targets:
+            return 0
+        langs = [u.get("lang") if u.get("lang") in LANGS else "en" for u in targets]
+        ok, err = mailer.send_batch([message(u, lg, remind=True) for u, lg in zip(targets, langs)])
+        if not ok:
+            print(f"survey: reminders failed: {err}")
+            return 0
+        for u in targets:
+            db.survey_mark_reminded(u["id"])
+        print(f"survey: reminded {len(targets)}")
+        return len(targets)
+
+
 def active():
     """Yonetici gonderimi baslatti mi (ve duraklatmadi mi)?"""
     return db.setting("survey_active") == "1" and db.setting("survey_paused") != "1"
@@ -429,6 +503,7 @@ def _loop():
             # Kota gece yarisi (UTC) yenilenir; kalanlar ertesi gun gider.
             if active() and datetime.now(timezone.utc).hour >= SEND_HOUR_UTC:
                 send_batch()
+                send_reminders()
         except Exception as exc:
             print(f"survey loop failed: {exc}")
         time.sleep(1800)

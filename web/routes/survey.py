@@ -71,7 +71,7 @@ def _admin_page(request, **ctx):
                   s=survey.summary(rows), rows=rows, tx=survey.texts("en"), langs=survey.LANG_NAMES,
                   launched=db.setting("survey_active") == "1", paused=db.setting("survey_paused") == "1",
                   quota=survey.quota_left(), cap=survey.DAILY_CAP, mail_ready=mailer.enabled(),
-                  send_hour=survey.SEND_HOUR_UTC, preview_lang=ctx.pop("preview_lang", "en"),
+                  send_hour=survey.SEND_HOUR_UTC, remind_from=survey.REMIND_FROM.strftime("%b %d").replace(" 0", " "), preview_lang=ctx.pop("preview_lang", "en"),
                   preview=survey.render_email({"id": 0, "username": "Jordan", "email": "jordan@example.com"},
                                               plang), **ctx)
 
