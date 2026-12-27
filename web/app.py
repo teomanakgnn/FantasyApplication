@@ -328,6 +328,11 @@ async def http_error(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def server_error(request: Request, exc: Exception):
+    from starlette.requests import ClientDisconnect
+    from starlette.responses import Response
+    if isinstance(exc, ClientDisconnect):
+        # Ziyaretci istek govdesi gelmeden ayrildi (sayfayi kapatti, baglanti koptu): hata degil
+        return Response(status_code=499)
     import traceback
     detail = traceback.format_exc()
     print(detail)
