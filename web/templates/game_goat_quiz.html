@@ -85,7 +85,20 @@
         return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + '</span><b>' + r.correct + '/15</b><em>' + mmss(r.secs) + '</em></li>';
       }).join('') + '</ol>';
     } else h += '<p class="muted small">Nobody has played today\'s quiz yet. Be the first.</p>';
+    h += allTime(b.alltime);
     $('gqBoardBody').innerHTML = h;
+  }
+  // Tum zamanlar rekorlari: tum gunlerin en iyileri ve toplam oynanma
+  function allTime(a) {
+    if (!a || !a.n) return '';
+    var h = '<div class="gq-alltime"><h3>All-time records</h3><div class="gq-sum"><span><b>' + a.n.toLocaleString('en-US') + '</b>quizzes played</span>' +
+      '<span><b>' + a.players.toLocaleString('en-US') + '</b>players</span>' +
+      (a.perfect ? '<span><b>' + a.perfect + '</b>perfect 15/15</span>' : a.top && a.top.length ? '<span><b>' + a.top[0].correct + '/15</b>best ever</span>' : '') + '</div>';
+    if (a.top && a.top.length) h += '<ol class="gq-top5">' + a.top.map(function (r, i) {
+      return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + (r.number ? '<span class="d">#' + r.number + '</span>' : '') +
+        '</span><b>' + r.correct + '/15</b><em>' + mmss(r.secs) + '</em></li>';
+    }).join('') + '</ol>';
+    return h + '</div>';
   }
   fetch('/api/goat-quiz/board').then(function (r) { return r.json(); }).then(paintBoard).catch(function () { $('gqBoardBody').innerHTML = '<p class="muted small">Leaderboard unavailable.</p>'; });
 

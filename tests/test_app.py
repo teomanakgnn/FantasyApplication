@@ -425,17 +425,30 @@ def test_career_submit_api(monkeypatch):
     store = []
     monkeypatch.setattr(type(db), "available", property(lambda self: True), raising=False)
     monkeypatch.setattr(db, "career_recent_from_ip", lambda ip, s=20: 0)
-    monkeypatch.setattr(db, "add_career_score", lambda row: store.append(row) or {"id": len(store)})
+    def add(row):
+        if any(r["career_id"] == row["career_id"] for r in store):
+            return None                                   # ON CONFLICT DO NOTHING
+        store.append(dict(row)); return {"id": len(store)}
+    monkeypatch.setattr(db, "add_career_score", add)
+    monkeypatch.setattr(db, "career_id_owner", lambda cid: next(({"user_id": r["user_id"], "ip": r["ip"]} for r in store if r["career_id"] == cid), None))
     monkeypatch.setattr(db, "career_rank", lambda score: (1 + sum(1 for r in store if r["score"] > score), len(store)))
     monkeypatch.setattr(db, "career_top", lambda n=5: sorted(store, key=lambda r: -r["score"])[:n])
+    monkeypatch.setattr(db, "career_alltime", lambda: {"n": len(store), "players": 1, "daily_n": 0})
     c = TestClient(app)
     seasons = [{"gp": 70, "pts": 20.0, "age": 21 + i, "aw": []} for i in range(8)]
     r = c.post("/api/career/submit", json={"id": "zzzzzzzzzzzzzzzzzzzz", "name": "Test Guy", "pos": "C", "arch": "rim",
                                            "earnings": 200, "seasons": seasons})
-    assert r.status_code == 200 and r.json()["rank"] == 1 and store[0]["owner"] == "Guest"
-    assert c.post("/api/career/submit", json={"id": "x"}).status_code == 400
+    assert r.status_code == 200 and r.json()["rank"] == 1 and store[0]["owner"] == "Guest" and "id" not in r.json()
+    # Ayni kisinin ikinci gonderimi yeni kayit acmaz
+    c.post("/api/career/submit", json={"id": "zzzzzzzzzzzzzzzzzzzz", "name": "Test Guy", "pos": "C", "arch": "rim", "earnings": 200, "seasons": seasons})
+    assert len(store) == 1
+    # Baska birinin ayni kimlikli kariyeri (eski gunluk hata) yeni kimlikle kaydedilir
+    store[0]["ip"] = "203.0.113.9"
+    r2 = c.post("/api/career/submit", json={"id": "zzzzzzzzzzzzzzzzzzzz", "name": "Other Guy", "pos": "PG", "arch": "scorer", "earnings": 100, "seasons": seasons})
+    assert len(store) == 2 and r2.json()["id"] == store[1]["career_id"] != "zzzzzzzzzzzzzzzzzzzz"
+    store.pop()
     lb = c.get("/api/career/leaderboard").json()
-    assert lb["top"][0]["name"] == "Test Guy"
+    assert lb["top"][0]["name"] == "Test Guy" and lb["alltime"]["n"] == 1
     # Sonradan elenen ad: eski kayit da tabloda gizlenir
     store[0]["name"] = "fuck you"
     assert c.get("/api/career/leaderboard").json()["top"][0]["name"] == "Anonymous Player"

@@ -707,3 +707,10 @@
   .aup-team .au-team-h strong { font-size: 1.05rem; }
   .aup-team .au-slots li.open .au-face { display: none; }
 }
+
+/* Daily Career: tum zamanlar rekorlari */
+.cr-alltime { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cr-at-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.cr-at-head span { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.cr-at-strip { margin: 10px 0 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cr-at-strip:empty { display: none; }

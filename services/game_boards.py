@@ -69,7 +69,24 @@ def board(game, d=None, limit=5):
         det = r["detail"] or {}
         top.append({"owner": r["owner"], "score": r["score"], **{k: det.get(k) for k in ("correct", "secs", "steps", "chain")}})
     st = db.game_stats(game, d) or {}
-    return {"top": top, "n": int(st.get("n") or 0), "day": d.isoformat(), "number": daily_number(d)}
+    return {"top": top, "n": int(st.get("n") or 0), "day": d.isoformat(), "number": daily_number(d), "alltime": alltime(game)}
+
+
+def alltime(game, limit=5):
+    """Tum zamanlar rekorlari: en iyi N (hangi gunun bulmacasi), toplam oynanma, oyuncu, gun."""
+    from services.database import db
+    if not db.available:
+        return None
+    top = []
+    for r in db.game_top(game, None, limit):
+        det = r["detail"] or {}
+        top.append({"owner": r["owner"], "score": r["score"], "number": daily_number(r["day"]) if r.get("day") else None,
+                    **{k: det.get(k) for k in ("correct", "secs", "steps")}})
+    st = db.game_alltime(game)
+    out = {"top": top, "n": int(st.get("n") or 0), "players": int(st.get("players") or 0), "days": int(st.get("days") or 0)}
+    if game == QUIZ:
+        out["perfect"] = db.game_count_where(game, "correct", 15)
+    return out
 
 
 # ==================== GOAT QUIZ ====================

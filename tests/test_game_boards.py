@@ -42,6 +42,13 @@ class FakeDB:
         return {"n": len(rows), "avg": sum(r["score"] for r in rows) / len(rows) if rows else None,
                 "best": max((r["score"] for r in rows), default=None)}
 
+    def game_alltime(self, game):
+        rows = self._of(game)
+        return {"n": len(rows), "players": len({r["player"] or r["owner"] for r in rows}), "days": len({r["day"] for r in rows})}
+
+    def game_count_where(self, game, field, value):
+        return sum(1 for r in self._of(game) if r["detail"].get(field) == value)
+
     def game_avg(self, game, day, field):
         rows = self._of(game, day)
         return sum(r["detail"][field] for r in rows) / len(rows) if rows else None

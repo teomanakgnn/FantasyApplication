@@ -125,6 +125,17 @@
         return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + '</span><b>' + r.steps + ' steps</b><em>' + mmss(r.secs) + '</em></li>';
       }).join('') + '</ol>';
     } else h += '<p class="muted small">Nobody has solved today\'s pair yet.</p>';
+    var a = b.alltime;
+    if (a && a.n) {
+      var fewest = a.top && a.top.length ? Math.min.apply(null, a.top.map(function (r) { return r.steps; })) : null;
+      h += '<div class="gq-alltime"><h3>All-time records</h3><div class="gq-sum"><span><b>' + a.n.toLocaleString('en-US') + '</b>pairs solved</span>' +
+        '<span><b>' + a.players.toLocaleString('en-US') + '</b>players</span><span><b>' + (fewest != null ? fewest : '-') + '</b>fewest steps</span></div>';
+      if (a.top && a.top.length) h += '<ol class="gq-top5">' + a.top.map(function (r, i) {
+        return '<li><span class="n">' + (i + 1) + '</span><span class="o">' + esc(r.owner) + (r.number ? '<span class="d">#' + r.number + '</span>' : '') +
+          '</span><b>' + r.steps + ' steps</b><em>' + mmss(r.secs) + '</em></li>';
+      }).join('') + '</ol>';
+      h += '</div>';
+    }
     $('sdBoard').innerHTML = h;
   }
   // Oyun

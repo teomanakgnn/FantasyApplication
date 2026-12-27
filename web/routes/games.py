@@ -279,7 +279,17 @@ def career_leaderboard(daily_board: int = 0):
         row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
         top.append(row)
     _, total = db.career_rank_daily(n, 10 ** 9) if daily_board else db.career_rank(10 ** 9)
-    return {"top": top, "total": total or 0, "daily": n if daily_board else None}
+    out = {"top": top, "total": total or 0, "daily": n if daily_board else None}
+    at = db.career_alltime()
+    out["alltime"] = {"n": int(at.get("n") or 0), "players": int(at.get("players") or 0), "daily_n": int(at.get("daily_n") or 0)}
+    if daily_board:
+        best = []
+        for r in db.career_top_daily_alltime(5):
+            row = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
+            row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
+            best.append(row)
+        out["alltime"]["top"] = best
+    return out
 
 
 @router.post("/api/career/claim")
@@ -318,9 +328,20 @@ async def career_submit(request: Request):
     is_daily = isinstance(body, dict) and body.get("daily") == n          # yalnizca bugunun meydan okumasi gunluk tabloya
     row.update({"user_id": u["id"] if u else None, "owner": u["username"] if u else "Guest", "ip": ip[:64],
                 "daily": n if is_daily else None})
-    db.add_career_score(row)
+    out = {}
+    if not db.add_career_score(row):
+        # Kimlik baskasina ait (eski istemcide gunluk kariyerin kimligi herkese aynisiydi): yeni kimlikle kaydet.
+        # Ayni kisinin ikinci gonderimi (cift tiklama) yeni kayit acmaz.
+        prev = db.career_id_owner(row["career_id"]) or {}
+        same = (prev.get("user_id") == row["user_id"] and row["user_id"] is not None) or \
+               (prev.get("user_id") is None and row["user_id"] is None and prev.get("ip") == row["ip"])
+        if not same:
+            import secrets
+            row["career_id"] = secrets.token_hex(10)
+            if db.add_career_score(row):
+                out["id"] = row["career_id"]
     rank, total = db.career_rank(row["score"])
-    out = {"rank": rank, "total": total, "score": row["score"], "hof": row["hof"]}
+    out.update({"rank": rank, "total": total, "score": row["score"], "hof": row["hof"]})
     if is_daily:
         out["daily_rank"], out["daily_total"] = db.career_rank_daily(n, row["score"])
         out["daily"] = n

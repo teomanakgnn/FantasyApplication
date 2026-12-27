@@ -1412,6 +1412,19 @@ class Database:
         return self._run(f"INSERT INTO career_scores ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) "
                          "ON CONFLICT (career_id) DO NOTHING RETURNING id", tuple(row.get(c) for c in cols), fetch="one")
 
+    def career_id_owner(self, career_id):
+        return self._run("SELECT user_id, ip FROM career_scores WHERE career_id = %s", (career_id,), fetch="one")
+
+    def career_alltime(self):
+        """Tum zamanlar: oynanan kariyer, farkli oyuncu, Daily Career toplami."""
+        return self._run("SELECT COUNT(*) AS n, COUNT(DISTINCT COALESCE('u' || user_id::text, ip)) AS players, "
+                         "COUNT(daily) AS daily_n FROM career_scores", fetch="one") or {}
+
+    def career_top_daily_alltime(self, limit=5):
+        return self._run("SELECT name, owner, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, daily, "
+                         "created_at FROM career_scores WHERE daily IS NOT NULL ORDER BY score DESC, created_at ASC LIMIT %s",
+                         (int(limit),), fetch="all") or []
+
     def career_top(self, limit=5):
         return self._run("SELECT name, owner, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, "
                          "created_at FROM career_scores ORDER BY score DESC, created_at ASC LIMIT %s", (int(limit),),
@@ -1461,7 +1474,7 @@ class Database:
             where.append("day = %s"); args.append(day)
         if since_days:
             where.append("created_at > NOW() - (%s * INTERVAL '1 day')"); args.append(int(since_days))
-        return self._run(f"SELECT owner, score, detail, created_at FROM game_scores WHERE {' AND '.join(where)} "
+        return self._run(f"SELECT owner, score, detail, created_at, day FROM game_scores WHERE {' AND '.join(where)} "
                          "ORDER BY score DESC, created_at ASC LIMIT %s", (*args, int(limit)), fetch="all") or []
 
     def game_rank(self, game, day, score):
@@ -1469,6 +1482,16 @@ class Database:
                       "(SELECT COUNT(*) FROM game_scores WHERE game = %s AND day = %s) AS total",
                       (game, day, float(score), game, day), fetch="one")
         return (int(r["rank"]), int(r["total"])) if r else (None, None)
+
+    def game_alltime(self, game):
+        """Tum zamanlar: toplam oynanma ve farkli oyuncu."""
+        return self._run("SELECT COUNT(*) AS n, COUNT(DISTINCT COALESCE(player, owner)) AS players, COUNT(DISTINCT day) AS days "
+                         "FROM game_scores WHERE game = %s", (game,), fetch="one") or {}
+
+    def game_count_where(self, game, field, value):
+        """detail icindeki bir alan belli degerde olan kayit sayisi (quiz: 15/15)."""
+        return int(self._run("SELECT COUNT(*) FROM game_scores WHERE game = %s AND (detail->>%s)::float = %s",
+                             (game, field, float(value)), fetch="value") or 0)
 
     def game_stats(self, game, day):
         return self._run("SELECT COUNT(*) AS n, AVG(score) AS avg, MAX(score) AS best FROM game_scores WHERE game = %s AND day = %s",

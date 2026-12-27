@@ -110,7 +110,7 @@
       best_line: "{ppg} PPG{extra} · HOF {hof}%", bx_ring: "{n}x champ", bx_mvp: "{n}x MVP", bx_as: "{n}x All-Star",
       card_title: "NBA CAREER", card_pick: "{ord} PICK", card_seasons: "{n} SEASONS", card_earn: "CAREER EARNINGS", card_hof: "HALL OF FAME CHANCE", card_tag: "Build your own career",
       cd_ring: "CHAMPIONSHIPS", cd_mvp: "MVP", cd_fmvp: "FINALS MVP", cd_as: "ALL-STAR", cd_allnba: "ALL-NBA", cd_dpoy: "DPOY", cd_roy: "ROOKIE OF THE YEAR", cd_scoring: "SCORING TITLES",
-      lb_title: "Leaderboard", lb_sub: "Top 5 careers by every player · {n} careers played", lb_empty: "No finished careers yet - be the first.",
+      lb_title: "All-time leaderboard", lb_sub: "Top 5 careers by every player · {n} careers played", lb_empty: "No finished careers yet - be the first.",
       lb_you: "Your career ranks #{rank} of {total} on the leaderboard.", lb_top: "Top 5 all-time! Your career is #{rank} of {total}.",
       lb_seasons: "{n} seasons", lb_rings: "{n} rings", lb_ring1: "1 ring", lb_mvp: "{n} MVP", lb_as: "{n}x All-Star", lb_guest: "guest", lb_failed: "Could not save to the leaderboard.",
       sb_rank: "#{rank} of {total} on the leaderboard",
@@ -121,6 +121,8 @@
       dc_play: "Play today's career", dc_free: "Free play (unlimited)", dc_done: "You played today's challenge", dc_done_p: "{name}: {hof}% Hall of Fame. Ranked #{rank} of {total} today.",
       dc_done_p2: "{name}: {hof}% Hall of Fame.", dc_next: "New challenge in {time}.", dc_pill: "Daily #{n}",
       dc_board: "Today's leaderboard", dc_board_sub: "Daily Career #{n} · {n2} played", dc_board_empty: "Nobody has finished today's career yet.",
+      at_title: "All-time records", at_line: "{n} careers played by {p} players", at_daily: "Best Daily Careers ever", at_no: "Daily #{n}",
+      at_strip: "{n} careers played so far",
       dc_you: "Today you rank #{rank} of {total}.", dc_cta_title: "Now try today's challenge", dc_cta_p: "Same luck for everyone, one run, a daily leaderboard. Can you beat today's best?",
       dc_streak: "Daily streak", dc_streak_n: "{n}-day streak", dc_keep: "Keep the streak going", dc_keep_sub: "Today's other daily games",
       dc_played: "Played", dc_todo: "Not played", dc_all_done: "You played every daily game today. Come back tomorrow.",
@@ -208,7 +210,7 @@
       best_line: "maç başı {ppg} sayı{extra} · HOF %{hof}", bx_ring: "{n} şampiyonluk", bx_mvp: "{n} MVP", bx_as: "{n} All-Star",
       card_title: "NBA KARİYERİ", card_pick: "{ord} SIRA", card_seasons: "{n} SEZON", card_earn: "KARİYER KAZANCI", card_hof: "HALL OF FAME ŞANSI", card_tag: "Kendi kariyerini kur",
       cd_ring: "ŞAMPİYONLUK", cd_mvp: "MVP", cd_fmvp: "FİNALLER MVP'Sİ", cd_as: "ALL-STAR", cd_allnba: "ALL-NBA", cd_dpoy: "YILIN SAVUNMACISI", cd_roy: "YILIN ÇAYLAĞI", cd_scoring: "SAYI KRALLIĞI",
-      lb_title: "Liderlik tablosu", lb_sub: "Tüm oyuncuların en iyi 5 kariyeri · {n} kariyer oynandı", lb_empty: "Henüz biten kariyer yok - ilk sen ol.",
+      lb_title: "Tüm zamanların sıralaması", lb_sub: "Tüm oyuncuların en iyi 5 kariyeri · {n} kariyer oynandı", lb_empty: "Henüz biten kariyer yok - ilk sen ol.",
       lb_you: "Kariyerin liderlik tablosunda {total} kariyer içinde {rank}. sırada.", lb_top: "Tüm zamanların ilk 5'inde! Kariyerin {total} kariyer içinde {rank}. sırada.",
       lb_seasons: "{n} sezon", lb_rings: "{n} yüzük", lb_ring1: "1 yüzük", lb_mvp: "{n} MVP", lb_as: "{n} All-Star", lb_guest: "misafir", lb_failed: "Liderlik tablosuna kaydedilemedi.",
       sb_rank: "liderlik tablosunda {total} kariyer içinde {rank}. sıra",
@@ -219,6 +221,8 @@
       dc_play: "Günün kariyerini oyna", dc_free: "Serbest oyun (sınırsız)", dc_done: "Bugünün meydan okumasını oynadın", dc_done_p: "{name}: Hall of Fame %{hof}. Bugün {total} kişi içinde {rank}. sıradasın.",
       dc_done_p2: "{name}: Hall of Fame %{hof}.", dc_next: "Yeni meydan okuma {time} sonra.", dc_pill: "Günlük #{n}",
       dc_board: "Bugünün sıralaması", dc_board_sub: "Günün Kariyeri #{n} · {n2} kişi oynadı", dc_board_empty: "Bugünün kariyerini henüz bitiren yok.",
+      at_title: "Tüm zamanların rekorları", at_line: "{p} oyuncu {n} kariyer oynadı", at_daily: "Tüm zamanların en iyi Günün Kariyerleri", at_no: "Günlük #{n}",
+      at_strip: "Şimdiye kadar {n} kariyer oynandı",
       dc_you: "Bugün {total} kişi içinde {rank}. sıradasın.", dc_cta_title: "Şimdi günün meydan okumasını dene", dc_cta_p: "Herkese aynı şans, tek deneme, günlük sıralama. Bugünün en iyisini geçebilir misin?",
       dc_streak: "Günlük seri", dc_streak_n: "{n} günlük seri", dc_keep: "Seriyi sürdür", dc_keep_sub: "Bugünün diğer günlük oyunları",
       dc_played: "Oynandı", dc_todo: "Oynanmadı", dc_all_done: "Bugünün tüm günlük oyunlarını oynadın. Yarın gel.",
@@ -347,7 +351,9 @@
     };
   }
 
-  const newId = () => Array.from({ length: 20 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(rnd() * 36)]).join("");
+  // Kimlik her zaman gercek rastgele: gunluk tohumla uretilince o gunun herkesi ayni kimligi aliyor,
+  // veritabani ilkini tutup gerisini atiyordu. rnd() yine 20 kez cekilir ki gunun sansi degismesin.
+  const newId = () => Array.from({ length: 20 }, () => { rnd(); return "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]; }).join("");
 
   // ---------------- liderlik tablosu (tum oyuncular) ----------------
   let board = null;
@@ -375,7 +381,10 @@
   function paintBoard() {
     const el = document.getElementById("cr-board");
     if (el) el.outerHTML = boardHtml();
+    const sx = document.getElementById("cr-at-strip");
+    if (sx) sx.textContent = stripText();
   }
+  const stripText = () => (board && board.alltime && board.alltime.n ? t("at_strip", { n: num(board.alltime.n) }) : "");
   // Eski kayitlardaki ingilizce odul adlari -> anahtar
   const awardKey = (a) => (typeof a !== "string" ? a.k : /^All-NBA/.test(a) ? "allnba" : ({ "Rookie of the Year": "roy", "Most Improved Player": "mip",
     "Sixth Man of the Year": "smoy", "All-Star": "as", "MVP": "mvp", "Defensive Player of the Year": "dpoy", "Scoring title": "scoring",
@@ -442,7 +451,18 @@
         <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`).join("");
     return `<section class="card cr-board cr-dboard" id="cr-dboard"><div class="card-title">${t("dc_board")} <span class="dim small">· ${t("dc_board_sub", { n: D.daily.n, n2: num(dboard.total || 0) })}</span></div>
       ${g && g.rank ? `<p class="small ${g.rank <= 10 ? "good" : "muted"}" style="margin:0 0 8px">${t("dc_you", { rank: num(g.rank), total: num(g.total) })}</p>` : ""}
-      ${rows ? `<ol class="cr-lb">${rows}</ol>` : `<p class="small muted" style="margin:0">${t("dc_board_empty")}</p>`}</section>`;
+      ${rows ? `<ol class="cr-lb">${rows}</ol>` : `<p class="small muted" style="margin:0">${t("dc_board_empty")}</p>`}
+      ${alltimeHtml(dboard.alltime)}</section>`;
+  }
+  // Tum zamanlar: gunluk tablo bos gunlerde de sitenin ne kadar oynandigini gosterir
+  function alltimeHtml(a) {
+    if (!a || !a.n) return "";
+    const best = (a.top || []).map((r, i) => `<li class="${i === 0 ? "first" : ""}"><span class="cr-rank">${i + 1}</span>
+        <div class="cr-lb-main"><b>${h(r.name)}</b> <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${t("at_no", { n: r.daily })}</span>
+          <small>${t("lb_seasons", { n: r.seasons })} · ${Number(r.ppg).toFixed(1)} PPG${r.rings ? " · " + (r.rings === 1 ? t("lb_ring1") : t("lb_rings", { n: r.rings })) : ""}${r.mvps ? " · " + t("lb_mvp", { n: r.mvps }) : ""}</small></div>
+        <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`).join("");
+    return `<div class="cr-alltime"><div class="cr-at-head"><b>${t("at_title")}</b><span>${t("at_line", { n: num(a.n), p: num(a.players) })}</span></div>
+      ${best ? `<div class="tiny dim" style="margin:8px 0 4px">${t("at_daily")}</div><ol class="cr-lb">${best}</ol>` : ""}</div>`;
   }
   function paintDaily() { const el = document.getElementById("cr-dboard"); if (el) el.outerHTML = dailyBoardHtml(); }
   // Olusturma ekraninin ustu: bugunun meydan okumasi (oynandiysa sonucu)
@@ -455,7 +475,8 @@
         <p class="small">${h(line)}</p><p class="small muted">${t("dc_next", { time: leftTime() })} ${streakLine()}</p></section>` + dailyBoardHtml();
     }
     return `<section class="card cr-dc"><div class="eyebrow">${t("dc_eyebrow", { n: D.daily.n })}</div><h3>${t("dc_title")}</h3>
-      <p class="small">${t("dc_p")}</p><button type="button" class="btn btn-sm" data-dc-scroll>${t("dc_play")}</button></section>`;
+      <p class="small">${t("dc_p")}</p><button type="button" class="btn btn-sm" data-dc-scroll>${t("dc_play")}</button>
+      <p class="small cr-at-strip" id="cr-at-strip">${stripText()}</p></section>`;
   }
   function streakLine() {
     const P = window.HL_PUZZLES || {}, s = (load("hl_streaks", {}) || {}).career;
@@ -498,6 +519,7 @@
       seasons: st.seasons.map((x) => ({ gp: x.gp, pts: x.pts, age: x.age, aw: x.awards.map(awardKey).filter(Boolean) })) };
     try {
       const r = await window.HL.api("/api/career/submit", { method: "POST", body });
+      if (r.id) st.id = r.id;
       st.submitted = true; st.board = { rank: r.rank, total: r.total }; persist();
       if (st.daily && r.daily === st.daily) {
         st.dboard = { rank: r.daily_rank, total: r.daily_total }; persist();
