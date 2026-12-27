@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ 'About HoopLife NBA' if page == 'about' else 'Contact' }} · HoopLife NBA{% endblock %}
+{% block description %}{{ 'What HoopLife NBA is, who runs it, where the numbers come from and how the forecasts work.' if page == 'about' else 'How to reach HoopLife NBA: feedback, data corrections, privacy and partnership questions.' }}{% endblock %}
+{% block content %}
+<article class="legal">
+{% if page == 'about' %}
+  <h1>About HoopLife NBA</h1>
+  <p class="muted">HoopLife NBA is an independent basketball site, built and run by one fan. It is not affiliated with the NBA, its teams or ESPN.</p>
+
+  <h2>What you will find here</h2>
+  <ul>
+    <li><b>Scores and box scores.</b> Every game of the season with full box scores, shot charts, quarter-by-quarter scoring and a short replay guide that tells you which finished games are worth watching.</li>
+    <li><b>Standings and forecasts.</b> Conference standings, playoff and title odds from our own model, and the 65-game watch for the season awards.</li>
+    <li><b>Player and team pages.</b> Season averages, game logs, advanced stats, fantasy rankings, waiver wire picks and an injury report.</li>
+    <li><b>History.</b> Franchise records, the greatest teams by Elo rating, dynasties, playoff history and Scorigami, the list of every final score that has ever happened.</li>
+    <li><b>Daily games.</b> Mystery Player, the 3x3 Grid, GOAT Quiz, Six Degrees, Daily Career and more, with a new puzzle every day and all-time leaderboards.</li>
+  </ul>
+
+  <h2>How the numbers work</h2>
+  <p>Raw statistics (box scores, schedules, injuries) come from ESPN's public data and are refreshed through the day. Everything built on top of them is our own work:</p>
+  <ul>
+    <li><b>Team ratings.</b> Each team carries an Elo rating that moves after every game according to the result, the margin and where it was played. The historical ratings go back to the league's first season in 1946-47.</li>
+    <li><b>Win chances.</b> Before every game the two ratings and home court give each side a win probability, and the game itself is simulated thousands of times for a projected box score. After the game we check how the favourites did, and the record is published, misses included.</li>
+    <li><b>Playoff and title odds.</b> The rest of the season is played out 10,000 times with those probabilities. A team's playoff chance is simply the share of simulated seasons in which it made it.</li>
+    <li><b>Fantasy rankings.</b> Players are ranked by standardised scores across the usual nine categories, with filters for minutes and games played.</li>
+  </ul>
+  <p>If a number looks wrong, it may well be. Please <a href="/contact">tell us</a> and we will fix it.</p>
+
+  <h2>Who runs it</h2>
+  <p>HoopLife NBA is a one-person project, written and maintained by an NBA fan who wanted the box scores, the odds and the daily games in one place. There is no newsroom and no company behind it. The site is free; adverts and the optional Pro membership help pay for hosting.</p>
+
+  <h2>Elsewhere</h2>
+  <p>Daily graphics and short videos on Instagram: <a href="https://www.instagram.com/hooplifenba/" rel="noopener" target="_blank">@hooplifenba</a>.</p>
+{% else %}
+  <h1>Contact</h1>
+  <p class="muted">HoopLife NBA is run by one person, so every message is read by the person who builds the site.</p>
+
+  <h2>Email</h2>
+  <p><a href="mailto:teomanakgn84@gmail.com">teomanakgn84@gmail.com</a>. Replies usually come within two days.</p>
+
+  <h2>Good reasons to write</h2>
+  <ul>
+    <li><b>A number is wrong.</b> Tell us the page and what you expected to see.</li>
+    <li><b>Something is broken.</b> The page address, your device and browser help a lot.</li>
+    <li><b>An idea.</b> New stats, a daily game you would play, a feature for your fantasy league.</li>
+    <li><b>Your data.</b> Questions about privacy or deleting your account. You can also delete it yourself from <a href="/account">Account</a>. See the <a href="/privacy">privacy policy</a>.</li>
+  </ul>
+
+  <h2>Social</h2>
+  <p>Instagram: <a href="https://www.instagram.com/hooplifenba/" rel="noopener" target="_blank">@hooplifenba</a>. In-site chat is open to everyone from the chat button.</p>
+{% endif %}
+</article>
+{% endblock %}

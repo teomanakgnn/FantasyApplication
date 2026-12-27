@@ -138,12 +138,22 @@ PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-
                 "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
                 "/nba/history/scorigami", "/time-machine", "/six-degrees", "/goat-quiz", "/virtual-gm",
                 "/nba/stats/teams", "/nba/stats/teams?view=advanced", "/nba/stats/teams?view=four", "/nba/stats/players", "/waiver-wire", "/over-under", "/bracket",
-                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/privacy", "/terms"]
+                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/about", "/contact", "/privacy", "/terms"]
 
 
 @app.get("/privacy", include_in_schema=False)
 def privacy(request: Request):
     return render(request, "legal.html", page="privacy")
+
+
+@app.get("/about", include_in_schema=False)
+def about(request: Request):
+    return render(request, "about.html", active="about", page="about")
+
+
+@app.get("/contact", include_in_schema=False)
+def contact(request: Request):
+    return render(request, "about.html", active="contact", page="contact")
 
 
 @app.get("/terms", include_in_schema=False)

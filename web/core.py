@@ -229,18 +229,20 @@ def is_pro(user):
     return bool(user and user.get("is_pro"))
 
 
-# Reklam olmayan sayfalar: hesap/giris/yonetim, yasal metinler, canli oda ve sohbet ekranlari.
-# Oyunlarin ortasina reklam konmaz; yalnizca sayfa sonunda (ve kariyer bitisinde) bir alan.
-NO_AD_PAGES = {"login", "register", "password", "account", "admin", "legal", "privacy", "terms", "survey", "unsubscribe",
-               "locked", "error", "watch", "watchroom", "outreach", "visitors", "sims"}
+# Reklam yalnizca okunacak icerigi olan sayfalarda: skorlar, mac karti, puan durumu, tahminler, oyuncu ve takim
+# sayfalari, tarih. Oyun ekranlari, hesap/giris/yonetim, yasal metinler ve canli odalar reklamsiz: AdSense
+# "yayinci icerigi olmayan ekranlarda reklam" saydigi icin siteyi reddediyordu (27.12.2026).
+AD_PAGES = {"home", "scores", "replays", "teams", "standings", "forecast", "games65", "injuries", "rankings", "stats",
+            "history", "franchises", "dynasties", "playoffs", "scorigami", "elo", "waiver", "about"}
 
 
 def ads_for(request, user, active):
-    """Bu istekte reklam gosterilir mi: AdSense ayarli, Pro ya da yonetici degil, uygun sayfa."""
+    """Bu istekte reklam gosterilir mi: AdSense ayarli, Pro ya da yonetici degil, icerik sayfasi."""
     if not config.ADSENSE_CLIENT or is_pro(user) or is_admin(user):
         return None
     path = request.url.path
-    if (active or "") in NO_AD_PAGES or path.startswith(("/admin", "/account", "/login", "/register", "/password", "/auth"))             or "/room/" in path:
+    if (active or "") not in AD_PAGES or path.startswith(("/admin", "/account", "/login", "/register", "/password", "/auth")) \
+            or "/room/" in path:
         return None
     # AEA + Birlesik Krallik + Isvicre: AdSense'in Google izin mesaji (Privacy & messaging) cikar, bizim kutumuz gizlenir
     from services.visits import country

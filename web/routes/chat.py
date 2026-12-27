@@ -4,7 +4,8 @@ kimlik); giris yapmissa kullanici adi kullanilir. Oyun odasi kuran kisi odayi so
 olarak gonderebilir; isteyen karttaki dugmeyle katilir. Davet karti oda dolunca / bitince kapanir.
 
   WS   /ws/chat              hello, msg, del (yonetici), mute (yonetici)
-  GET  /api/chat/latest      son mesaj kimligi (okunmamis rozeti icin, baglanti acmadan)
+  GET  /api/chat/latest      son mesaj kimligi (okunmamis rozeti icin, baglanti acmadan) ve sitede su an kac kisi var
+                             (?c=tarayici kimligi; her acik sekme dakikada bir sorar, uye olmayanlar dahil)
   POST /api/chat/invite      oda davetini sohbete gonder
 
 Mesajlar bellekte (tek makine) ve veritabaninda (yeniden baslatmada son mesajlar geri gelir).
@@ -34,6 +35,9 @@ _loaded = False
 _conns = {}              # conn_id -> {"ws", "cid", "name", "admin"}
 _muted = set()
 _last = {}               # cid -> [zamanlar]
+_seen = {}               # cid -> son nabiz (sitede acik sekme)
+LIVE_WINDOW = 150        # sn: bu sure icinde nabzi gelen tarayici "su an sitede"
+CID_RE = re.compile(r"^[a-z0-9]{8,40}$")
 URL_RE = re.compile(r"(https?://|www\.)\S+", re.I)
 BAD = re.compile(r"\b(n[i1]gg(a|er)|f[a@]gg?ot|retard)\w*", re.I)
 
@@ -125,8 +129,16 @@ async def _broadcast(payload):
         _conns.pop(cid, None)
 
 
+def _site_online(now=None):
+    """Sitede su an acik sekmesi olan farkli tarayicilar (sohbettekiler dahil)."""
+    now = now or time.time()
+    for k in [k for k, t in _seen.items() if now - t > LIVE_WINDOW]:
+        _seen.pop(k, None)
+    return len(set(_seen) | {c["cid"] for c in _conns.values()})
+
+
 async def _online():
-    await _broadcast({"t": "online", "n": len({c["cid"] for c in _conns.values()})})
+    await _broadcast({"t": "online", "n": len({c["cid"] for c in _conns.values()}), "site": _site_online()})
 
 
 def _limited(cid, gap=MSG_GAP):
@@ -140,10 +152,15 @@ def _limited(cid, gap=MSG_GAP):
 
 
 @router.get("/api/chat/latest")
-def chat_latest():
+def chat_latest(request: Request, c: str = ""):
     _load()
+    from services.visits import is_bot
+    if CID_RE.match(c or "") and not is_bot(request.headers.get("user-agent", "")):
+        if c not in _seen and len(_seen) > 20000:          # asiri yuk korumasi
+            _site_online()
+        _seen[c] = time.time()
     return {"id": _items[-1]["id"] if _items else "", "ts": _items[-1]["ts"] if _items else 0,
-            "online": len({c["cid"] for c in _conns.values()})}
+            "online": _site_online(), "chat": len({x["cid"] for x in _conns.values()})}
 
 
 @router.post("/api/chat/invite")

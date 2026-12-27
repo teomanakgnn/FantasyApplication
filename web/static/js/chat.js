@@ -16,7 +16,12 @@
   const toast = (m, err) => (window.HL && HL.toast ? HL.toast(m, err) : null);
   const cid = load("hl_grid_cid", null) || (() => { const v = Math.random().toString(36).slice(2) + Date.now().toString(36); save("hl_grid_cid", v); return v; })();
   let name = load("hl_grid_name", "");
-  let me = "", admin = false, ws = null, items = [], retry = 0, isOpen = false;
+  let me = "", admin = false, ws = null, items = [], retry = 0, isOpen = false, siteN = 0, chatN = 0;
+  // sitede su an (uye olmayanlar dahil) ve sohbette kac kisi var
+  function paintOnline() {
+    if (online) online.textContent = siteN > 1 ? `${siteN} on HoopLife now` + (chatN > 1 ? ` · ${chatN} in chat` : "") : "You're the only one here";
+    if (navOnline) navOnline.textContent = siteN > 1 ? `${siteN} online` : "";
+  }
 
   function setDot(on) { document.querySelectorAll(".chat-dot").forEach((d) => { d.hidden = !on; }); }
   function markSeen() { if (items.length) save("hl_chat_seen", items[items.length - 1].id); setDot(false); }
@@ -48,7 +53,7 @@
       if (m.t === "history") { items = m.items || []; admin = !!m.admin; me = m.me || ""; needName(); draw(); if (isOpen) markSeen(); }
       else if (m.t === "msg") { items.push(m.item); items = items.slice(-80); draw(); if (isOpen) markSeen(); else setDot(true); }
       else if (m.t === "del") { const gone = new Set(m.ids); items = items.filter((x) => !gone.has(x.id)); draw(); }
-      else if (m.t === "online") { const t = m.n > 1 ? `${m.n} here now` : "You're the only one here"; online.textContent = t; }
+      else if (m.t === "online") { chatN = m.n || 0; if (m.site) siteN = m.site; paintOnline(); }
       else if (m.t === "error") toast(m.text, true);
     };
     ws.onclose = () => { if (isOpen && retry < 6) setTimeout(connect, 800 * ++retry); };
@@ -99,15 +104,20 @@
   }
   window.HLChat = { open, close, invite };
 
-  // kapaliyken: yeni mesaj rozeti ve cevrimici sayisi
+  // dakikada bir: sitedeki kisi sayisi (bu sekme de sayilir) ve kapaliyken yeni mesaj rozeti
+  let lastPeek = 0;
   async function peek() {
-    if (isOpen || document.hidden) return;
+    if (document.hidden || Date.now() - lastPeek < 10000) return;
+    lastPeek = Date.now();
     try {
-      const d = await (await fetch("/api/chat/latest")).json();
-      if (d.id && d.id !== load("hl_chat_seen", "")) setDot(true);
-      if (navOnline) navOnline.textContent = d.online ? `${d.online} online` : "";
+      const d = await (await fetch("/api/chat/latest?c=" + encodeURIComponent(cid))).json();
+      if (!isOpen && d.id && d.id !== load("hl_chat_seen", "")) setDot(true);
+      siteN = d.online || 0;
+      if (!isOpen) chatN = d.chat || 0;
+      paintOnline();
     } catch (e) {}
   }
-  setTimeout(peek, 2500);
+  setTimeout(peek, 1500);
   setInterval(peek, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) peek(); });
 })();

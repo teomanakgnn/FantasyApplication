@@ -794,3 +794,32 @@ def test_member_survey(monkeypatch):
     assert saved["uid"] == 5 and saved["lang"] == "de" and saved["data"]["features"] == ["scores", "trade"] and saved["data"]["want"] == ["sync"]
     assert client.post(f"/survey?u=5&t={S.token(5)}", data={"freq": "weekly"}).status_code == 400
     assert client.get("/admin/survey", follow_redirects=False).status_code in (302, 303, 307)
+
+
+def test_chat_counts_everyone_on_site(monkeypatch):
+    """Chat'teki sayi sitede acik sekmesi olan herkes (uye olmayanlar dahil); eski nabizlar duser."""
+    from web.routes import chat as ch
+    monkeypatch.setattr(ch, "_seen", {})
+    monkeypatch.setattr(ch, "_conns", {})
+    ua = {"user-agent": "Mozilla/5.0 (Windows NT 10.0)"}
+    assert client.get("/api/chat/latest?c=abc12345xyz", headers=ua).json()["online"] == 1
+    assert client.get("/api/chat/latest?c=abc12345xyz", headers=ua).json()["online"] == 1     # ayni tarayici bir kez
+    assert client.get("/api/chat/latest?c=zzz98765qqq", headers=ua).json()["online"] == 2
+    assert client.get("/api/chat/latest?c=bot0000001", headers={"user-agent": "Googlebot/2.1"}).json()["online"] == 2
+    assert client.get("/api/chat/latest?c=../../etc", headers=ua).json()["online"] == 2
+    ch._seen["zzz98765qqq"] -= ch.LIVE_WINDOW + 1
+    d = client.get("/api/chat/latest", headers=ua).json()
+    assert d["online"] == 1 and d["chat"] == 0
+
+
+def test_about_contact_and_ads_only_on_content_pages(monkeypatch):
+    import config
+    from web import core
+    monkeypatch.setattr(config, "ADSENSE_CLIENT", "ca-pub-123")
+    for path, text in (("/about", "How the numbers work"), ("/contact", "Good reasons to write")):
+        r = client.get(path)
+        assert r.status_code == 200 and text in r.text
+    req = type("R", (), {"url": type("U", (), {"path": "/grid"})(), "headers": {}, "client": None})()
+    assert core.ads_for(req, None, "grid") is None and core.ads_for(req, None, "career") is None
+    assert "scores" in core.AD_PAGES and "grid" not in core.AD_PAGES
+    assert 'href="/about"' in client.get("/privacy").text
