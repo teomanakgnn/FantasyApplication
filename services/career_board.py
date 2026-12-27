@@ -6,6 +6,11 @@ sunucuda tutarlilik kontrolunden gecer ve puani burada yeniden hesaplanir
   - sezon sayisi, yas, mac, sayi ortalamasi gercekci sinirlar icinde
   - oduller sezon satirlarindan sayilir (ozetteki sayilarla tutmali)
   - bir sezonda en fazla bir MVP / sampiyonluk ...; Finals MVP sampiyonluk ister
+
+Surum 2 (28.12.2026, "miras puani"): her karar puana yansir. Yuzugun degeri o sezondaki role
+gore (yildiz 6, ilk bes 4, rotasyon 2,5, yedek 1,5), playoff'ta son saniye basketleri, ayni
+takimda uzun kariyer (8+ sezon 4, 12+ sezon 8), zirve sohret (/10), kazanc ($150M basina 1,
+en fazla 6) ve secilen kariyer hedefi (tutarsa). Surum 2'nin tum zamanlar tablosu ayri.
 """
 import math
 import re
@@ -33,6 +38,49 @@ def score_of(awards, pts):
 
 def hof_pct(score):
     return round(100 / (1 + math.exp(-(score - 36) / 6.5)))
+
+
+# ---------------- surum 2: miras puani (career.js legacy() ile ayni) ----------------
+VERSION = 2
+ROLES = ("star", "starter", "rotation", "bench")
+RING_BY_ROLE = {"star": 6.0, "starter": 4.0, "rotation": 2.5, "bench": 1.5}
+GOALS = {"ring_star": 8, "mvp": 10, "as5": 5, "pts25k": 7, "icon": 6, "dpoy": 7, "rings3": 8, "allnba3": 7}
+
+
+def loyalty_pts(longest):
+    return 8 if longest >= 12 else 4 if longest >= 8 else 0
+
+
+def longest_stint(teams):
+    best = run = 0
+    prev = None
+    for t in teams:
+        run = run + 1 if t == prev else 1
+        prev = t
+        best = max(best, run)
+    return best
+
+
+def goal_done(goal, counts, pts, star_rings, longest):
+    return {"ring_star": star_rings >= 1, "mvp": counts.get("mvp", 0) >= 1, "as5": counts.get("as", 0) >= 5,
+            "pts25k": pts >= 25000, "icon": longest >= 12, "dpoy": counts.get("dpoy", 0) >= 1,
+            "rings3": counts.get("ring", 0) >= 3, "allnba3": counts.get("allnba", 0) >= 3}.get(goal, False)
+
+
+def legacy_of(counts, pts, ring_pts, clutch, longest, fame_peak, earnings, goal, goal_ok):
+    """Surum 2 puani ve kalemleri."""
+    parts = {
+        "awards": (15 * counts.get("mvp", 0) + 8 * counts.get("fmvp", 0) + 5 * counts.get("allnba", 0) + 3 * counts.get("as", 0)
+                   + 4 * counts.get("dpoy", 0) + 2 * counts.get("roy", 0) + 2 * counts.get("scoring", 0) + 2 * counts.get("gold", 0)),
+        "rings": ring_pts, "points": pts / 2000, "clutch": 2.0 * clutch, "loyalty": float(loyalty_pts(longest)),
+        "fame": fame_peak / 10.0, "money": min(earnings / 150.0, 6.0),
+        "goal": float(GOALS.get(goal, 0)) if goal_ok else 0.0,
+    }
+    return sum(parts.values()), parts
+
+
+def hof_pct2(score):
+    return round(100 / (1 + math.exp(-(score - 42) / 7.0)))
 
 
 # Herkese acik tabloda kufur / nefret soylemi olmasin. Kayit silinmez, ad gizlenir.
@@ -105,6 +153,8 @@ def validate(body):
         return None, "Bad career length."
     counts = {k: 0 for k in AWARDS}
     pts_total, gp_total, ages = 0.0, 0, []
+    v2 = body.get("v") == VERSION
+    roles, teams, deep, ring_pts, star_rings = [], [], 0, 0.0, 0
     for s in seasons:
         gp = _num(s.get("gp"), 0, 82)
         ppg = _num(s.get("pts"), 0, 42)
@@ -112,6 +162,20 @@ def validate(body):
         if gp is None or ppg is None or age is None:
             return None, "Bad season."
         aw = [str(x) for x in s.get("aw") or []]
+        if v2:
+            role = s.get("role")
+            team = str(s.get("team") or "")
+            po = s.get("po")
+            if role not in ROLES or not re.fullmatch(r"[A-Z]{2,4}", team) or po not in (0, 1, 2, 3, 4, 5):
+                return None, "Bad season."
+            roles.append(role)
+            teams.append(team)
+            deep += po >= 2
+            if "ring" in aw:
+                if po != 5:
+                    return None, "Bad awards."
+                ring_pts += RING_BY_ROLE[role]
+                star_rings += role == "star"
         if len(aw) != len(set(aw)) or any(x not in AWARDS for x in aw):
             return None, "Bad awards."
         if "fmvp" in aw and "ring" not in aw:
@@ -132,8 +196,25 @@ def validate(body):
     earnings = _num(body.get("earnings"), 0, 6000)
     if earnings is None:
         return None, "Bad earnings."
-    sc = score_of(counts, pts_total)
-    return {"career_id": cid, "name": name, "pos": pos, "arch": arch, "seasons": len(seasons),
-            "ppg": round(pts_total / max(gp_total, 1), 1), "pts": int(round(pts_total)),
-            "rings": counts["ring"], "mvps": counts["mvp"], "allstars": counts["as"],
-            "earnings": round(earnings, 1), "hof": hof_pct(sc), "score": round(sc, 3)}, None
+    if v2:
+        if earnings > 250 * len(seasons):
+            return None, "Bad earnings."
+        clutch = _num(body.get("clutch") or 0, 0, 40)
+        fame = _num(body.get("fame_peak") or 0, 0, 100)
+        if clutch is None or fame is None or clutch != int(clutch) or clutch > deep:
+            return None, "Bad career."
+        goal = body.get("goal") if body.get("goal") in GOALS else None
+        longest = longest_stint(teams)
+        ok = bool(goal) and goal_done(goal, counts, pts_total, star_rings, longest)
+        sc, parts = legacy_of(counts, pts_total, ring_pts, int(clutch), longest, fame, earnings, goal, ok)
+        hof = hof_pct2(sc)
+    else:
+        sc, parts, hof = score_of(counts, pts_total), None, None
+        hof = hof_pct(sc)
+    row = {"career_id": cid, "name": name, "pos": pos, "arch": arch, "seasons": len(seasons),
+           "ppg": round(pts_total / max(gp_total, 1), 1), "pts": int(round(pts_total)),
+           "rings": counts["ring"], "mvps": counts["mvp"], "allstars": counts["as"],
+           "earnings": round(earnings, 1), "hof": hof, "score": round(sc, 3), "ver": VERSION if v2 else 1}
+    if parts:
+        row["parts"] = {k: round(v, 2) for k, v in parts.items()}
+    return row, None

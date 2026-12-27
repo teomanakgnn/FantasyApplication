@@ -278,7 +278,7 @@ def career_leaderboard(daily_board: int = 0):
         row = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
         row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
         top.append(row)
-    _, total = db.career_rank_daily(n, 10 ** 9) if daily_board else db.career_rank(10 ** 9)
+    _, total = db.career_rank_daily(n, 10 ** 9) if daily_board else db.career_rank(10 ** 9, 2)
     out = {"top": top, "total": total or 0, "daily": n if daily_board else None}
     at = db.career_alltime()
     out["alltime"] = {"n": int(at.get("n") or 0), "players": int(at.get("players") or 0), "daily_n": int(at.get("daily_n") or 0)}
@@ -340,8 +340,10 @@ async def career_submit(request: Request):
             row["career_id"] = secrets.token_hex(10)
             if db.add_career_score(row):
                 out["id"] = row["career_id"]
-    rank, total = db.career_rank(row["score"])
-    out.update({"rank": rank, "total": total, "score": row["score"], "hof": row["hof"]})
+    rank, total = db.career_rank(row["score"], row["ver"])
+    out.update({"rank": rank, "total": total, "score": row["score"], "hof": row["hof"], "ver": row["ver"]})
+    if row.get("parts"):
+        out["parts"] = row["parts"]
     if is_daily:
         out["daily_rank"], out["daily_total"] = db.career_rank_daily(n, row["score"])
         out["daily"] = n

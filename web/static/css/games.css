@@ -714,3 +714,11 @@
 .cr-at-head span { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .cr-at-strip { margin: 10px 0 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cr-at-strip:empty { display: none; }
+
+/* Career v2: hedef, sezon oncesi beklenti, miras dokumu */
+.cr-goal { border: 1px dashed currentColor; }
+.cr-goal.done { border-style: solid; font-weight: 700; }
+.cr-outlook { margin: 8px 0 0; line-height: 1.45; }
+.cr-legacy { margin-top: 14px; }
+.cr-legacy td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cr-legacy tr.tot td { border-top: 2px solid currentColor; }

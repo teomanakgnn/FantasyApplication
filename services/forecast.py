@@ -1,10 +1,17 @@
 """
 Sezon tahmini (/nba/forecast) ve 65 mac takibi (/nba/65-game-watch).
 
-Tahmin: sezonun butun maclari 30 takimin ESPN fikstrunden toplanir. Biten
-maclar Elo puanini olusturur (baslangic gecen sezonun galibiyet oranindan),
-kalan maclar 10.000 kez oynanir: sira, play-in ve playoff agaci dahil.
-Her simule sezonda takim puanina kucuk bir sapma eklenir (puan da kesin degil).
+Tahmin: sezonun butun maclari 30 takimin ESPN fikstrunden toplanir. Takim gucu, biten maclarin
+skor farklarindan rakibe gore duzeltilmis bir regresyonla (ridge) cikar: tek bir farkli sonuc puani
+sert oynatmaz, sezon basinda gecen sezonun skor farki (ortalamaya %25 cekilmis) on bilgi olarak
+agir basar, maclar biriktikce yerini bu sezona birakir. Kalan maclar 10.000 kez oynanir: sira,
+play-in ve playoff agaci dahil. Her simule sezonda takim gucune sapma eklenir; sezonun ne kadari
+kaldiysa sapma o kadar buyuk (gelecekte takimlar degisir: sakatlik, takas).
+
+Neden Elo degil (27.12.2026): 538'in 1990-2015 maclariyla yapilan geri testte (her hafta tahmin,
+sezon sonuyla karsilastirma) bu model playoff vekili Brier'i 0,0779 -> 0,0768, galibiyet hatasini
+5,03 -> 4,93'e indirdi; haftadan haftaya oynama %23 azaldi (0,048 -> 0,037). Eski Elo (K=20,
+skor farki carpani) tek bir farkli galibiyetle takimi 25+ puan oynatiyordu.
 
 NBA Kupasi finali normal sezona sayilmaz (ESPN tipi "CC"), disarida kalir.
 """
@@ -20,10 +27,18 @@ from services.nba_season import espn_get, get_current_season_year
 
 SCHEDULE_URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/{abbr}/schedule?season={season}"
 SIMS = 10000
-HOME_ELO = 100          # ev sahibi avantaji (Elo puani)
-K = 20
+PTS2ELO = 28.0          # 1 sayi fark = 28 Elo (10 sayilik favori ~%83)
+HOME_PTS = 2.5          # gunumuz NBA'inde ev sahibi avantaji (sayi)
+HOME_ELO = HOME_PTS * PTS2ELO
+LAMBDA = 20.0           # on bilginin agirligi (mac cinsinden): 20 mactan sonra bu sezon agir basar
+PRIOR_KEEP = 0.75       # gecen sezonun gucunun tasinan kismi
+MOV_CAP = 25            # cop zamani: 25'ten buyuk farklar 25 sayilir
 SEASON_GAMES = 82
-RATING_SD = 40       # takim gucu belirsizligi (Elo), simule sezon basina
+
+
+def rating_sd(frac_left):
+    """Simule sezonda takim gucu belirsizligi (Elo): bugunku tahminin hatasi + kalan sezondaki degisim."""
+    return math.sqrt(30.0 ** 2 + (90.0 * frac_left) ** 2)
 
 
 def _score(x):
@@ -82,20 +97,32 @@ def _conferences():
     return conf
 
 
-def _start_elo(season):
-    """Sezon basi puan: gecen sezonun galibiyet orani, ortalamaya dogru yarisina cekilmis."""
+def _prior_pts(season):
+    """Sezon basi guc (sayi): gecen sezonun skor farki (history.json), ortalamaya %25 cekilmis.
+    Yoksa gecen sezonun galibiyet oranindan."""
+    out = {}
+    try:
+        from services import history
+        h = history.data()
+        for f in h["franchises"].values():
+            s = f.get("seasons", {}).get(str(season - 1))
+            if f.get("active") and f.get("abbr") and s and s.get("mov") is not None:
+                out[f["abbr"]] = PRIOR_KEEP * float(s["mov"])
+    except Exception:
+        out = {}
+    if len(out) >= 25:
+        return out
     from services.win_totals import get_last_season_records
-    elo = {}
     try:
         df = get_last_season_records(season)
         for _, r in df.iterrows():
             n = r["WINS"] + r["LOSSES"]
             if n:
                 w = min(max(r["WINS"] / n, 0.05), 0.95)
-                elo[r["TEAM"]] = 1500 + 0.5 * 400 * math.log10(w / (1 - w))
+                out[r["TEAM"]] = PRIOR_KEEP * 0.5 * 400 * math.log10(w / (1 - w)) / PTS2ELO
     except Exception:
         pass
-    return elo
+    return out
 
 
 def p_home(elo_home, elo_away):
@@ -103,24 +130,28 @@ def p_home(elo_home, elo_away):
 
 
 def _ratings(games, season):
-    start = _start_elo(season)
-    elo = {}
-    for g in games:
-        for t in (g["home"], g["away"]):
-            elo.setdefault(t, start.get(t, 1500.0))
-    for g in games:
-        if g["state"] != "post" or g["hs"] is None or g["as"] is None or g["hs"] == g["as"]:
-            continue
-        h, a = g["home"], g["away"]
-        p = p_home(elo[h], elo[a])
-        home_won = g["hs"] > g["as"]
-        mov = abs(g["hs"] - g["as"])
-        diff = (elo[h] + HOME_ELO - elo[a]) * (1 if home_won else -1)
-        mult = ((mov + 3) ** 0.8) / (7.5 + 0.006 * diff)
-        shift = K * mult * ((1.0 if home_won else 0.0) - p)
-        elo[h] += shift
-        elo[a] -= shift
-    return elo
+    """Takim gucu (Elo olceginde, 1500 ortalama): skor farklarinin rakibe ve sahaya gore duzeltilmis
+    ridge regresyonu, gecen sezona dogru cekilmis. Donus {takim: puan}."""
+    prior = _prior_pts(season)
+    teams = sorted({g["home"] for g in games} | {g["away"] for g in games})
+    if not teams:
+        return {}
+    ix = {t: i for i, t in enumerate(teams)}
+    T = len(teams)
+    done = [g for g in games if g["state"] == "post" and g["hs"] is not None and g["as"] is not None and g["hs"] != g["as"]]
+    A = np.diag(np.full(T, LAMBDA))
+    b = np.array([LAMBDA * prior.get(t, 0.0) for t in teams])
+    for g in done:
+        h, a = ix[g["home"]], ix[g["away"]]
+        y = max(-MOV_CAP, min(MOV_CAP, g["hs"] - g["as"])) - HOME_PTS
+        A[h, h] += 1
+        A[a, a] += 1
+        A[h, a] -= 1
+        A[a, h] -= 1
+        b[h] += y
+        b[a] -= y
+    r = np.linalg.solve(A, b)
+    return {t: 1500.0 + PTS2ELO * float(r[ix[t]]) for t in teams}
 
 
 def _series(p):
@@ -169,7 +200,8 @@ def simulate(adjust=None, sims=SIMS, track=None):
     ti = idx.get(track) if track else None
     tr = {k: np.zeros(N, dtype=bool) for k in ("po", "r1", "r2", "conf", "title")}
     # Her simule sezonda takim gucu biraz farkli: puanlarin kendisi de kesin degil
-    ES = (E[None, :] + rng.normal(0, RATING_SD, (N, T))).astype(np.float32)
+    frac_left = len(rest) / max(len(games), 1)
+    ES = (E[None, :] + rng.normal(0, rating_sd(frac_left), (N, T))).astype(np.float32)
     final = np.tile(wins, (N, 1)).astype(np.float32)
     if rest:
         H = np.array([idx[g["home"]] for g in rest])

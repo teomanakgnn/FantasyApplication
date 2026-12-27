@@ -431,7 +431,7 @@ def test_career_submit_api(monkeypatch):
         store.append(dict(row)); return {"id": len(store)}
     monkeypatch.setattr(db, "add_career_score", add)
     monkeypatch.setattr(db, "career_id_owner", lambda cid: next(({"user_id": r["user_id"], "ip": r["ip"]} for r in store if r["career_id"] == cid), None))
-    monkeypatch.setattr(db, "career_rank", lambda score: (1 + sum(1 for r in store if r["score"] > score), len(store)))
+    monkeypatch.setattr(db, "career_rank", lambda score, ver=2: (1 + sum(1 for r in store if r["score"] > score), len(store)))
     monkeypatch.setattr(db, "career_top", lambda n=5: sorted(store, key=lambda r: -r["score"])[:n])
     monkeypatch.setattr(db, "career_alltime", lambda: {"n": len(store), "players": 1, "daily_n": 0})
     c = TestClient(app)

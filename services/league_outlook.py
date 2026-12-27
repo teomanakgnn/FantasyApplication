@@ -7,10 +7,14 @@ siralama kurali. Takim sayisi 2'nin kuvveti degilse ust siradakiler ilk turu bay
 
 Model: her takimin her kalan haftasi icin beklenen kategori toplamlari ve varyanslari
 (league_week ile ayni: oyuncu mac basi ESPN projeksiyonu + son 15 gun, NBA takvimi, her
-gun en iyi N oyuncu oynar). Kalan her eslesme SIMS kez kategori kategori oynanir; takim
-gucunun sezon sonuna kadarki belirsizligi icin her simulasyonda takima kucuk bir form
-carpani eklenir. Devam eden hafta: o ana kadarki gercek kategori degerleri + kalan gunlerin
-projeksiyonu.
+gun en iyi N oyuncu oynar). Kalan her eslesme SIMS kez kategori kategori oynanir. Devam eden
+hafta: o ana kadarki gercek kategori degerleri + kalan gunlerin projeksiyonu.
+
+Belirsizlik ufukla buyur (27.12.2026): fantezi kadrolari sezon icinde cok degisir (waiver, takas,
+sakatlik), bu yuzden takim gucu her simulasyonda haftadan haftaya rastgele yuruyus yapar: bu haftanin
+eslesmesi neredeyse bugunku kadroyla, 10 hafta sonrakiler cok daha belirsiz oynanir. Playoff haftalari
+da ayni kuralla. Oyuncu projeksiyonu uzun vadeli: ESPN projeksiyonu, sezon ortalamasi ve son 15 gun
+(son 15 gunun agirligi dusuk: tek iyi hafta sezon tahminini oynatmasin).
 
 Sakatlik secenegi: "dahil" modunda sakat oyuncu ESPN'in tahmini donus tarihine kadar
 (sakatlik raporundaki returnDate) oynamaz; tarih yoksa duruma gore varsayilan sure.
@@ -27,13 +31,42 @@ from services.cache import cache_data
 from services.espn_league import _team_name, fetch_league
 
 SIMS = 4000
-FORM_SD = 0.05             # takim gucu belirsizligi (projeksiyon carpani; takas/waiver da var)
+FORM_SD = 0.04             # bugunku takim gucu tahmininin hatasi (projeksiyon carpani)
+DRIFT_SD = 0.022           # her gelecek hafta takim gucu bu kadar daha oynar (waiver, takas, sakatlik)
+PROJ_WEIGHTS = (("proj", 0.55), ("season", 0.30), ("l15", 0.15))
 WEEK_SD = 0.09             # haftalik takim oynakligi (dinlenme, dakika, form): kategori basina
 DEFAULT_OUT_DAYS = {"OUT": 14, "INJURY_RESERVE": 30, "SUSPENSION": 7, "DAY_TO_DAY": 1}
 STAT_KEY = {int(v): k for k, v in lw.STAT.items()}       # ESPN stat id -> PTS/REB/...
 PCT_PARTS = {"FG%": ("FGM", "FGA"), "FT%": ("FTM", "FTA")}
 POINTS_CV = 0.35
-PLAYOFF_SD = 0.06          # playoff haftalari aylar sonra: ek belirsizlik
+
+
+def horizon_sd(weeks_ahead):
+    """Takim gucunun 'weeks_ahead' hafta sonraki belirsizligi (carpan olarak)."""
+    return math.sqrt(FORM_SD ** 2 + DRIFT_SD ** 2 * max(weeks_ahead, 0))
+
+
+def proj_long(pl, season):
+    """Sezonun kalani icin mac basi beklenti: ESPN projeksiyonu, sezon ortalamasi (5+ mac) ve son 15 gun
+    (3+ mac) agirlikli ortalamasi; olmayan kaynak atlanir."""
+    src = {}
+    for s in pl.get("stats") or []:
+        sid = str(s.get("id") or "")
+        if not sid.endswith(str(season)):
+            continue
+        avg = s.get("averageStats") or {}
+        gp = int(float(avg.get("42") or 0))
+        if s.get("statSourceId") == 1 and s.get("statSplitTypeId") == 0:
+            src["proj"] = avg
+        elif s.get("statSourceId") == 0 and s.get("statSplitTypeId") == 0 and gp >= 5:
+            src["season"] = avg
+        elif s.get("statSourceId") == 0 and s.get("statSplitTypeId") == 2 and gp >= 3:
+            src["l15"] = avg
+    parts = [(src[k], w) for k, w in PROJ_WEIGHTS if k in src]
+    if not parts:
+        return lw._proj(pl, season)
+    tw = sum(w for _, w in parts)
+    return {k: sum(float(a.get(code) or 0) * w for a, w in parts) / tw for k, code in lw.STAT.items()}
 
 
 class OutlookError(Exception):
@@ -130,7 +163,7 @@ def _players(team, season, mode, returns, today, start_day, latest_sp, points_of
     out, missing = [], []
     for e in (team.get("roster") or {}).get("entries") or []:
         pl = (e.get("playerPoolEntry") or {}).get("player") or {}
-        st = lw._proj(pl, season)
+        st = proj_long(pl, season)
         value = points_of(st) if points_of else lw._value(st)
         first = 0
         status = pl.get("injuryStatus") or "ACTIVE"
@@ -319,6 +352,10 @@ def _simulate(league_id, season, mode):
     rng = np.random.default_rng(seed)
     S = SIMS
     z = rng.standard_normal((S, n))
+    # Takim gucu rastgele yuruyusu: drift[k] = k hafta sonraki sapma (bu hafta 0)
+    steps = rng.standard_normal((max(len(periods), 1), S, n)) * DRIFT_SD
+    drift = np.concatenate([np.zeros((1, S, n)), np.cumsum(steps, axis=0)[:-1]], axis=0)
+    p_ix = {p: k for k, p in enumerate(periods)}
     W, L, T = (np.repeat(rec[k][None, :], S, axis=0) for k in range(3))
     PF = np.repeat(pf[None, :], S, axis=0)
     matchups = []
@@ -338,7 +375,9 @@ def _simulate(league_id, season, mode):
             ph, pa = _period(rosters[th], sps_of(p), games, starters, points_of), \
                 _period(rosters[ta], sps_of(p), games, starters, points_of)
             act_h = act_a = None
-        fh, fa = 1 + FORM_SD * z[:, hi], 1 + FORM_SD * z[:, ai]
+        dk = drift[p_ix.get(p, 0)]
+        fh = np.maximum(1 + FORM_SD * z[:, hi] + dk[:, hi], 0.3)
+        fa = np.maximum(1 + FORM_SD * z[:, ai] + dk[:, ai], 0.3)
 
         if points:
             base_h = (act_h or {}).get("pts", 0.0)
@@ -407,6 +446,7 @@ def _simulate(league_id, season, mode):
         rounds = cfg["rounds"]
         strength = []
         for grp in cfg["round_periods"]:
+            psd = horizon_sd((min(grp) if grp else cfg["reg"] + 1) - current)
             agg = {}
             for tid in ids:
                 parts = [proj[(tid, p)] for p in grp if (tid, p) in proj]
@@ -416,8 +456,8 @@ def _simulate(league_id, season, mode):
                 tot = parts[0]
                 for x in parts[1:]:
                     tot = _add(tot, x)
-                tot = {**tot, "var": {k: v + (PLAYOFF_SD * tot["tot"][k]) ** 2 for k, v in tot["var"].items()},
-                       "pts_var": tot["pts_var"] + (PLAYOFF_SD * tot["pts"]) ** 2}
+                tot = {**tot, "var": {k: v + (psd * tot["tot"][k]) ** 2 for k, v in tot["var"].items()},
+                       "pts_var": tot["pts_var"] + (psd * tot["pts"]) ** 2}
                 agg[tid] = tot
             strength.append(agg)
         while len(strength) < rounds:

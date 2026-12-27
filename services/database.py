@@ -441,6 +441,9 @@ class Database:
             # Daily Career Challenge: gunun numarasi (bos: serbest kariyer)
             "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS daily INTEGER",
             "CREATE INDEX IF NOT EXISTS career_scores_daily ON career_scores (daily, score DESC) WHERE daily IS NOT NULL",
+            # Career surum 2 (miras puani): tum zamanlar tablosu yalnizca ayni surumden
+            "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS ver SMALLINT NOT NULL DEFAULT 1",
+            "CREATE INDEX IF NOT EXISTS career_scores_ver ON career_scores (ver, score DESC)",
             # Oyun skor tablolari (GOAT Quiz, Six Degrees, Virtual GM): gunluk ve genel
             """CREATE TABLE IF NOT EXISTS game_scores (
                    id SERIAL PRIMARY KEY,
@@ -1408,7 +1411,8 @@ class Database:
     # ---------------- NBA Career liderlik ----------------
     def add_career_score(self, row):
         cols = ["career_id", "user_id", "owner", "name", "pos", "arch", "seasons", "ppg", "pts", "rings", "mvps",
-                "allstars", "earnings", "hof", "score", "ip", "daily"]
+                "allstars", "earnings", "hof", "score", "ip", "daily", "ver"]
+        row = {**row, "ver": row.get("ver") or 1}
         return self._run(f"INSERT INTO career_scores ({', '.join(cols)}) VALUES ({', '.join(['%s'] * len(cols))}) "
                          "ON CONFLICT (career_id) DO NOTHING RETURNING id", tuple(row.get(c) for c in cols), fetch="one")
 
@@ -1420,19 +1424,19 @@ class Database:
         return self._run("SELECT COUNT(*) AS n, COUNT(DISTINCT COALESCE('u' || user_id::text, ip)) AS players, "
                          "COUNT(daily) AS daily_n FROM career_scores", fetch="one") or {}
 
-    def career_top_daily_alltime(self, limit=5):
+    def career_top_daily_alltime(self, limit=5, ver=2):
         return self._run("SELECT name, owner, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, daily, "
-                         "created_at FROM career_scores WHERE daily IS NOT NULL ORDER BY score DESC, created_at ASC LIMIT %s",
-                         (int(limit),), fetch="all") or []
+                         "created_at FROM career_scores WHERE daily IS NOT NULL AND ver = %s ORDER BY score DESC, created_at ASC LIMIT %s",
+                         (int(ver), int(limit)), fetch="all") or []
 
-    def career_top(self, limit=5):
+    def career_top(self, limit=5, ver=2):
         return self._run("SELECT name, owner, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, "
-                         "created_at FROM career_scores ORDER BY score DESC, created_at ASC LIMIT %s", (int(limit),),
-                         fetch="all") or []
+                         "created_at FROM career_scores WHERE ver = %s ORDER BY score DESC, created_at ASC LIMIT %s",
+                         (int(ver), int(limit)), fetch="all") or []
 
-    def career_rank(self, score):
-        r = self._run("SELECT (SELECT COUNT(*) FROM career_scores WHERE score > %s) + 1 AS rank, "
-                      "(SELECT COUNT(*) FROM career_scores) AS total", (float(score),), fetch="one")
+    def career_rank(self, score, ver=2):
+        r = self._run("SELECT (SELECT COUNT(*) FROM career_scores WHERE ver = %s AND score > %s) + 1 AS rank, "
+                      "(SELECT COUNT(*) FROM career_scores WHERE ver = %s) AS total", (int(ver), float(score), int(ver)), fetch="one")
         return (int(r["rank"]), int(r["total"])) if r else (None, None)
 
     def career_top_daily(self, n, limit=10):

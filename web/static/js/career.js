@@ -132,6 +132,37 @@
       nx_s5: "Starting Five", nx_s5_d: "Name the starting lineup of a famous team.",
       nx_grid: "NBA Grid", nx_grid_d: "Fill the grid with players who fit both rules.",
       nx_auction: "NBA Auction", nx_auction_d: "Bid on players and build the best roster.",
+      // ---- v2: miras puani, hedef, sezon ici kararlar ----
+      tr_brand_sub2: "Fame +6: All-Star and MVP votes, endorsements, legacy. Slightly slower growth.",
+      tr_skill_sub2: "Shooting, handles, footwork - the biggest jump in your game.",
+      tr_strength_sub2: "Durability up: fewer missed games, longer prime. Steady growth.",
+      goal_kicker: "Career goal", goal_t: "What will your legacy be?", goal_x: "Pick one goal. Reach it before you retire and it adds to your legacy score.",
+      g_ring_star: "Win a ring as the franchise star", g_mvp: "Win an MVP", g_as5: "Make 5 All-Star teams", g_pts25k: "Score 25,000 points",
+      g_icon: "Play 12 seasons with one team", g_dpoy: "Win Defensive Player of the Year", g_rings3: "Win 3 championships", g_allnba3: "Make 3 All-NBA teams",
+      g_sub: "+{b} legacy if you get there", goal_chip: "Goal: {g}", goal_done: "done", l_goal: "Career goal: {g}.",
+      outlook: "Preseason outlook", ol_line: "Projected {w}-{l} · Playoffs {po}% · Title {ti}%",
+      ol_role: "Your role: {role}, about {min} minutes a night.",
+      ev_dl_t: "Trade deadline: a contender calls", ev_dl_x: "Your team is going nowhere this year. A title contender wants you now.",
+      dl_go: "Take the trade", dl_go_sub: "Finish the season on a winner. Ring odds up, your role may shrink, loyalty streak ends.",
+      dl_stay: "Stay and fight", dl_stay_sub: "Fame +3 and the city's respect. Your loyalty streak keeps growing.",
+      ev_dl2_t: "Trade deadline: go all in?", ev_dl2_x: "The front office can land another star for a title push. Your touches would drop.",
+      dl2_go: "Make the trade", dl2_go_sub: "Much better title odds this year. One step down in role: fewer numbers, smaller ring share.",
+      dl2_no: "Keep the core", dl2_no_sub: "Your team, your shots. Fame +1.",
+      ev_rest_t: "Load management", ev_rest_x: "The training staff wants to rest you down the stretch.",
+      rest_yes: "Rest 12 games", rest_yes_sub: "Fresh legs for the playoffs (better odds) and lower injury risk. MVP needs 65 games.",
+      rest_no: "Play every night", rest_no_sub: "Every stat counts toward awards. Fame +2.",
+      l_deadline: "Traded at the deadline to the {team}.", l_deadline_stay: "Turned down a deadline trade.", l_allin: "The {team} went all in at the deadline.",
+      cl_kicker: "{round} · Game 7", cl_t: "Tied. 8 seconds left. The ball is in your hands.", cl_x: "Win this and you move on.",
+      cl_shot: "Take the last shot", cl_shot_sub: "About {p}% to hit it. Make it: series won, +2 legacy, fame. Miss: season over.",
+      cl_team: "Make the right play", cl_team_sub: "About {p}% the team scores. No hero credit either way.",
+      rd_1: "Conference semis", rd_2: "Conference finals", rd_3: "NBA Finals", rd_0: "First round",
+      n_clutch_made: "You hit the series winner at the buzzer.", n_clutch_miss: "Your last shot rimmed out.", n_team_play: "You found the open man in Game 7.",
+      n_rested: "Rested down the stretch.", n_allin: "Played with a second star.",
+      lg_title: "Legacy score", lg_awards: "Awards", lg_rings: "Rings (by your role)", lg_points: "Career points", lg_clutch: "Clutch shots",
+      lg_loyalty: "One-team loyalty", lg_fame: "Peak fame", lg_money: "Career earnings", lg_goal: "Career goal", lg_total: "Total",
+      lg_next: "{n} more legacy points for a 90% Hall of Fame case.", lg_hof90: "A first-ballot Hall of Famer.",
+      lb_era: "Legacy era: new scoring since 28 Dec, every choice counts.",
+      m_legacy: "Legacy",
     },
     tr: {
       head_eyebrow: "Kariyer oyunu", head_title: "NBA Kariyeri",
@@ -233,6 +264,36 @@
       nx_s5: "İlk Beş", nx_s5_d: "Ünlü bir takımın ilk beşini say.",
       nx_grid: "NBA Grid", nx_grid_d: "Tabloyu iki kurala da uyan oyuncularla doldur.",
       nx_auction: "NBA Auction", nx_auction_d: "Oyunculara teklif ver, en iyi kadroyu kur.",
+      tr_brand_sub2: "Şöhret +6: All-Star ve MVP oyları, sponsorluk, miras puanı. Biraz daha yavaş gelişim.",
+      tr_skill_sub2: "Şut, top sürme, ayak hareketleri - oyununda en büyük sıçrama.",
+      tr_strength_sub2: "Dayanıklılık artar: daha az maç kaçırırsın, zirven uzar. İstikrarlı gelişim.",
+      goal_kicker: "Kariyer hedefi", goal_t: "Mirasın ne olacak?", goal_x: "Bir hedef seç. Emekli olmadan tutturursan miras puanına eklenir.",
+      g_ring_star: "Takımın yıldızı olarak yüzük kazan", g_mvp: "MVP ol", g_as5: "5 kez All-Star seçil", g_pts25k: "25.000 sayıya ulaş",
+      g_icon: "Tek takımda 12 sezon oyna", g_dpoy: "Yılın Savunmacısı ol", g_rings3: "3 şampiyonluk kazan", g_allnba3: "3 kez All-NBA takımına gir",
+      g_sub: "Tutarsa +{b} miras", goal_chip: "Hedef: {g}", goal_done: "tamam", l_goal: "Kariyer hedefi: {g}.",
+      outlook: "Sezon öncesi beklenti", ol_line: "Tahmin {w}-{l} · Playoff %{po} · Şampiyonluk %{ti}",
+      ol_role: "Rolün: {role}, maç başı yaklaşık {min} dakika.",
+      ev_dl_t: "Takas son günü: bir şampiyonluk adayı arıyor", ev_dl_x: "Takımın bu yıl bir yere gitmiyor. Bir şampiyonluk adayı seni hemen istiyor.",
+      dl_go: "Takası kabul et", dl_go_sub: "Sezonu kazanan bir takımda bitir. Yüzük şansı artar, rolün küçülebilir, sadakat serin biter.",
+      dl_stay: "Kal ve savaş", dl_stay_sub: "Şöhret +3 ve şehrin saygısı. Sadakat serin sürer.",
+      ev_dl2_t: "Takas son günü: her şeyi ortaya koy?", ev_dl2_x: "Yönetim şampiyonluk için ikinci bir yıldız alabilir. Topla daha az buluşursun.",
+      dl2_go: "Takası yap", dl2_go_sub: "Bu yıl şampiyonluk şansı çok artar. Rolün bir basamak düşer: daha az istatistik, yüzükten daha küçük pay.",
+      dl2_no: "Çekirdeği koru", dl2_no_sub: "Senin takımın, senin şutların. Şöhret +1.",
+      ev_rest_t: "Yük yönetimi", ev_rest_x: "Sağlık ekibi sezon sonuna doğru seni dinlendirmek istiyor.",
+      rest_yes: "12 maç dinlen", rest_yes_sub: "Playoff'a dinç bacaklar (daha iyi şans) ve daha düşük sakatlık riski. MVP için 65 maç gerekir.",
+      rest_no: "Her gece oyna", rest_no_sub: "Ödüller için her istatistik sayılır. Şöhret +2.",
+      l_deadline: "Takas son gününde {team} takımına gönderildin.", l_deadline_stay: "Takas son günündeki teklifi reddettin.", l_allin: "{team} takas son gününde her şeyi ortaya koydu.",
+      cl_kicker: "{round} · 7. maç", cl_t: "Eşitlik. 8 saniye kaldı. Top sende.", cl_x: "Bunu kazanırsan tur atlarsınız.",
+      cl_shot: "Son şutu sen al", cl_shot_sub: "İsabet ihtimali yaklaşık %{p}. Girerse seri sizin, +2 miras, şöhret. Kaçarsa sezon biter.",
+      cl_team: "Doğru pası ver", cl_team_sub: "Takımın sayı bulma ihtimali yaklaşık %{p}. İki durumda da kahramanlık yok.",
+      rd_1: "Konferans yarı finali", rd_2: "Konferans finali", rd_3: "NBA Finalleri", rd_0: "İlk tur",
+      n_clutch_made: "Seriyi son saniye basketiyle sen bitirdin.", n_clutch_miss: "Son şutun çemberden döndü.", n_team_play: "7. maçta boştaki adamı buldun.",
+      n_rested: "Sezon sonunda dinlendin.", n_allin: "İkinci bir yıldızla oynadın.",
+      lg_title: "Miras puanı", lg_awards: "Ödüller", lg_rings: "Yüzükler (rolüne göre)", lg_points: "Kariyer sayısı", lg_clutch: "Son saniye şutları",
+      lg_loyalty: "Tek takıma sadakat", lg_fame: "Zirvedeki şöhret", lg_money: "Kariyer kazancı", lg_goal: "Kariyer hedefi", lg_total: "Toplam",
+      lg_next: "%90 Hall of Fame ihtimali için {n} miras puanı daha.", lg_hof90: "İlk oylamada Hall of Fame'e girer.",
+      lb_era: "Miras dönemi: 28 Aralık'tan beri yeni puanlama, her seçim sayılır.",
+      m_legacy: "Miras",
     },
   };
   function t(k, v) {
@@ -255,6 +316,7 @@
     if (o.yearsn != null) o.years = yrs(o.yearsn);
     if (o.tierk) o.tier = t(o.tierk);
     if (o.extra) o.extra = tx(o.extra);
+    if (o.gk) o.g = t("g_" + o.gk);
     return o;
   }
 
@@ -297,7 +359,7 @@
 
   // ---------------- durum ----------------
   let st = load(KEY, null);
-  const persist = () => save(KEY, st);
+  const persist = () => { if (st && st.phase !== "end") st.famePeak = Math.max(st.famePeak || 0, Math.round(st.fame * 10) / 10); save(KEY, st); };
   const log = (year, k, v) => st.log.unshift({ year, k, v });
 
   // ================= EKRANLAR =================
@@ -376,7 +438,8 @@
           <small>${bits.join(" · ")} · ${money(Number(r.earnings))}</small></div>
         <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`;
     }).join("");
-    return `<section class="card cr-board" id="cr-board"><div class="card-title">${t("lb_title")} <span class="dim small">· ${t("lb_sub", { n: num(board.total || 0) })}</span></div>
+    return `<section class="card cr-board" id="cr-board"><div class="card-title">${t("lb_title")} <span class="dim small">· ${t("lb_sub", { n: num((board.alltime && board.alltime.n) || board.total || 0) })}</span></div>
+      <p class="tiny dim" style="margin:-4px 0 8px">${t("lb_era")}</p>
       ${st && st.board && st.board.rank ? `<p class="small ${st.board.rank <= 5 ? "good" : "muted"}" style="margin:0 0 8px">${t(st.board.rank <= 5 ? "lb_top" : "lb_you", { rank: num(st.board.rank), total: num(st.board.total) })}</p>` : ""}
       ${rows ? `<ol class="cr-lb">${rows}</ol>` : `<p class="small muted" style="margin:0">${t("lb_empty")}</p>`}</section>`;
   }
@@ -525,7 +588,9 @@
     st.id = st.id || newId();
     const body = { id: st.id, name: st.name, pos: st.pos, arch: st.arch, gold: st.awards.gold || 0, daily: st.daily || null,
       earnings: st.earnings.salary + st.earnings.endorse,
-      seasons: st.seasons.map((x) => ({ gp: x.gp, pts: x.pts, age: x.age, aw: x.awards.map(awardKey).filter(Boolean) })) };
+      seasons: st.seasons.map((x) => ({ gp: x.gp, pts: x.pts, age: x.age, aw: x.awards.map(awardKey).filter(Boolean), role: x.role, team: x.team, po: x.po })) };
+    // Surum 2 (miras puani): eski kayitlarda sezon rolu/playoff kodu yoksa eski puanlama
+    if (st.seasons.every((x) => x.role && x.team && typeof x.po === "number")) Object.assign(body, { v: 2, fame_peak: st.famePeak || 0, clutch: st.clutch || 0, goal: st.goal || null });
     try {
       const r = await window.HL.api("/api/career/submit", { method: "POST", body });
       if (r.id) st.id = r.id;
@@ -604,7 +669,7 @@
       st.fame = clamp(40 - o.pick * 1.2, 4, 40);
       st.draftedBy = o.abbr;
       log(st.year - 1, "l_drafted", { ordn: o.pick, team: T(st, o.abbr).name });
-      st.phase = "preseason"; st.offers = null; persist(); render();
+      st.phase = "preseason"; st.offers = null; st.queue = ["goal"]; nextDecision();
     };
   }
 
@@ -621,8 +686,9 @@
         <div><span>${t("m_fame")}</span><b>${Math.round(st.fame)}</b></div>
         <div><span>${t("m_contract")}</span><b>${c ? money(c.salary) : "-"}</b><small>${c ? t(c.years === 1 ? "yrs_left" : "yrs_left_p", { n: c.years }) : ""}</small></div>
         <div><span>${t("m_earned")}</span><b>${money(st.earnings.salary + st.earnings.endorse)}</b></div>
+        <div><span>${t("m_legacy")}</span><b>${st.seasons.length ? Math.round(hof(totals()).score) : 0}</b></div>
       </div>
-      ${trophies()}
+      ${goalChip()}${trophies()}
     </section>`;
   }
   const TROPHY_ORDER = ["ring", "mvp", "fmvp", "dpoy", "allnba", "as", "scoring", "roy", "smoy", "mip", "gold"];
@@ -669,7 +735,17 @@
       case "shoe": return { ...sm, title: t("ev_shoe_t"), text: t("ev_shoe_x"), options: [opt("shoe_yes", "sign"), opt("shoe_no", "no")] };
       case "mentor": return { ...sm, title: t("ev_mentor_t"), text: t("ev_mentor_x"), options: [opt("mentor_yes", "yes"), opt("mentor_no", "no")] };
       case "viral": return { ...sm, title: t("ev_viral_t"), text: t("ev_viral_x"), options: [opt("viral_fame", "fame"), opt("viral_gym", "gym")] };
-      case "training": return { ...sm, title: t("ev_train_t"), text: t("ev_train_x", { ovr: Math.round(st.ovr), age: st.age }), options: [opt("tr_skill", "skill"), opt("tr_strength", "strength"), opt("tr_brand", "brand")] };
+      case "training": { const o2 = (k, v) => ({ label: t(k), sub: t(k + "_sub2"), v });
+        return { ...sm, title: t("ev_train_t"), text: t("ev_train_x", { ovr: Math.round(st.ovr), age: st.age }), options: [o2("tr_skill", "skill"), o2("tr_strength", "strength"), o2("tr_brand", "brand")] }; }
+      case "goal": return { kicker: t("goal_kicker"), title: t("goal_t"), text: t("goal_x"),
+        options: d.opts.map((g) => ({ label: t("g_" + g), sub: t("g_sub", { b: GOALS[g] }), v: g })) };
+      case "deadline": return d.variant === "out"
+        ? { kicker: seasonLabel(st.year), title: t("ev_dl_t"), text: t("ev_dl_x"), options: [opt("dl_go", "go"), opt("dl_stay", "stay")] }
+        : { kicker: seasonLabel(st.year), title: t("ev_dl2_t"), text: t("ev_dl2_x"), options: [opt("dl2_go", "go"), opt("dl2_no", "no")] };
+      case "rest": return { kicker: seasonLabel(st.year), title: t("ev_rest_t"), text: t("ev_rest_x"), options: [opt("rest_yes", "rest"), opt("rest_no", "play")] };
+      case "clutch": return { kicker: t("cl_kicker", { round: t("rd_" + d.r) }), title: t("cl_t"), text: t("cl_x"),
+        options: [{ label: t("cl_shot"), sub: t("cl_shot_sub", { p: Math.round(d.pShot * 100) }), v: "shot" },
+                  { label: t("cl_team"), sub: t("cl_team_sub", { p: Math.round(d.pTeam * 100) }), v: "team" }] };
     }
     return { title: "", options: [] };
   }
@@ -678,6 +754,33 @@
     return `<section class="card cr-decision"><div class="eyebrow">${h(d.kicker || t("decision"))}</div><h3>${h(d.title)}</h3>
       ${d.text ? `<p class="small muted">${h(d.text)}</p>` : ""}
       <div class="cr-choices">${d.options.map((o, i) => `<button class="cr-choice" data-opt="${i}"><b>${h(o.label)}</b>${o.sub ? `<small>${h(o.sub)}</small>` : ""}</button>`).join("")}</div></section>`;
+  }
+
+  // Sezon oncesi tahmin: gunluk sans dizisini bozmamak icin Math.random
+  function outlook() {
+    const team = T(st, st.team), role = st.forcedRole || roleFor(), ovr = Math.round(st.ovr), min = ROLE_MIN[role];
+    const net = team.s + (ovr - 72) * 0.26 * (min / 34);
+    const g = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    let po = 0, ti = 0;
+    const N = 500;
+    for (let i = 0; i < N; i++) {
+      const w = clamp(Math.round(41 + 2.7 * net + 3.5 * g()), 12, 70);
+      const made = w >= 45 || (w >= 41 && Math.random() < 0.7) || (w >= 38 && Math.random() < 0.3);
+      if (!made) continue;
+      po++;
+      let r = 0;
+      while (r < 4 && Math.random() < sig((net - OPP[r] + (w - 50) / 10) / 3.2)) r++;
+      if (r === 4) ti++;
+    }
+    const w = clamp(Math.round(41 + 2.7 * net), 12, 70);
+    return { w, l: 82 - w, po: Math.round(100 * po / N), ti: Math.round(100 * ti / N), role, min };
+  }
+  function goalChip() {
+    if (!st.goal) return "";
+    const g = goalState(st.goal);
+    const big = g.need >= 1000;
+    const prog = g.done ? t("goal_done") : `${big ? num(g.have) : g.have}/${big ? num(g.need) : g.need}`;
+    return `<div class="cr-trophies"><span class="cr-chip cr-goal${g.done ? " done" : ""}">${h(t("goal_chip", { g: t("g_" + st.goal) }))} · ${prog} · +${GOALS[st.goal]}</span></div>`;
   }
 
   function render() {
@@ -690,8 +793,10 @@
     else if (st.phase === "preseason") {
       const role = st.forcedRole || roleFor();
       const x = T(st, st.team);
+      const ol = outlook();
       main = `<section class="card cr-next"><div><div class="eyebrow">${seasonLabel(st.year)}</div><h3>${t("ready")}</h3>
-        <p class="small muted">${h(t("ready_p", { role: t("r_" + role), team: x.name, tier: tier(x.s).toLowerCase() }))}</p></div>
+        <p class="small muted">${h(t("ready_p", { role: t("r_" + role), team: x.name, tier: tier(x.s).toLowerCase() }))}</p>
+        <p class="small cr-outlook"><b>${t("outlook")}:</b> ${h(t("ol_line", ol))}<br><span class="muted">${h(t("ol_role", { role: t("r_" + ol.role), min: ol.min }))}</span></p></div>
         <button class="btn btn-primary" id="cr-play">${t("play", { season: seasonLabel(st.year) })}</button></section>`;
     }
     const last = st.lastSeason ? seasonCard(st.lastSeason) : "";
@@ -725,7 +830,7 @@
     const role = st.forcedRole || roleFor();
     const minsBonus = { star: 0.6, starter: 0.5, rotation: 0.1, bench: -0.4 }[role];
     const devBonus = (T(st, st.team).dev - 1) * 0.6;
-    const train = st.training === "skill" ? 1.2 : st.training === "strength" ? 0.4 : st.training === "brand" ? -0.6 : 0;
+    const train = st.training === "skill" ? 1.2 : st.training === "strength" ? 0.4 : st.training === "brand" ? -0.3 : 0;
     let d = curve + (curve > 0 ? minsBonus + devBonus : 0) + train + gauss(0, 2.0);
     // Potansiyele yaklastikca yavaslar
     if (st.ovr + d > st.pot) d = Math.min(d, Math.max(0, (st.pot - st.ovr) * 0.6) + gauss(0, 0.6));
@@ -759,30 +864,73 @@
       st.pending = { kind: "injury", data: { ctx } };
       persist(); return render();
     }
+    // Sezon ici an: takas son gunu ya da yuk yonetimi (sakatlik karari olmayan sezonlarda)
+    if (st.seasons.length) {
+      const c = st.contract;
+      if (team.s < -1 && ovr >= 80 && c && c.years > 0 && rnd() < 0.45) { st.pending = { kind: "deadline", data: { ctx, variant: "out" } }; persist(); return render(); }
+      if (team.s >= 3 && (role === "star" || role === "starter") && rnd() < 0.3) { st.pending = { kind: "deadline", data: { ctx, variant: "in" } }; persist(); return render(); }
+      if (st.age >= 31 && role === "star" && rnd() < 0.35) { st.pending = { kind: "rest", data: { ctx } }; persist(); return render(); }
+    }
     finishSeason(ctx);
   }
 
   function finishSeason(ctx) {
     const team = T(st, st.team);
-    const { role, dOvr } = ctx;
+    const { role } = ctx;
     const ovr = ctx.ovr;
-    const notes = [];
-    const gp = clamp(82 - ctx.missed, 0, 82);
-    if (ctx.inj.note) notes.push(ctx.inj.note);
-    if (ctx.inj.choice) notes.push({ k: ctx.inj.choice });
-    const a = ARCH[st.arch], p = POS[st.pos];
-    const min = gp ? clamp(ROLE_MIN[role] + gauss(0, 1.5) + (role === "bench" ? (ovr - 62) * 0.3 : 0), 8, 39) : 0;
-    const m36 = min / 36, k = 0.55 + (ovr - 60) * 0.017;
-    const n = (x) => Math.max(0, x * (1 + gauss(0, 0.06)));
-    const line = gp ? {
-      pts: n((7 + (ovr - 60) * 0.62) * a.pts * m36 * (role === "star" ? 1.06 : 1)), reb: n(p.reb * a.reb * k * m36), ast: n(p.ast * a.ast * k * m36),
-      stl: n(p.stl * a.stl * k * m36), blk: n(p.blk * a.blk * k * m36), tpm: n(p.tpm * a.tpm * k * m36),
-    } : { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tpm: 0 };
-    // Takim: guc + senin etkin (dakika ve oynadigin mac kadar)
-    const impact = (ovr - 72) * 0.26 * (min / 34) * (gp / 82);
-    const net = team.s + impact;
-    const w = clamp(Math.round(41 + 2.7 * net + gauss(0, 3.5)), 12, 70);
-    const po = playoffs(w, net, gp);
+    if (!ctx.line) {
+      ctx.notes = ctx.notes || [];
+      if (ctx.inj.note) ctx.notes.unshift(ctx.inj.note);
+      if (ctx.inj.choice) ctx.notes.push({ k: ctx.inj.choice });
+      const gp = clamp(82 - ctx.missed, 0, 82);
+      const a = ARCH[st.arch], p = POS[st.pos];
+      const min = gp ? clamp(ROLE_MIN[role] + gauss(0, 1.5) + (role === "bench" ? (ovr - 62) * 0.3 : 0), 8, 39) : 0;
+      const m36 = min / 36, k = 0.55 + (ovr - 60) * 0.017;
+      const n = (x) => Math.max(0, x * (1 + gauss(0, 0.06)));
+      ctx.line = gp ? {
+        pts: n((7 + (ovr - 60) * 0.62) * a.pts * m36 * (role === "star" ? 1.06 : 1)), reb: n(p.reb * a.reb * k * m36), ast: n(p.ast * a.ast * k * m36),
+        stl: n(p.stl * a.stl * k * m36), blk: n(p.blk * a.blk * k * m36), tpm: n(p.tpm * a.tpm * k * m36),
+      } : { pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tpm: 0 };
+      // Takim: guc + senin etkin (dakika ve oynadigin mac kadar)
+      const impact = (ovr - 72) * 0.26 * (min / 34) * (gp / 82);
+      ctx.gp = gp; ctx.min = min; ctx.net = team.s + impact;
+      ctx.w = clamp(Math.round(41 + 2.7 * ctx.net + gauss(0, 3.5)), 12, 70);
+    }
+    if (!ctx.poRes && runPlayoffs(ctx) === "pause") return;
+    finalizeSeason(ctx);
+  }
+
+  // Playoff turlari; ikinci turdan itibaren 7. macta son top sende olabilir (karar karti, sonra devam)
+  const OPP = [1.5, 4.0, 6.0, 8.0];
+  function runPlayoffs(ctx) {
+    const { w, net, gp } = ctx;
+    if (ctx.pr == null) {
+      const made = w >= 45 || (w >= 41 && rnd() < 0.7) || (w >= 38 && rnd() < 0.3);
+      if (!made || !gp) { ctx.poRes = { code: 0, round: 0, champ: false }; return; }
+      ctx.pr = 0; ctx.asked = [];
+    }
+    const power = net - (gp < 60 ? 2 : 0) + (ctx.fresh ? 1.5 : 0);
+    while (ctx.pr < 4) {
+      const r = ctx.pr, p = sig((power - OPP[r] + (w - 50) / 10) / 3.2);
+      if (r >= 1 && (ctx.role === "star" || ctx.role === "starter") && !ctx.asked.includes(r) && rnd() < 0.18) {
+        ctx.asked.push(r);
+        const bonus = { scorer: 0.07, playmaker: 0.03, twoway: 0.03, threeD: 0.02, rim: -0.06 }[st.arch] || 0;
+        const pShot = clamp(0.32 + (ctx.ovr - 82) * 0.014 + bonus, 0.15, 0.62);
+        st.pending = { kind: "clutch", data: { ctx, r, pShot, pTeam: 0.5 + (p - 0.5) * 0.6 } };
+        persist(); render(); return "pause";
+      }
+      if (rnd() > p) { ctx.poRes = { code: r + 1, round: r, champ: false }; return; }
+      ctx.pr += 1;
+    }
+    ctx.poRes = { code: 5, round: 4, champ: true };
+  }
+
+  function finalizeSeason(ctx) {
+    const team = T(st, st.team);
+    const { role, dOvr } = ctx;
+    const ovr = ctx.ovr, gp = ctx.gp, min = ctx.min, line = ctx.line, w = ctx.w, po = ctx.poRes;
+    const notes = ctx.notes || [];
+    const a = ARCH[st.arch];
     const awards = [], add = (key, extra) => { st.awards[key] = (st.awards[key] || 0) + 1; awards.push({ k: key, ...(extra || {}) }); };
     const rookie = st.seasons.length === 0;
     const ok = gp >= 58;
@@ -791,8 +939,8 @@
     if (!rookie && dOvr >= 5 && ok && rnd() < 0.45) add("mip");
     if ((role === "bench" || role === "rotation") && line.pts >= 12 && ok && rnd() < sig((line.pts - 15) / 1.8)) { add("smoy"); st.fame += 4; }
     if (gp >= 40 && rnd() < sig((ovr - 86) / 1.5 + (st.fame - 50) / 70 + (w - 41) / 45)) { add("as"); st.fame += 5; }
-    if (ok && rnd() < sig((ovr - 89.5) / 1.3 + (w - 41) / 45)) { const tm = ovr >= 94 ? "1" : ovr >= 91.5 ? pick(["1", "2"]) : pick(["2", "3", "3"]); add("allnba", { tm }); st.fame += 6; }
-    if (ok && gp >= 65 && ovr >= 91 && w >= 48 && rnd() < sig((ovr - 94) / 1.2 + (w - 55) / 7)) { add("mvp"); st.fame += 14; }
+    if (ok && rnd() < sig((ovr - 89.5) / 1.3 + (w - 41) / 45 + (st.fame - 50) / 90)) { const tm = ovr >= 94 ? "1" : ovr >= 91.5 ? pick(["1", "2"]) : pick(["2", "3", "3"]); add("allnba", { tm }); st.fame += 6; }
+    if (ok && gp >= 65 && ovr >= 91 && w >= 48 && rnd() < sig((ovr - 94) / 1.2 + (w - 55) / 7 + (st.fame - 60) / 40)) { add("mvp"); st.fame += 14; }
     const defScore = ovr * a.def + line.blk * 3 + line.stl * 3;
     if (gp >= 65 && ovr >= 84 && rnd() < sig((defScore - 133) / 2.5)) { add("dpoy"); st.fame += 5; }
     if (line.pts >= 28.5 && ok && rnd() < sig((line.pts - 31) / 1.2)) { add("scoring"); st.fame += 4; }
@@ -817,18 +965,6 @@
     st.age += 1; st.year += 1;
     if (window.gtag && rookie) gtag("event", "career_rookie_done", {});
     offseason();
-  }
-
-  // code: 0 = playoff yok, 1-4 = o turda elendi, 5 = sampiyon
-  function playoffs(w, net, gp) {
-    const made = w >= 45 || (w >= 41 && rnd() < 0.7) || (w >= 38 && rnd() < 0.3);
-    if (!made) return { code: 0, round: 0, champ: false };
-    const opp = [1.5, 4.0, 6.0, 8.0];
-    const power = net - (gp < 60 ? 2 : 0);
-    for (let r = 0; r < 4; r++) {
-      if (rnd() > sig((power - opp[r] + (w - 50) / 10) / 3.2)) return { code: r + 1, round: r, champ: false };
-    }
-    return { code: 5, round: 4, champ: true };
   }
 
   // ================= YAZ =================
@@ -863,8 +999,18 @@
     const data = {};
     if (k === "extension") data.ext = marketValue(st.ovr + 2, st.year - FIRST_YEAR) * 0.92;
     if (k === "fa") data.offers = faOffers();
+    if (k === "goal") data.opts = goalOffers();
     st.pending = { kind: k, data };
     persist(); render();
+  }
+
+  // Uc hedef: biri oyuncu tipine uygun, ikisi genel (gunluk kariyerde herkese ayni)
+  function goalOffers() {
+    const fit = { scorer: ["pts25k", "allnba3"], playmaker: ["mvp", "as5"], threeD: ["rings3", "ring_star"], rim: ["dpoy", "allnba3"], twoway: ["dpoy", "mvp"] }[st.arch] || ["as5"];
+    const out = [pick(fit)];
+    const rest = Object.keys(GOALS).filter((g) => !out.includes(g));
+    while (out.length < 3) { const g = pick(rest); if (!out.includes(g)) out.push(g); }
+    return out;
   }
 
   // Serbest oyuncu teklifleri
@@ -904,6 +1050,42 @@
         st.pending = null;
         if (ctx.inj.note) st.log.unshift({ year: st.year, k: ctx.inj.note.k, v: ctx.inj.note.v });
         else if (ctx.inj.text) st.log.unshift({ year: st.year, text: ctx.inj.text });
+        return finishSeason(ctx);
+      }
+      case "goal":
+        st.goal = v; log(y + 1, "l_goal", { gk: v });
+        break;
+      case "deadline": {
+        const ctx = d.ctx;
+        st.pending = null;
+        if (d.variant === "out") {
+          if (v === "go") {
+            const dest = pick(byStrength(st).slice(-6).filter((x) => x.abbr !== st.team));
+            st.team = dest.abbr; ctx.team = dest.abbr; ctx.role = roleFor(); st.fame = clamp(st.fame - 2, 0, 100);
+            log(st.year, "l_deadline", { team: dest.name });
+          } else { st.fame = clamp(st.fame + 3, 0, 100); T(st, st.team).s += 0.6; log(st.year, "l_deadline_stay"); }
+        } else if (v === "go") {
+          T(st, st.team).s += 2.5; ctx.role = ctx.role === "star" ? "starter" : "rotation";
+          ctx.notes = [{ k: "n_allin" }]; log(st.year, "l_allin", { team: T(st, st.team).name });
+        } else st.fame = clamp(st.fame + 1, 0, 100);
+        return finishSeason(ctx);
+      }
+      case "rest": {
+        const ctx = d.ctx;
+        st.pending = null;
+        if (v === "rest") { ctx.missed += 12; ctx.fresh = true; st.dur = clamp(st.dur + 0.02, 0.5, 0.99); ctx.notes = [{ k: "n_rested" }]; }
+        else st.fame = clamp(st.fame + 2, 0, 100);
+        return finishSeason(ctx);
+      }
+      case "clutch": {
+        const ctx = d.ctx;
+        st.pending = null;
+        ctx.notes = ctx.notes || [];
+        if (v === "shot") {
+          if (rnd() < d.pShot) { st.clutch = (st.clutch || 0) + 1; st.fame = clamp(st.fame + 6, 0, 100); ctx.pr += 1; ctx.notes.push({ k: "n_clutch_made" }); }
+          else { st.fame = clamp(st.fame - 2, 0, 100); ctx.poRes = { code: d.r + 1, round: d.r, champ: false }; ctx.notes.push({ k: "n_clutch_miss" }); }
+        } else if (rnd() < d.pTeam) { ctx.pr += 1; ctx.notes.push({ k: "n_team_play" }); }
+        else ctx.poRes = { code: d.r + 1, round: d.r, champ: false };
         return finishSeason(ctx);
       }
       case "retire": if (v === "retire") return retire("why_choice"); break;
@@ -962,11 +1144,37 @@
     return { seasons: SS.length, gp, pts: sum("pts"), reb: sum("reb"), ast: sum("ast"), stl: sum("stl"), blk: sum("blk"),
              ppg: sum("pts") / gp, rpg: sum("reb") / gp, apg: sum("ast") / gp, teams: [...new Set(SS.map((s) => s.team))] };
   }
+  // Miras puani (surum 2; sunucu services/career_board.py legacy_of ile ayni): her karar bir kaleme yansir
+  const RING_BY_ROLE = { star: 6, starter: 4, rotation: 2.5, bench: 1.5 };
+  const GOALS = { ring_star: 8, mvp: 10, as5: 5, pts25k: 7, icon: 6, dpoy: 7, rings3: 8, allnba3: 7 };
+  const hasAward = (s, k) => s.awards.some((w) => awardKey(w) === k);
+  function longestStint() {
+    let best = 0, run = 0, prev = null;
+    st.seasons.forEach((s) => { run = s.team === prev ? run + 1 : 1; prev = s.team; best = Math.max(best, run); });
+    return best;
+  }
+  function goalState(g, x) {
+    const a = st.awards, S = st.seasons;
+    const starRings = S.filter((s) => s.role === "star" && hasAward(s, "ring")).length;
+    const lng = longestStint();
+    const m = { ring_star: [starRings, 1], mvp: [a.mvp || 0, 1], as5: [a.as || 0, 5], pts25k: [Math.round((x || totals()).pts), 25000],
+                icon: [lng, 12], dpoy: [a.dpoy || 0, 1], rings3: [a.ring || 0, 3], allnba3: [a.allnba || 0, 3] }[g] || [0, 1];
+    return { have: m[0], need: m[1], done: m[0] >= m[1] };
+  }
   function hof(x) {
-    const a = st.awards;
-    const score = 15 * (a.mvp || 0) + 8 * (a.fmvp || 0) + 6 * (a.ring || 0) + 5 * (a.allnba || 0) + 3 * (a.as || 0) + 4 * (a.dpoy || 0)
-      + 2 * (a.roy || 0) + 2 * (a.scoring || 0) + 2 * (a.gold || 0) + x.pts / 2000;
-    return { score, p: Math.round(100 * sig((score - 36) / 6.5)) };
+    const a = st.awards, S = st.seasons;
+    const ringPts = S.reduce((v, s) => v + (hasAward(s, "ring") ? RING_BY_ROLE[s.role] || 0 : 0), 0);
+    const lng = longestStint();
+    const earned = st.earnings.salary + st.earnings.endorse;
+    const parts = {
+      awards: 15 * (a.mvp || 0) + 8 * (a.fmvp || 0) + 5 * (a.allnba || 0) + 3 * (a.as || 0) + 4 * (a.dpoy || 0)
+        + 2 * (a.roy || 0) + 2 * (a.scoring || 0) + 2 * (a.gold || 0),
+      rings: ringPts, points: x.pts / 2000, clutch: 2 * (st.clutch || 0), loyalty: lng >= 12 ? 8 : lng >= 8 ? 4 : 0,
+      fame: (st.famePeak || 0) / 10, money: Math.min(earned / 150, 6),
+      goal: st.goal && goalState(st.goal, x).done ? GOALS[st.goal] : 0,
+    };
+    const score = Object.values(parts).reduce((p, q) => p + q, 0);
+    return { score, p: Math.round(100 * sig((score - 42) / 7)), parts };
   }
   const scoringPlace = (pts) => t(pts >= 40000 ? "sp_1" : pts >= 36000 ? "sp_2" : pts >= 31000 ? "sp_3" : pts >= 26000 ? "sp_4" : pts >= 20000 ? "sp_5" : pts >= 12000 ? "sp_6" : "sp_7");
   function headline(x) {
@@ -993,6 +1201,14 @@
   }
 
   const BIG = ["ring", "mvp", "fmvp", "as", "allnba", "dpoy", "scoring", "roy", "smoy", "mip", "gold"];
+  function legacyHtml(H) {
+    const rows = ["awards", "rings", "points", "clutch", "loyalty", "fame", "money", "goal"].filter((k) => H.parts[k] > 0)
+      .map((k) => `<tr><td class="l">${t("lg_" + k)}${k === "goal" ? ` <span class="dim">(${h(t("g_" + st.goal))})</span>` : ""}</td><td>${H.parts[k].toFixed(1)}</td></tr>`).join("");
+    const need = 42 + 7 * Math.log(9) - H.score;
+    return `<div class="cr-legacy"><div class="card-title">${t("lg_title")}</div>
+      <table class="table small cr-table"><tbody>${rows}<tr class="tot"><td class="l"><b>${t("lg_total")}</b></td><td><b>${H.score.toFixed(1)}</b></td></tr></tbody></table>
+      <p class="small ${need > 0 ? "muted" : "good"}" style="margin:6px 0 0">${need > 0 ? t("lg_next", { n: need.toFixed(1) }) : t("lg_hof90")}</p></div>`;
+  }
   function screenEnd() {
     const x = totals(), H = hof(x), a = st.awards;
     const earned = st.earnings.salary + st.earnings.endorse;
@@ -1014,6 +1230,7 @@
           <div><span>${t("earnings")}</span><b>${money(earned)}</b><small>${t("earn_split", { s: money(st.earnings.salary), e: money(st.earnings.endorse) })}</small></div>
           <div><span>${t("hof")}</span><b class="${H.p >= 70 ? "good" : H.p >= 30 ? "warn" : ""}">${H.p}%</b><small>${h(t("pts_place", { pts: num(x.pts), place: scoringPlace(x.pts) }))}</small></div>
         </div>
+        ${legacyHtml(H)}
         <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button></div>
       </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() : dailyCta() + nextCard()) + boardHtml() + seasonRows() + logHtml();
     if (window.hlAdFill) window.hlAdFill(document.getElementById("cr-ad"));
