@@ -16,8 +16,14 @@
   const stats = Object.assign({ played: 0, best: 0, total: 0, last: 0 }, load(STATS, {}));
   // mode: "daily" ya da "practice"
   let mode = "daily", rounds = data.rounds, picks = game.picks;
+  // "Emin misin?" kilidi: oyun basina 3 kez. Kilitli tur dogruysa +2, yanlissa -1 puan.
+  const LOCKS = 3;
+  game.locks = game.locks || [];
+  let locks = game.locks, lockNext = false;
   const total = () => (mode === "daily" ? Math.min(game.length || 10, data.rounds.length) : rounds.length);
   const score = (arr, rs) => arr.filter((p, i) => p === rs[i].answer).length;
+  const points = (arr, rs, lk) => arr.reduce((a, p, i) => a + (p === rs[i].answer ? (lk[i] ? 2 : 1) : (lk[i] ? -1 : 0)), 0);
+  const locksLeft = () => LOCKS - locks.slice(0, total()).filter(Boolean).length;
   const grid = (arr, rs) => arr.map((p, i) => (p === rs[i].answer ? "🟩" : "🟥")).join("");
 
   function statLine(line, idx, r, chosen) {
@@ -64,18 +70,24 @@
             ${side === 0 ? '<em class="sm-target">Find his line</em>' : ""}
           </div>`).join('<div class="sm-vs">VS</div>')}
       </div>
+      <div class="sm-lockrow"><button class="btn btn-sm sm-lock ${lockNext ? "is-on" : ""}" id="sm-lock" type="button" ${locksLeft() > 0 ? "" : "disabled"} aria-pressed="${lockNext}">Sure? Lock it in (x2) · ${locksLeft()} left</button>
+        <span class="tiny dim">Locked: right +2 points, wrong -1.</span></div>
       <div class="sm-lines">${r.lines.map((l, idx) => statLine(l, idx, r)).join("")}</div>
-      <p class="tiny dim center" style="margin-top:10px">2025-26 per-game averages.</p>`;
+      <p class="tiny dim center" style="margin-top:10px">2025-26 per-game averages · ${points(picks, rounds, locks)} points so far.</p>`;
   }
 
   function reveal(chosen) {
     const i = picks.length;
     const r = rounds[i];
     picks.push(chosen);
-    if (mode === "daily") { game.picks = picks; save(KEY, game); }
+    const locked = lockNext && locksLeft() > 0;
+    locks[i] = locked; lockNext = false;
+    if (mode === "daily") { game.picks = picks; game.locks = locks; save(KEY, game); }
     const ok = chosen === r.answer;
+    const lr = root.querySelector(".sm-lockrow");
+    if (lr) lr.remove();
     root.querySelector(".sm-lines").innerHTML = r.lines.map((l, idx) => statLine(l, idx, r, chosen)).join("") +
-      `<div class="sm-verdict ${ok ? "good" : "bad"}">${ok ? "Correct!" : "Not this time."}</div>
+      `<div class="sm-verdict ${ok ? "good" : "bad"}">${ok ? (locked ? "Locked and right: +2" : "Correct!") : (locked ? "Locked and wrong: -1" : "Not this time.")}</div>
        <div class="sm-next-row">
          <button class="btn btn-primary" id="sm-next">${picks.length >= total() ? "See result" : "Next round"}</button>
          <button class="btn" id="sm-share" type="button">${shareLabel()}</button>
@@ -89,13 +101,15 @@
   root.addEventListener("click", (e) => {
     const line = e.target.closest("[data-line]");
     if (line && !line.disabled) return reveal(+line.dataset.line);
+    const lk = e.target.closest("#sm-lock");
+    if (lk && !lk.disabled) { lockNext = !lockNext; lk.classList.toggle("is-on", lockNext); lk.setAttribute("aria-pressed", lockNext); return; }
     const len = e.target.closest("[data-len]");
     if (len) { game.length = +len.dataset.len; save(KEY, game); return render(); }
     if (e.target.closest("#sm-next")) return render();
     if (e.target.closest("#sm-share")) return share();
     if (e.target.closest("#sm-practice")) return practice();
     if (e.target.closest("#sm-more")) {
-      mode = "daily"; rounds = data.rounds; picks = game.picks; game.length = data.rounds.length; save(KEY, game);
+      mode = "daily"; rounds = data.rounds; picks = game.picks; locks = game.locks; lockNext = false; game.length = data.rounds.length; save(KEY, game);
       return render();
     }
   });
@@ -103,7 +117,7 @@
   async function share() {
     const done = picks.length, sc = score(picks, rounds);
     const head = mode === "practice" ? "HoopLife Stat Match" : `HoopLife Stat Match #${data.puzzle}`;
-    const text = `${head}: ${sc}/${done}${done < total() ? ` after ${done} of ${total()}` : ""}. Which stat line is whose? ${location.origin}/stat-match?ref=statmatch-share${window.HL.inv()}`;
+    const text = `${head}: ${sc}/${done}${done < total() ? ` after ${done} of ${total()}` : ""}, ${points(picks, rounds, locks)} points. Which stat line is whose? ${location.origin}/stat-match?ref=statmatch-share${window.HL.inv()}`;
     if (window.gtag) gtag("event", "statmatch_share", { done });
     try { await HLCard.share(await card(), { filename: "stat-match.png", text, title: "Stat Match" }); }
     catch (err) { toast("Could not create the image.", true); }
@@ -139,7 +153,7 @@
   async function practice() {
     try {
       const res = await api("/api/stat-match/practice");
-      mode = "practice"; rounds = res.rounds.slice(0, game.length || 10); picks = [];
+      mode = "practice"; rounds = res.rounds.slice(0, game.length || 10); picks = []; locks = []; lockNext = false;
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) { toast(err.message, true); }
   }
@@ -148,15 +162,18 @@
     if (mode === "practice") {
       const s = score(picks, rounds);
       root.innerHTML = `<div class="card sm-result"><div class="eyebrow">Practice</div><h2>${s} / ${rounds.length}</h2>
+        <p class="small">Points <b>${points(picks, rounds, locks)}</b> <span class="muted">(locked picks count double)</span></p>
         <div class="sm-grid">${grid(picks, rounds)}</div>
         <div class="dp-actions"><button class="btn btn-primary" id="sm-share" type="button">Share result</button>
           <button class="btn" id="sm-practice" type="button">Another practice round</button></div></div>`;
       return;
     }
     const n = total(), s = score(game.picks.slice(0, n), data.rounds);
+    const pts = points(game.picks.slice(0, n), data.rounds, game.locks);
     // Istatistik tam gunluk turda (10) tutulur; 5'lik tur sonra tamamlanabilir.
     if (stats.last !== data.puzzle && n >= data.rounds.length) {
       stats.last = data.puzzle; stats.played += 1; stats.total += s; stats.best = Math.max(stats.best, s);
+      stats.bestPts = Math.max(stats.bestPts || 0, pts);
       save(STATS, stats);
       if (window.gtag) gtag("event", "statmatch_finish", { score: s });
     }
@@ -166,6 +183,7 @@
       <div class="card sm-result">
         <div class="eyebrow">Stat Match #${data.puzzle}</div>
         <h2>${s} / ${n}</h2>
+        <p class="small">Points <b>${pts}</b> <span class="muted">(locked picks: +2 right, -1 wrong)${stats.bestPts ? ` · best ${stats.bestPts}` : ""}</span></p>
         <div class="sm-grid">${grid(game.picks.slice(0, n), data.rounds)}</div>
         <div class="dp-actions">
           <button class="btn btn-primary" id="sm-share" type="button">Share result</button>

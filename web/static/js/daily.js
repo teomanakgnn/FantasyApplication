@@ -102,8 +102,8 @@
     busy = true;
     input.disabled = true;
     try {
-      const res = await api("/api/daily/guess", { method: "POST", body: { puzzle: data.puzzle, player_id: id } });
-      game.rows.push({ id: res.player.id, name: res.player.name, cells: res.cells });
+      const res = await api("/api/daily/guess", { method: "POST", body: { puzzle: data.puzzle, player_id: id, prev: game.rows.map((r) => r.id) } });
+      game.rows.push({ id: res.player.id, name: res.player.name, cells: res.cells, left: res.left });
       input.value = "";
       matches = [];
       renderList();
@@ -159,12 +159,13 @@
       const n = game.rows.length - idx;
       const won = game.won && n === game.rows.length;
       return `<div class="dp-row${animateLast && idx === 0 ? " is-new" : ""}">
-        <div class="dp-name"><span class="dim">${n}.</span> ${escapeHtml(r.name)}${won ? ' <span class="chip chip-accent">CORRECT</span>' : ""}</div>
+        <div class="dp-name"><span class="dim">${n}.</span> ${escapeHtml(r.name)}${won ? ' <span class="chip chip-accent">CORRECT</span>' : ""}${!won && r.left ? ` <span class="dp-left" title="Possible answers that fit every clue so far">${r.left === 1 ? "1 player fits" : `${r.left} players fit`}</span>` : ""}</div>
         <div class="dp-cells">${r.cells.map(tile).join("")}</div>
       </div>`;
     }).join("");
     const left = data.max - game.rows.length;
-    countEl.textContent = game.done ? "" : `Guess ${game.rows.length + 1} of ${data.max} · ${left} left`;
+    const fit = game.rows.length && game.rows[game.rows.length - 1].left;
+    countEl.textContent = game.done ? "" : `Guess ${game.rows.length + 1} of ${data.max} · ${left} left${fit ? ` · ${fit === 1 ? "only 1 possible player" : `${fit} possible players`}` : ""}`;
     input.disabled = game.done;
     $("#dp-search").hidden = game.done || locked();
     let gateEl = document.getElementById("dp-gate");

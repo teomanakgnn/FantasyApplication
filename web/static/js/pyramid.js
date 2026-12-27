@@ -38,20 +38,25 @@
     return `<div class="py-pyr">${ROWS.map((n) => `<div class="py-row">${Array.from({ length: n }, () => { const k = i++; return cell(k, slots[k], marks && marks[k], values && values[k]); }).join("")}</div>`).join("")}</div>`;
   }
 
+  // Ilk bakis isaretleri: oyuncu ilk kontroldeki yerinde durdukca gorunur
+  const liveMarks = () => (state.first ? state.slots.map((id, k) => (id && id === state.firstOrder[k] ? state.first.marks[k] : null)) : null);
+
   function render() {
     const placed = new Set(state.slots.filter(Boolean));
     const pool = P.players.filter((p) => !placed.has(p.id));
     const head = `<div class="py-cat"><span>${mode === "daily" ? `Pyramid #${data.puzzle}` : "Practice"} · ${h(P.season)} season</span><b>${h(P.label)}</b></div>`;
     if (state.done && state.result) return renderResult(head);
     root.innerHTML = `${head}
-      ${pyramid(state.slots)}
+      ${state.first ? `<p class="small py-first"><b>First look: ${state.first.score}/10 in the right spot.</b> Green is right, yellow is one spot off. Move players once more, then lock it in.</p>`
+        : `<p class="tiny dim py-first">You get one first look: check your pyramid, see which spots are right, then make your final changes.</p>`}
+      ${pyramid(state.slots, liveMarks())}
       <div class="py-pool" data-pool>${pool.map((p) => `
         <button class="py-chip ${selected && selected.from === "pool" && selected.id === p.id ? "sel" : ""}" data-pick="${p.id}">
           <img src="${photo(p.id, 96)}" alt="" onerror="this.style.visibility='hidden'"><span><b>${h(p.name)}</b><small>${h(p.team)}</small></span></button>`).join("")}
         ${pool.length ? "" : `<p class="dim small" style="margin:0">All ten placed. Tap two spots to swap them.</p>`}
       </div>
       <div class="py-actions">
-        <button class="btn btn-primary" id="py-submit" ${placed.size === 10 ? "" : "disabled"}>Lock it in</button>
+        <button class="btn btn-primary" id="py-submit" ${placed.size === 10 ? "" : "disabled"}>${state.first ? "Lock it in" : "First look"}</button>
         <button class="btn btn-ghost" id="py-clear">Clear</button>
         ${mode === "daily" ? `<button class="btn btn-ghost" id="py-practice">Practice</button>` : `<button class="btn btn-ghost" id="py-daily">Back to today's</button>`}
       </div>`;
@@ -65,7 +70,7 @@
     const correctSlots = r.answer.map((a) => a.id);
     const correctValues = r.answer.map((a) => `${a.value}`);
     root.innerHTML = `${head}
-      <div class="py-score"><b>${r.score}/10</b><span>in the right spot</span></div>
+      <div class="py-score"><b>${r.score}/10</b><span>in the right spot${state.first ? ` · first look ${state.first.score}/10` : ""}${state.first && state.first.score === 10 ? " · perfect on the first look" : ""}</span></div>
       <h3 class="py-h3">Your pyramid</h3>
       ${pyramid(state.slots, r.marks, yourValues)}
       <div class="py-legend small"><span class="hit">right spot</span><span class="near">one off</span><span class="miss">further</span></div>
@@ -114,7 +119,7 @@
     if (t.hasAttribute("data-pool") && selected && selected.from === "slot") {   // havuza geri
       state.slots[selected.index] = null; selected = null; persist(); return render();
     }
-    if (t.id === "py-clear") { state.slots = Array(10).fill(null); selected = null; persist(); return render(); }
+    if (t.id === "py-clear") { state.slots = state.first ? state.firstOrder.slice() : Array(10).fill(null); selected = null; persist(); return render(); }
     if (t.id === "py-submit") return submit(t);
     if (t.id === "py-practice") return practice(t);
     if (t.id === "py-daily") { mode = "daily"; P = data; state = game; selected = null; return render(); }
@@ -124,7 +129,15 @@
   async function submit(btn) {
     btn.classList.add("is-loading");
     try {
-      const r = await api("/api/pyramid/check", { method: "POST", body: { seed: mode === "daily" ? "daily" : P.seed, order: state.slots } });
+      const seed = mode === "daily" ? "daily" : P.seed;
+      if (!state.first) {
+        // Ilk bakis: isaretler gelir, cevap gelmez. Hepsi dogruysa dogrudan kilitlenir.
+        const f = await api("/api/pyramid/check", { method: "POST", body: { seed, order: state.slots, final: false } });
+        state.first = { marks: f.marks, score: f.score }; state.firstOrder = state.slots.slice(); selected = null;
+        persist();
+        if (f.score < 10) return render();
+      }
+      const r = await api("/api/pyramid/check", { method: "POST", body: { seed, order: state.slots } });
       state.result = r; state.done = true; selected = null;
       if (mode === "daily") {
         stats.played += 1; stats.total += r.score; stats.best = Math.max(stats.best, r.score);
@@ -155,7 +168,7 @@
     let i = 0;
     const grid = ROWS.map((n) => " ".repeat(4 - n) + Array.from({ length: n }, () => SQ[m[i++]]).join("")).join("\n");
     const title = mode === "daily" ? `HoopLife Pyramid #${data.puzzle}` : "HoopLife Pyramid (practice)";
-    return `${title} · ${P.label} ${state.result.score}/10\n${grid}\n${location.origin}/pyramid?ref=pyramid-share${window.HL.inv()}`;
+    return `${title} · ${P.label} ${state.result.score}/10${state.first ? ` (first look ${state.first.score}/10)` : ""}\n${grid}\n${location.origin}/pyramid?ref=pyramid-share${window.HL.inv()}`;
   }
   async function card() {
     const K = window.HLCard, { W, C } = K;

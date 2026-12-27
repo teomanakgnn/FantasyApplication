@@ -74,6 +74,13 @@ async def daily_guess(request: Request):
            "cells": daily.compare(guess, answer), "correct": correct}
     if correct:
         out["answer"] = daily.public_answer(answer)
+    else:
+        # Ipuclarina uyan olasi cevap sayisi: her tahminin getirdigi bilgi gorunsun
+        prev = [str(x) for x in (body.get("prev") or [])][:daily.MAX_GUESSES]
+        try:
+            out["left"] = daily.possible_left(prev + [guess["id"]], answer)
+        except Exception as exc:
+            print("daily possible_left failed:", exc)
     return out
 
 
@@ -172,7 +179,11 @@ async def pyramid_check(request: Request):
     order = [str(x) for x in (body.get("order") or [])]
     if len(order) != pyramid.N or set(order) != {p["id"] for p in puzzle["players"]}:
         return _bad("Place all ten players first.")
-    return pyramid.check(puzzle, order)
+    res = pyramid.check(puzzle, order)
+    # Ilk bakis (final: false): yalnizca isaretler, cevap acilmaz; oyuncu bir duzeltme yapip kilitler
+    if body.get("final") is False:
+        return {"marks": res["marks"], "score": res["score"]}
+    return res
 
 
 @router.get("/tier-list")

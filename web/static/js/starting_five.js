@@ -181,7 +181,8 @@
     const ticks = game.teams.map((t, ti) => t.slots.map((s, si) => (s.given ? "" : st.found[slotKey(ti, si)] ? "🟩" : "⬛")).join("")).join(" ");
     const head = mode === "daily" ? `HoopLife Starting Five #${data.puzzle}` : "HoopLife Starting Five (practice)";
     const prog = st.done ? "" : " so far";
-    return `${head} · ${game.teams.map((t) => t.abbr).join(" vs ")} ${game.season}\n${foundCount()}/${game.hidden}${prog} ${ticks}\n${location.origin}/starting-five?ref=startingfive-share${window.HL.inv()}`;
+    const nh = Object.keys(st.hints || {}).length;
+    return `${head} · ${game.teams.map((t) => t.abbr).join(" vs ")} ${game.season}\n${foundCount()}/${game.hidden}${prog}${nh ? ` (${nh} hint${nh === 1 ? "" : "s"})` : ""} ${ticks}\n${location.origin}/starting-five?ref=startingfive-share${window.HL.inv()}`;
   }
   async function share() {
     const text = `${mode === "daily" ? `HoopLife Starting Five #${data.puzzle}` : "HoopLife Starting Five"}: I named ${foundCount()}/${game.hidden} starters from ${game.teams.map((t) => t.abbr).join(" vs ")} (${game.season}). ${location.origin}/starting-five?ref=startingfive-share${window.HL.inv()}`;
@@ -298,7 +299,7 @@
       try {
         const res = await api("/api/starting-five/random");
         mode = "practice"; game = res.game;
-        st = { puzzle: -1, found: {}, misses: [], done: false, revealed: null };
+        st = { puzzle: -1, found: {}, misses: [], done: false, revealed: null, hints: {} };
         render(); window.scrollTo({ top: 0, behavior: "smooth" });
       } catch (err) { toast(err.message, true); }
     }

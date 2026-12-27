@@ -178,6 +178,28 @@ def compare(guess, answer):
     ]
 
 
+def _sig(guess, target):
+    return tuple((c["status"], c["dir"]) for c in compare(guess, target))
+
+
+def possible_left(guess_ids, answer):
+    """Simdiye kadarki tahminlerin ipuclarina uyan olasi cevap sayisi (gunun oyuncusu dahil).
+    Her tahminden sonra gosterilir: bir tahminin ne kadar bilgi getirdigi gorunsun."""
+    pool = player_pool()
+    guesses = [pool[g] for g in guess_ids if g in pool]
+    if not guesses:
+        return None
+    want = [_sig(g, answer) for g in guesses]
+    n = 0
+    for cid in _candidates(pool):
+        c = pool[cid]
+        if c["id"] in guess_ids and c["id"] != answer["id"]:
+            continue
+        if all(_sig(g, c) == w for g, w in zip(guesses, want)):
+            n += 1
+    return max(n, 1)
+
+
 def public_answer(answer):
     return {"id": answer["id"], "name": answer["name"], "team": answer["team"],
             "team_name": TEAMS.get(answer["team"], ("", "", answer["team"]))[2],
