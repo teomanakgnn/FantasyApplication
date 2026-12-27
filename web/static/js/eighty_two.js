@@ -32,10 +32,10 @@
     <div class="ez-side opp" id="ez-opp-slot">${window.HL82Room ? window.HL82Room.oppHtml() : ""}</div></div>`;
   const filled = () => Object.keys(st.lineup).length;
   const effective = (slot) => { const x = st.lineup[slot]; return x ? x.ovr - (fits(x.pos, slot) ? 0 : C.penalty) : (ROOM && st.done ? ROOM.filler : 0); };
-  // Takim kimyasi (sunucudaki services/eighty_two.py ile ayni kurallar): oyun kurucu, pota koruyucu, bitirici
+  // Takim kimyasi (sunucudaki services/eighty_two.py ile ayni kurallar): oyun kurucu ve bitirici
   const CHEM = C.chem || [], CROWD = C.crowd || { label: "One ball", penalty: 0 };
   const CHEM_LABEL = Object.fromEntries(CHEM.map((c) => [c.key, c.label]));
-  const tagsOf = (p) => { const o = []; if (p.ast >= 6) o.push("pg"); if (p.blk >= 1.5 || p.reb >= 10) o.push("rim"); if (p.pts >= 24) o.push("go"); return o; };
+  const tagsOf = (p) => { const o = []; if (p.ast >= 6) o.push("pg"); if (p.pts >= 24) o.push("go"); return o; };
   function chem() {
     const ps = C.slots.map((s) => st.lineup[s]).filter(Boolean);
     const have = new Set(ps.flatMap(tagsOf));
@@ -94,7 +94,7 @@
           <button class="btn btn-block" type="button" data-friend>Play a friend</button>
         </div>
         <p class="tiny dim" style="margin:6px 0 0"><b>Play a friend:</b> send a link - you all get the same five spins with this era and mode, build at the same time, and the better lineup wins. Chat included, no account needed.</p>
-        <p class="tiny dim" style="margin:8px 0 0"><b>Chemistry:</b> a floor general (6+ assists), a rim protector (1.5+ blocks or 10+ rebounds) and a go-to scorer (24+ points) each lift your team. Three 22+ point scorers fight over one ball.</p>
+        <p class="tiny dim" style="margin:8px 0 0"><b>Chemistry:</b> a floor general (6+ assists) and a go-to scorer (24+ points) each lift your team. Three 22+ point scorers fight over one ball.</p>
         <p class="tiny dim" style="margin:8px 0 0">Each game you get one <b>new team</b> re-roll (same years, another team) and one <b>new years</b> re-roll (same team, another era). Ratings stay hidden until the season is played.</p>
       </section>`;
   }

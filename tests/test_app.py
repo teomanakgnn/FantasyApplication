@@ -832,7 +832,7 @@ def test_eighty_two_chemistry():
     star = {"pts": 27, "reb": 6, "ast": 4, "blk": 0.5}
     filler = {"pts": 8, "reb": 3, "ast": 2, "blk": 0.3}
     v, have, crowd = e82.chemistry([pg, big, star, filler, filler])
-    assert have == ["go", "pg", "rim"] and not crowd and abs(v - 2.4) < 1e-9
+    assert have == ["go", "pg"] and not crowd and abs(v - 1.6) < 1e-9          # pota koruyucu artik yok
     v2, _, crowd2 = e82.chemistry([star, star, dict(star, pts=23), filler, filler])
     assert crowd2 and abs(v2 - (0.8 - 1.2)) < 1e-9
     assert e82.rating([90] * 5, [pg, big, star, filler, filler]) > e82.rating([90] * 5)

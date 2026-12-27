@@ -14,8 +14,8 @@ siralanip agirliklandirilir - yildiz takimi tasir, ama tek basina degil.
 Agirlikli puan, elle ayarlanmis bir egriyle galibiyete cevrilir (asagida).
 
 Takim kimyasi (28.12.2026): yalnizca en iyi isimleri toplamak yetmez. Kadronun bir oyun kurucusu
-(6+ asist), bir pota koruyucusu (1,5+ blok ya da 10+ ribaund) ve bir bitiricisi (24+ sayi) olursa
-her biri puana eklenir; 22+ sayi atan uc oyuncu tek topu paylasamaz (ceza). Istatistikler oyun
+(6+ asist) ve bir bitiricisi (24+ sayi) olursa her biri puana eklenir; 22+ sayi atan uc oyuncu
+tek topu paylasamaz (ceza). Istatistikler oyun
 sirasinda gorunur, OVR gizli: her secim "en iyi isim mi, eksik parca mi" sorusu.
 
 Veri: services/eighty_two.json (scripts/build_eighty_two.py), 1986-2026.
@@ -182,9 +182,10 @@ def wins_for(rating):
 
 
 # Kimya: (anahtar, ad, aciklama, kosul, puan). Kosul oyuncu istatistigine bakar.
+# Pota koruyucu yok (28.12.2026): C yeri zaten zorunlu ve iyi pivotlarin cogu sarti kendiliginden
+# karsiliyor; ayri bir karar yaratmiyordu.
 CHEM = [
     {"key": "pg", "label": "Floor general", "need": "a player with 6+ assists", "bonus": 0.8},
-    {"key": "rim", "label": "Rim protector", "need": "1.5+ blocks or 10+ rebounds", "bonus": 0.8},
     {"key": "go", "label": "Go-to scorer", "need": "a 24+ point scorer", "bonus": 0.8},
 ]
 CROWD = {"key": "crowd", "label": "One ball", "need": "three 22+ point scorers fight for shots", "penalty": -1.2}
@@ -195,8 +196,6 @@ def tags(p):
     out = []
     if (p.get("ast") or 0) >= 6:
         out.append("pg")
-    if (p.get("blk") or 0) >= 1.5 or (p.get("reb") or 0) >= 10:
-        out.append("rim")
     if (p.get("pts") or 0) >= 24:
         out.append("go")
     return out
