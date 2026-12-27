@@ -1,0 +1,22 @@
+{% import "_m.html" as ui with context %}<!doctype html>
+<html><head><meta charset="utf-8"><base href="{{ base }}">
+<link rel="stylesheet" href="studio.css">
+<style>{% block style %}{% endblock %}</style></head>
+<body>
+<div class="frame k-{% block kind %}{% endblock %}" style="--team: {{ t1.glow if t1 else '#1d428a' }}; --team2: {{ t2.glow if t2 else '#c8102e' }}">
+  <div class="bg {% block bg %}{% endblock %}"></div>
+  <div class="top"><div class="brand">{{ ui.mark() }}<span>HOOPLIFE</span></div><div class="kicker">{% block kicker %}{{ date }}{% endblock %}</div></div>
+  {% block body %}{% endblock %}
+  <div class="foot"><b>hooplifenba.com</b>{% if pages and pages > 1 %}<span class="dots">{% for i in range(pages) %}<i class="{{ 'on' if i == page }}"></i>{% endfor %}</span>{% else %}<span>{% block series %}{% endblock %}</span>{% endif %}</div>
+  <div class="grain"></div>
+</div>
+<script>
+// Uzun basliklar tek satira sigsin: .fit ogesi kutusuna sigana kadar kuculur
+window.studioReady = function () {
+  document.querySelectorAll('.fit').forEach(function (el) {
+    var s = parseFloat(getComputedStyle(el).fontSize), min = parseFloat(el.dataset.min || 40);
+    while (el.scrollWidth > el.clientWidth + 1 && s > min) { s -= 2; el.style.fontSize = s + 'px'; }
+  });
+};
+</script>
+</body></html>

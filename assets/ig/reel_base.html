@@ -1,0 +1,112 @@
+{% import "_m.html" as ui with context %}<!doctype html>
+<html><head><meta charset="utf-8"><base href="{{ base }}">
+<link rel="stylesheet" href="studio.css">
+<style>
+/* Reel: 1080x1920. Instagram arayuzu ustte ~180px, altta ~360px ve sagda dugmeler kaplar;
+   onemli her sey x 72-960, y 200-1560 araliginda kalir. */
+.frame.tall { --pad: 72px; }
+.scene { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 42%; }
+.sbg { position: absolute; inset: 0; z-index: 0; }
+.sbg.dark { background:
+    radial-gradient(1200px 1000px at 100% 0%, color-mix(in srgb, var(--c1, #1d428a) 46%, transparent), transparent 70%),
+    radial-gradient(1000px 900px at 0% 100%, color-mix(in srgb, var(--c2, #c8102e) 20%, transparent), transparent 70%),
+    linear-gradient(180deg, #0d1119, #07090e); }
+.sbg.team { background:
+    radial-gradient(1300px 1100px at 78% 26%, color-mix(in srgb, var(--c1) 96%, white 4%), transparent 72%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c1) 82%, black) 0%, color-mix(in srgb, var(--c1) 34%, black) 58%, #07090e 100%); }
+.sbg.split { background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 70%, black) 0 50%, color-mix(in srgb, var(--c2) 70%, black) 50% 100%); }
+.sbg.split::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,9,14,0) 40%, rgba(7,9,14,.92) 74%, #07090e 100%); }
+.rtop { position: absolute; z-index: 40; left: 72px; right: 72px; top: 112px; display: flex; justify-content: space-between; align-items: center; }
+.rtop .kicker { font-size: 26px; }
+.L { position: absolute; z-index: 10; }
+
+/* Acilis sorusu */
+.hook { left: 72px; right: 120px; top: 520px; }
+.hook .eyebrow { font-size: 34px; }
+.hook .display { font-size: 148px; line-height: .88; margin-top: 30px; }
+.hook .lede { font-size: 38px; margin-top: 40px; max-width: 860px; }
+.hook .rule { width: 120px; height: 8px; border-radius: 4px; background: var(--accent); margin-top: 52px; transform-origin: left center; }
+
+/* Oyuncu sahnesi */
+.phw { z-index: 4; right: -210px; top: 250px; height: 880px; width: 1240px; display: flex; justify-content: center; align-items: flex-end; }
+.phw .ph { height: 100%; transform-origin: 50% 100%; filter: drop-shadow(0 40px 60px rgba(0,0,0,.5));
+  -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 100%); mask-image: linear-gradient(180deg, #000 80%, transparent 100%); }
+.bignum { z-index: 2; left: 40px; top: 210px; font: 800 560px/.8 "Saira"; color: transparent; -webkit-text-stroke: 3px rgba(255,255,255,.16); }
+.who { left: 72px; right: 120px; top: 1120px; z-index: 12; }
+.who .fn { font: 700 44px/1 "Saira"; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.who .ln { font-size: 150px; margin-top: 8px; white-space: nowrap; }
+.who .chip { margin-top: 22px; font-size: 26px; padding: 12px 20px; }
+.who .chip img { width: 36px; height: 36px; }
+
+/* Bitis karti */
+.cta { left: 72px; right: 120px; top: 740px; }
+.cta .mk svg { width: 84px; height: 84px; display: block; }
+.cta .site { font: 800 84px/.9 "Saira"; letter-spacing: .02em; text-transform: uppercase; margin-top: 26px; }
+.cta .what { font: 500 32px/1.35 "Inter"; color: var(--dim); margin-top: 18px; }
+.cta .handle { display: inline-block; margin-top: 30px; padding: 14px 24px; border-radius: 999px; background: var(--accent); color: #07090e;
+  font: 800 30px/1 "Saira"; letter-spacing: .1em; text-transform: uppercase; }
+{% block style %}{% endblock %}
+</style></head>
+<body>
+<div class="frame tall" style="--team: {{ t1.glow }}; --team2: {{ t2.glow }}">
+  {% block scenes %}{% endblock %}
+  <div class="rtop"><div class="brand">{{ ui.mark() }}<span>HOOPLIFE</span></div><div class="kicker">{{ date }}</div></div>
+  <div class="grain"></div>
+</div>
+<script>
+(function () {
+  // Zaman cizelgesi: render(t) her kareyi saniye cinsinden t anina gore kurar (deterministik, kare kare cekilir).
+  // Sahne: <section class="scene" data-from data-to>. Oge: data-a="rise fade wipe grow count pop left right zoom tally lit",
+  // data-t (sahne icinde baslangic), data-d (sure).
+  var X = 0.32;
+  var clamp = function (x) { return Math.max(0, Math.min(1, x)); };
+  var ease = function (t) { return 1 - Math.pow(1 - t, 3); };
+  var back = function (t) { var c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  var scenes = [].slice.call(document.querySelectorAll('.scene'));
+  function count(el, p) {
+    var m = /^(\D*?)(-?\d+(?:\.\d+)?)(.*)$/.exec(el.dataset.to || '');
+    if (!m) { el.textContent = el.dataset.to; return; }
+    var dec = (m[2].split('.')[1] || '').length;
+    el.textContent = m[1] + (parseFloat(m[2]) * p).toFixed(dec) + m[3];
+  }
+  window.DURATION = {% block dur %}15{% endblock %};
+  window.render = function (t) {
+    scenes.forEach(function (s, i) {
+      var a = +s.dataset.from, b = +s.dataset.to, last = i === scenes.length - 1;
+      var on = t >= a && (last || t < b + X);
+      s.style.display = on ? 'block' : 'none';
+      if (!on) return;
+      var p = i === 0 ? 1 : ease(clamp((t - a) / X));
+      s.style.opacity = p;
+      s.style.transform = 'scale(' + (1.035 - .035 * p) + ')';
+      var lt = t - a, len = b - a;
+      s.querySelectorAll('[data-a]').forEach(function (el) {
+        var st = +(el.dataset.t || 0), d = +(el.dataset.d || .6), q = clamp((lt - st) / d), e = ease(q), tf = '', op = null;
+        el.dataset.a.split(' ').forEach(function (k) {
+          if (k === 'fade') op = e;
+          else if (k === 'rise') { op = e; tf += ' translateY(' + (1 - e) * 70 + 'px)'; }
+          else if (k === 'left') { op = e; tf += ' translateX(' + (1 - e) * -90 + 'px)'; }
+          else if (k === 'right') { op = e; tf += ' translateX(' + (1 - e) * 90 + 'px)'; }
+          else if (k === 'pop') { op = clamp(q * 2.5); tf += ' scale(' + (.7 + .3 * back(q)) + ')'; }
+          else if (k === 'wipe') { el.style.clipPath = 'inset(-30% ' + (1 - e) * 100 + '% -30% 0)'; }
+          else if (k === 'grow') { tf += ' scaleX(' + e + ')'; }
+          else if (k === 'count') { count(el, e); }
+          else if (k === 'zoom') { tf += ' scale(' + (1 + .07 * clamp(lt / len)) + ')'; }
+          else if (k === 'tally') { el.textContent = el.dataset.times ? el.dataset.times.split(',').filter(function (x) { return +x <= lt; }).length : 0; }
+          else if (k === 'lit') { el.classList.toggle('on', lt >= st); }
+        });
+        if (op !== null) el.style.opacity = op;
+        if (tf) el.style.transform = tf;
+      });
+    });
+  };
+  window.studioReady = function () {
+    document.querySelectorAll('.fit').forEach(function (el) {
+      var f = parseFloat(getComputedStyle(el).fontSize), min = parseFloat(el.dataset.min || 40);
+      while (el.scrollWidth > el.clientWidth + 1 && f > min) { f -= 2; el.style.fontSize = f + 'px'; }
+    });
+    window.render(0);
+  };
+})();
+</script>
+</body></html>

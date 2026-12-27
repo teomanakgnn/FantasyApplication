@@ -78,13 +78,51 @@ def _make(kind, day, shift=0):
     return ig_formats.build(kind, day)
 
 
+def stored(day, slot):
+    """GitHub Actions'in Studio'da (HTML/CSS, Chromium) cizip yukledigi gonderi ya da None."""
+    import base64
+    if not db.available:
+        return None
+    raw = db.setting(f"ig_render:{day.isoformat()}:{slot}")
+    if not raw:
+        return None
+    try:
+        d = json.loads(raw)
+        return {"kind": d["kind"], "title": d["title"], "caption": d["caption"], "studio": True,
+                "images": [base64.b64decode(x) for x in d["images"]]}
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
+def store_render(day, slot, kind, title, caption, images):
+    """Studio gonderisini kaydet (scripts/make_studio.py -> /api/ig/post); eski cizimin onune gecer."""
+    import base64
+    db.set_setting(f"ig_render:{day.isoformat()}:{slot}", json.dumps({
+        "kind": kind, "title": title, "caption": caption,
+        "images": [base64.b64encode(x).decode("ascii") for x in images]}))
+    for row in db.settings_like("ig_render:", 40)[14:]:          # bir haftadan eskiler silinir
+        db.set_setting(row["key"], "")
+    with _LOCK:
+        _BUILT.pop((day, slot), None)
+
+
 def build(day, slot):
-    """{kind, title, images [JPEG], caption} ya da None. Bellekte tutulur (dun gecenin verisi degismez)."""
+    """{kind, title, images [JPEG], caption} ya da None. Bellekte tutulur (dun gecenin verisi degismez).
+    Once Studio tasarimi (Actions yukler), yoksa eski Pillow cizimi."""
     key = (day, slot)
     with _LOCK:
         hit = _BUILT.get(key)
         if hit and time.time() - hit[0] < (6 * 3600 if hit[1] else 600):
             return hit[1]
+    try:
+        post = stored(day, slot)
+    except Exception as exc:
+        print(f"instagram stored {slot} failed: {exc}")
+        post = None
+    if post:
+        with _LOCK:
+            _BUILT[key] = (time.time(), post)
+        return post
     kind = kind_for(day, slot)
     try:
         post = _make(kind, day)

@@ -115,6 +115,7 @@
       lb_seasons: "{n} seasons", lb_rings: "{n} rings", lb_ring1: "1 ring", lb_mvp: "{n} MVP", lb_as: "{n}x All-Star", lb_guest: "guest", lb_failed: "Could not save to the leaderboard.",
       sb_rank: "#{rank} of {total} on the leaderboard",
       claim_title: "Put your name on this career", claim_text: "It is on the leaderboard as a guest right now. Create a free account and it moves to your username, plus daily game streaks and a scratch card every day.",
+      claim_rank_d: "You are #{rank} of {total} on today's Daily Career board, listed as \"Guest\". ", claim_rank: "This career is #{rank} of {total} all-time, listed as \"Guest\". ",
       claim_google: "Continue with Google", claim_create: "Create free account", claim_login: "Sign in", claimed: "Moved to your username: {n} career(s).",
       nx_title: "Play next", nx_sub: "More NBA games, free and quick.",
       dc_eyebrow: "Daily Career #{n}", dc_title: "Today's Career Challenge", dc_p: "Same draft board and the same luck for everyone today. One run, a daily leaderboard and a streak to keep.",
@@ -215,6 +216,7 @@
       lb_seasons: "{n} sezon", lb_rings: "{n} yüzük", lb_ring1: "1 yüzük", lb_mvp: "{n} MVP", lb_as: "{n} All-Star", lb_guest: "misafir", lb_failed: "Liderlik tablosuna kaydedilemedi.",
       sb_rank: "liderlik tablosunda {total} kariyer içinde {rank}. sıra",
       claim_title: "Bu kariyere adını yaz", claim_text: "Liderlik tablosunda şu an misafir olarak görünüyor. Ücretsiz hesap aç, kariyer kullanıcı adına geçsin; günlük oyun serileri ve her gün bir kazı kazan da senin olsun.",
+      claim_rank_d: "Bugünün Günün Kariyeri tablosunda {total} kişi içinde #{rank} sıradasın, adın \"Guest\" görünüyor. ", claim_rank: "Bu kariyer tüm zamanlarda {total} kariyer içinde #{rank}, adın \"Guest\" görünüyor. ",
       claim_google: "Google ile devam et", claim_create: "Ücretsiz hesap aç", claim_login: "Giriş yap", claimed: "Kullanıcı adına geçen kariyer: {n}.",
       nx_title: "Sıradaki oyun", nx_sub: "Daha fazla NBA oyunu, ücretsiz ve kısa.",
       dc_eyebrow: "Günün Kariyeri #{n}", dc_title: "Günün Kariyer Meydan Okuması", dc_p: "Bugün herkese aynı draft tahtası ve aynı şans. Tek deneme, günlük sıralama ve sürdürülecek bir seri.",
@@ -410,12 +412,19 @@
       }
     } catch (e) {}
   }
+  // Siralama varsa once o: "bugun 58 kisi icinde #12'sin" kayit icin en guclu neden
+  function claimRank() {
+    if (!st) return "";
+    if (st.dboard && st.dboard.rank && st.dboard.total) return t("claim_rank_d", { rank: num(st.dboard.rank), total: num(st.dboard.total) });
+    if (st.board && st.board.rank && st.board.total && st.board.rank <= 500) return t("claim_rank", { rank: num(st.board.rank), total: num(st.board.total) });
+    return "";
+  }
   function claimCard() {
     if (D.signed_in) return "";
     const next = encodeURIComponent("/career");
     return `<div class="gate card" data-claim>
       <div class="gate-title">${t("claim_title")}</div>
-      <p>${t("claim_text")}</p>
+      <p id="cr-claim-p">${claimRank()}${t("claim_text")}</p>
       <div class="gate-actions">${window.HL_GOOGLE ? `<a class="btn btn-google" href="/auth/google?next=${next}" rel="nofollow">${t("claim_google")}</a>` : ""}
         <a class="btn btn-primary" href="/register?next=${next}">${t("claim_create")}</a>
         <a class="btn btn-ghost" href="/login?next=${next}">${t("claim_login")}</a></div>
@@ -527,6 +536,8 @@
         dboard = null; await loadDaily(true); paintDaily();
       }
       rememberGuestCareer();
+      const cp = document.getElementById("cr-claim-p");
+      if (cp) cp.textContent = claimRank() + t("claim_text");
       await loadBoard(true); paintBoard();
     } catch (e) { toast(t("lb_failed"), true); }
     finally { if (st) st.submitting = false; }

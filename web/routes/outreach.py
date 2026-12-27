@@ -201,6 +201,29 @@ async def instagram_reel_upload(request: Request):
     return {"ok": True, "bytes": len(video)}
 
 
+@router.post("/api/ig/post")
+async def instagram_post_upload(request: Request):
+    """GitHub Actions'in Studio'da cizdigi gonderiyi al (gizli anahtarla): {day, slot, kind, title, caption, images[]}."""
+    import base64
+    from fastapi import HTTPException
+    from services import instagram
+    body = await request.json()
+    if not _share_ok(request, request.headers.get("x-key", "")):
+        raise HTTPException(404)
+    d = _ig_day(body.get("day"))
+    if not d or body.get("slot") not in instagram.SLOTS:
+        raise HTTPException(400, "bad day or slot")
+    try:
+        images = [base64.b64decode(x) for x in body.get("images") or []]
+    except (ValueError, TypeError):
+        raise HTTPException(400, "bad images")
+    if not 1 <= len(images) <= 10 or any(len(x) < 5000 or len(x) > 8_000_000 or x[:2] != b"\xff\xd8" for x in images):
+        raise HTTPException(400, "bad images")
+    instagram.store_render(d, body["slot"], str(body.get("kind") or "post")[:20], str(body.get("title") or "Post")[:120],
+                           str(body.get("caption") or "")[:2200], images)
+    return {"ok": True, "images": len(images)}
+
+
 def _ig_page(request, notice=None, error=None):
     from datetime import timedelta
     from services import instagram

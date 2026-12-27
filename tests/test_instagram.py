@@ -152,3 +152,29 @@ def test_week_rotation_each_format_twice():
     assert all(ig.WEEK[d][0] != ig.WEEK[d][1] for d in range(7))
     r = Counter(ig_reels.WEEK.values())
     assert max(r.values()) == 2 and set(r) == set(ig_reels.BUILDERS)
+
+
+def test_studio_upload_overrides_old_drawing(fake, monkeypatch):
+    """Actions'in Studio'da cizdigi gonderi yuklenince site eski Pillow cizimi yerine onu kullanir."""
+    import base64
+    from fastapi.testclient import TestClient
+    from web.app import app
+    from web.routes import outreach
+    monkeypatch.setenv("IG_SHARE_KEY", "s3cret")
+    monkeypatch.setattr(outreach, "_admin", lambda request: None)
+    monkeypatch.setattr(ig, "_make", lambda kind, day, shift=0: {"kind": kind, "title": "Old", "images": [b"old"], "caption": "old"})
+    ig._BUILT.clear()
+    assert ig.build(DAY, "early")["title"] == "Old"
+    jpg = b"\xff\xd8" + b"x" * 6000
+    body = {"day": DAY.isoformat(), "slot": "early", "kind": "recap", "title": "Last night in the NBA", "caption": "New",
+            "images": [base64.b64encode(jpg).decode()] * 3}
+    c = TestClient(app)
+    assert c.post("/api/ig/post", json=body, headers={"x-key": "nope"}).status_code == 404
+    bad = dict(body, images=[base64.b64encode(b"PNG" + b"x" * 6000).decode()])
+    assert c.post("/api/ig/post", json=bad, headers={"x-key": "s3cret"}).status_code == 400
+    assert c.post("/api/ig/post", json=dict(body, slot="noon"), headers={"x-key": "s3cret"}).status_code == 400
+    assert c.post("/api/ig/post", json=body, headers={"x-key": "s3cret"}).json() == {"ok": True, "images": 3}
+    post = ig.build(DAY, "early")                       # onbellekteki eski cizim yuklemeyle dusurulur
+    assert post["studio"] and post["caption"] == "New" and post["images"] == [jpg] * 3
+    assert ig.build(DAY, "late")["title"] == "Old"      # diger slot etkilenmez
+    ig._BUILT.clear()

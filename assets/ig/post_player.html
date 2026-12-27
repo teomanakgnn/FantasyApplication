@@ -1,0 +1,43 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set fl = first_last(p.name) %}
+{% block kind %}player{% endblock %}
+{% block bg %}team{% endblock %}
+{% block style %}
+.ghost { left: -30px; top: 470px; font-size: 400px; -webkit-text-stroke: 2px rgba(255,255,255,.09); }
+.cut { right: -150px; top: 196px; height: 720px; }
+.pp-eyebrow { position: absolute; z-index: 10; left: var(--pad); top: 150px; }
+.pp-eyebrow .kick2 { font: 700 24px/1 "Saira"; letter-spacing: .16em; color: var(--dim); margin-top: 14px; }
+.pp-stats { position: absolute; z-index: 10; left: var(--pad); top: 248px; display: flex; flex-direction: column; gap: 26px; }
+.pp-stat { display: flex; align-items: baseline; gap: 18px; }
+.pp-stat .num { font-size: 168px; text-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.pp-stat:first-child .num { font-size: 196px; }
+.pp-stat .label { color: rgba(255,255,255,.78); font-size: 26px; }
+.pp-name { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 862px; }
+.pp-name .first { font: 700 38px/1 "Saira"; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.78); }
+.pp-name .display { font-size: 150px; margin-top: 6px; white-space: nowrap; }
+.pp-line { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1060px; display: grid; grid-template-columns: repeat({{ line|length }}, 1fr);
+  background: rgba(7,9,14,.55); border: 1px solid rgba(255,255,255,.10); border-radius: 18px; backdrop-filter: blur(6px); }
+.pp-line div { padding: 16px 0 14px; text-align: center; border-left: 1px solid rgba(255,255,255,.08); }
+.pp-line div:first-child { border-left: 0; }
+.pp-line b { display: block; font: 800 38px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.pp-line span { display: block; margin-top: 8px; font: 700 18px/1 "Saira"; letter-spacing: .14em; color: var(--faint); }
+.pp-game { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1186px; display: flex; align-items: center; gap: 16px; }
+.pp-game .sc { font: 800 46px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.pp-game .sc.l { color: var(--faint); }
+.pp-game .tag { margin-left: auto; font: 700 22px/1 "Saira"; letter-spacing: .18em; color: var(--dim); }
+{% endblock %}
+{% block body %}
+<div class="ghost">{{ fl[1] }}</div>
+<img class="cut" src="{{ photo(p.id) }}" alt="" onerror="this.remove()">
+<div class="pp-eyebrow"><div class="eyebrow">Player of the night</div><div class="kick2">{{ p.own }}-{{ p.oppsc }} {{ 'WIN' if p.won else 'LOSS' }} {{ 'VS' if p.home else 'AT' }} {{ t2.nick|upper }}</div></div>
+<div class="pp-stats">
+  {% for b in blocks %}<div class="pp-stat"><span class="num">{{ b.v }}</span><span class="label">{{ b.k }}</span></div>{% endfor %}
+</div>
+<div class="pp-name">{% if fl[0] %}<div class="first">{{ fl[0] }}</div>{% endif %}<div class="display fit" data-min="70">{{ fl[1] }}</div></div>
+<div class="pp-line">{% for k, v in line %}<div><b>{{ v }}</b><span>{{ k }}</span></div>{% endfor %}</div>
+<div class="pp-game">
+  {{ ui.logo(t1, 56) }}<span class="sc {{ '' if p.won else 'l' }}">{{ p.own }}</span><span class="sc l">-</span><span class="sc {{ 'l' if p.won else '' }}">{{ p.oppsc }}</span>{{ ui.logo(t2, 56) }}
+  <span class="tag">FINAL</span>
+</div>
+{% endblock %}

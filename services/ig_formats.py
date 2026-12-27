@@ -286,7 +286,8 @@ def hotcold_data():
                 break
             streak += 1
         rows.append({"team": t, "w": w, "l": 10 - w, "diff": sum(x[1] for x in last) / 10,
-                     "streak": f"{'W' if kind else 'L'}{streak}", "rec": (sum(x[0] for x in res), sum(not x[0] for x in res))})
+                     "streak": f"{'W' if kind else 'L'}{streak}", "rec": (sum(x[0] for x in res), sum(not x[0] for x in res)),
+                     "seq": [bool(x[0]) for x in last]})
     if len(rows) < 6:
         return None
     rows.sort(key=lambda r: (-r["w"], -r["diff"]))

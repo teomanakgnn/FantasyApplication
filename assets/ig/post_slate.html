@@ -1,0 +1,44 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set n = s.games|length %}
+{% set rh = [140, (700 / n)|int]|min %}
+{% set lg = [64, (rh * 0.52)|int]|min %}
+{% block kind %}slate{% endblock %}
+{% block style %}
+.list { top: 400px; }
+.list .row { height: {{ rh }}px; display: grid; grid-template-columns: 128px {{ lg }}px 84px 1fr 84px {{ lg }}px; gap: 0 16px; }
+.list .tip { font: 700 {{ [26, (rh * 0.26)|int]|min }}px/1 "Saira"; letter-spacing: .08em; color: var(--dim); }
+.list .ab { font: 800 {{ [34, (rh * 0.34)|int]|min }}px/1 "Saira"; letter-spacing: .04em; }
+.list .ab.r { text-align: right; }
+.split { display: flex; height: {{ [52, (rh * 0.44)|int]|min }}px; border-radius: 10px; overflow: hidden; }
+.split span { display: flex; align-items: center; padding: 0 16px; font: 800 {{ [32, (rh * 0.3)|int]|min }}px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.split span + span { justify-content: flex-end; border-left: 3px solid #07090e; }
+.flag { position: relative; }
+.flag::after { content: attr(data-flag); position: absolute; left: 50%; top: -22px; transform: translateX(-50%); font: 700 17px/1 "Saira"; letter-spacing: .18em; color: var(--accent); white-space: nowrap; }
+.foot2 { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1128px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.foot2 div { padding: 22px 26px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.foot2 small { display: block; font: 700 19px/1 "Saira"; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.foot2 b { display: block; margin-top: 10px; font: 800 32px/1.05 "Saira"; text-transform: uppercase; }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">Tonight · win chances</div><div class="display h1">{{ n }} game{{ 's' if n != 1 }} tonight</div>
+  <div class="lede">Pre-game odds from the HoopLife model. Tip times ET.</div></div>
+<div class="rows list">
+  {% for g in s.games %}{% set ta, th = team(g.away), team(g.home) %}{% set pa = 1 - g.p_home %}
+  <div class="row">
+    <span class="tip">{{ g.tip }}</span>
+    {{ ui.logo(ta, lg) }}<span class="ab">{{ ta.abbr }}</span>
+    <div class="split {{ 'flag' if g is sameas s.flip }}" {% if g is sameas s.flip %}data-flag="CLOSEST CALL"{% endif %}>
+      <span style="flex: {{ pa }}; background: {{ ta.color }}; color: {{ ta.ink }}">{{ (pa * 100)|round|int }}%</span>
+      <span style="flex: {{ g.p_home }}; background: {{ th.color }}; color: {{ th.ink }}">{{ (g.p_home * 100)|round|int }}%</span>
+    </div>
+    <span class="ab r">{{ th.abbr }}</span>{{ ui.logo(th, lg) }}
+  </div>
+  {% endfor %}
+</div>
+<div class="foot2">
+  <div><small>Closest call</small><b>{{ team(s.flip.away).nick }} at {{ team(s.flip.home).nick }}</b></div>
+  <div><small>Safest pick</small><b>{{ team(s.lock.fav).nick }} · {{ (s.lock.fav_p * 100)|round|int }}%</b></div>
+</div>
+{% endblock %}
+{% block series %}Tonight{% endblock %}

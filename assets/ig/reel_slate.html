@@ -1,0 +1,83 @@
+{% extends "reel_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set n = s.games|length %}
+{% set H = 2.8 %}{% set G = H + 1.0 + n * 0.3 + 2.4 %}{% set F = G + 4.0 %}{% set total = F + 3.2 %}
+{% set rh = [200, (1100 / n)|int]|min %}
+{% set lg = [104, (rh * 0.52)|int]|min %}
+{% set f = s.flip %}{% set fa, fh = team(f.away), team(f.home) %}{% set pa = 1 - f.p_home %}
+{% block dur %}{{ total }}{% endblock %}
+{% block style %}
+.list { left: 72px; right: 120px; top: 270px; }
+.list .eyebrow { font-size: 30px; margin-bottom: 30px; }
+.g { display: grid; grid-template-columns: {{ lg }}px 1fr {{ lg }}px; align-items: center; gap: 0 20px; height: {{ rh }}px; border-bottom: 1px solid var(--line); }
+.g:first-of-type { border-top: 1px solid var(--line); }
+.g .mid { display: flex; flex-direction: column; gap: 10px; }
+.g .tx { display: flex; justify-content: space-between; font: 800 {{ [46, (rh * 0.3)|int]|min }}px/1 "Saira"; letter-spacing: .04em; }
+.g .tx small { font: 700 {{ [28, (rh * 0.2)|int]|min }}px/1 "Saira"; letter-spacing: .12em; color: var(--faint); align-self: center; }
+.split { display: flex; height: {{ [60, (rh * 0.32)|int]|min }}px; border-radius: 9px; overflow: hidden; transform-origin: center; }
+.split span { display: flex; align-items: center; padding: 0 14px; font: 800 {{ [38, (rh * 0.25)|int]|min }}px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.split span + span { justify-content: flex-end; border-left: 3px solid #07090e; }
+.cc { left: 72px; right: 120px; top: 290px; }
+.cc .eyebrow { font-size: 34px; }
+.cc .display { font-size: 128px; margin-top: 22px; }
+.face { left: 72px; right: 120px; top: 700px; display: flex; justify-content: space-between; align-items: center; }
+.face div { display: flex; flex-direction: column; align-items: center; gap: 20px; width: 320px; }
+.face img { width: 260px; height: 260px; object-fit: contain; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5)); }
+.face b { font: 800 52px/1 "Saira"; text-transform: uppercase; }
+.face .at { width: auto; font: 800 40px/1 "Saira"; letter-spacing: .14em; color: var(--faint); }
+.big { left: 72px; right: 120px; top: 1170px; }
+.big .split { height: 120px; border-radius: 18px; }
+.big .split span { font-size: 72px; padding: 0 30px; }
+.big .lede { margin-top: 30px; font-size: 36px; }
+{% endblock %}
+{% block scenes %}
+<section class="scene" data-from="0" data-to="{{ H }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L hook">
+    <div class="eyebrow">Tonight in the NBA</div>
+    <div class="display">{{ n }} game{{ 's' if n != 1 }}. Who wins?</div>
+    <div class="lede" data-a="rise" data-t=".35">Win chances from the HoopLife model.</div>
+    <div class="rule" data-a="grow" data-t=".6" data-d=".8"></div>
+  </div>
+</section>
+<section class="scene" data-from="{{ H }}" data-to="{{ G }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L list">
+    <div class="eyebrow" data-a="rise">Win chances · tip times ET</div>
+    {% for g in s.games %}{% set ta, th = team(g.away), team(g.home) %}{% set p = 1 - g.p_home %}{% set t0 = 0.3 + loop.index0 * 0.3 %}
+    <div class="g" data-a="rise" data-t="{{ t0 }}" data-d=".5">
+      {{ ui.logo(ta, lg) }}
+      <div class="mid">
+        <div class="tx"><span>{{ ta.abbr }}</span><small>{{ g.tip }}</small><span>{{ th.abbr }}</span></div>
+        <div class="split" data-a="grow" data-t="{{ t0 + 0.2 }}" data-d=".7">
+          <span style="flex: {{ p }}; background: {{ ta.color }}; color: {{ ta.ink }}">{{ (p * 100)|round|int }}%</span>
+          <span style="flex: {{ g.p_home }}; background: {{ th.color }}; color: {{ th.ink }}">{{ (g.p_home * 100)|round|int }}%</span>
+        </div>
+      </div>
+      {{ ui.logo(th, lg) }}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="scene" data-from="{{ G }}" data-to="{{ F }}" style="--c1: {{ fa.glow }}; --c2: {{ fh.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L cc"><div class="eyebrow" data-a="rise">Closest call tonight</div><div class="display" data-a="wipe" data-t=".1" data-d=".7">{{ "A coin flip" if f.fav_p <= 0.56 else "The tightest one" }}</div></div>
+  <div class="L face">
+    <div data-a="left" data-t=".3"><img src="{{ fa.logo }}" alt=""><b>{{ fa.nick }}</b></div>
+    <div class="at" data-a="fade" data-t=".5">AT</div>
+    <div data-a="right" data-t=".3"><img src="{{ fh.logo }}" alt=""><b>{{ fh.nick }}</b></div>
+  </div>
+  <div class="L big">
+    <div class="split" data-a="grow" data-t=".8" data-d=".9">
+      <span style="flex: {{ pa }}; background: {{ fa.color }}; color: {{ fa.ink }}">{{ (pa * 100)|round|int }}%</span>
+      <span style="flex: {{ f.p_home }}; background: {{ fh.color }}; color: {{ fh.ink }}">{{ (f.p_home * 100)|round|int }}%</span>
+    </div>
+    <div class="lede" data-a="rise" data-t="1.2">Tip-off {{ f.tip }} ET. Who are you taking?</div>
+  </div>
+</section>
+<section class="scene" data-from="{{ F }}" data-to="{{ total }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L cc"><div class="eyebrow" data-a="rise">Live scores and box scores</div><div class="display" data-a="rise" data-t=".05" style="font-size: 112px">Follow every game tonight</div></div>
+  {{ ui.cta(0.6) }}
+</section>
+{% endblock %}

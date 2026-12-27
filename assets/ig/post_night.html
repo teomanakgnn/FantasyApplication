@@ -1,0 +1,25 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set n_ = n['items']|length %}
+{% set rh = [168, (840 / n_)|int]|min %}
+{% block kind %}night{% endblock %}
+{% block style %}
+.list { top: 400px; }
+.list .row { height: {{ rh }}px; gap: 28px; }
+.list .big { width: 290px; flex: none; font-size: 112px; }
+.list .row:first-child .big { color: var(--accent); }
+.list .tx { flex: 1; min-width: 0; }
+.list .tx b { display: block; font: 800 34px/1 "Saira"; letter-spacing: .04em; text-transform: uppercase; }
+.list .tx span { display: block; margin-top: 10px; font: 500 25px/1.3 "Inter"; color: var(--dim); }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">Last night</div><div class="display h1 fit" data-min="80" style="white-space:nowrap">The night in numbers</div>
+  <div class="lede">Box score lines worth a second look, from {{ n.games }} games.</div></div>
+<div class="rows list">
+  {% for it in n['items'] %}
+  <div class="row"><span class="num big fit" data-min="60">{{ it.num }}</span>{{ ui.avatar(it.p.id, team(it.p.team), 96, 22) }}
+    <div class="tx"><b>{{ it.title }}</b><span>{{ it.line }}</span></div></div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block series %}The night in numbers{% endblock %}

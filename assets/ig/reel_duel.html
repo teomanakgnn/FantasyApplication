@@ -1,0 +1,105 @@
+{% extends "reel_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set ta, tb = team(a.team), team(b.team) %}
+{% set fa, fb = first_last(a.name), first_last(b.name) %}
+{% set k = d.rows|length %}
+{% set H = 3.0 %}{% set step = 0.85 %}{% set C = H + 1.2 + k * step + 1.4 %}{% set V = C + 3.4 %}{% set total = V + 3.2 %}
+{% set sa, sb = d.score %}
+{% set win = a if sa > sb else b %}{% set tw = ta if sa > sb else tb %}
+{% block dur %}{{ total }}{% endblock %}
+{% block style %}
+.duo { left: 0; right: 0; top: 240px; height: 860px; z-index: 4; }
+.duo .h { position: absolute; bottom: 0; height: 640px; width: 760px; display: flex; justify-content: center; align-items: flex-end; }
+.duo .h img { height: 100%; filter: drop-shadow(0 30px 50px rgba(0,0,0,.5)); -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent 100%); mask-image: linear-gradient(180deg, #000 78%, transparent 100%); }
+.duo .h.a { left: -240px; }
+.duo .h.b { right: -240px; }
+.vs { left: 470px; top: 860px; width: 140px; height: 140px; border-radius: 50%; background: #07090e; border: 3px solid rgba(255,255,255,.18);
+  display: flex; align-items: center; justify-content: center; font: 800 54px/1 "Saira"; z-index: 12; }
+.names { left: 72px; right: 72px; top: 1060px; display: flex; justify-content: space-between; z-index: 12; }
+.names div { font: 800 84px/.9 "Saira"; text-transform: uppercase; }
+.names div small { display: block; font: 700 32px/1 "Saira"; letter-spacing: .1em; color: var(--dim); margin-bottom: 8px; }
+.names div + div { text-align: right; }
+.q { left: 72px; right: 120px; top: 1250px; z-index: 12; }
+.q .eyebrow { font-size: 32px; }
+.q .display { font-size: 110px; margin-top: 18px; }
+.board { left: 72px; right: 120px; top: 250px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px; }
+.score .p { display: flex; align-items: center; gap: 18px; }
+.score .p + * + .p { flex-direction: row-reverse; }
+.score .p b { font: 800 46px/1 "Saira"; text-transform: uppercase; }
+.score .t { display: flex; gap: 22px; align-items: center; font: 800 120px/.8 "Saira"; font-variant-numeric: tabular-nums; }
+.score .t i { width: 18px; height: 4px; background: var(--faint); }
+.cats { margin-top: 70px; }
+.cat { display: grid; grid-template-columns: 170px 1fr 150px 1fr 170px; align-items: center; height: 140px; border-bottom: 1px solid var(--line); gap: 0 14px; }
+.cat:first-child { border-top: 1px solid var(--line); }
+.cat .v { font: 800 68px/1 "Saira"; font-variant-numeric: tabular-nums; color: var(--faint); }
+.cat .v.r { text-align: right; }
+.cat .v.on { color: var(--text); }
+.cat .k { text-align: center; font: 700 26px/1 "Saira"; letter-spacing: .16em; color: var(--dim); }
+.cat .bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,.07); overflow: hidden; display: flex; }
+.cat .bar.l { justify-content: flex-end; }
+.cat .bar i { display: block; height: 100%; background: rgba(255,255,255,.28); }
+.cat .bar.l i { transform-origin: right center; }
+.cat .bar.r i { transform-origin: left center; }
+.cat .bar i.on { background: var(--cc); }
+.verdict { left: 72px; right: 120px; top: 1140px; z-index: 12; }
+.verdict .eyebrow { font-size: 32px; color: #fff; }
+.verdict .display { font-size: 150px; margin-top: 18px; }
+.verdict .lede { margin-top: 26px; font-size: 36px; color: rgba(255,255,255,.8); }
+{% endblock %}
+{% block scenes %}
+<section class="scene" data-from="0" data-to="{{ H }}" style="--c1: {{ ta.glow }}; --c2: {{ tb.glow }}">
+  <div class="sbg split"></div>
+  <div class="L duo">
+    <div class="h a"><img src="{{ photo(a.id) }}" alt="" onerror="this.remove()"></div>
+    <div class="h b"><img src="{{ photo(b.id) }}" alt="" onerror="this.remove()"></div>
+  </div>
+  <div class="L vs">VS</div>
+  <div class="L names"><div><small>{{ fa[0] }}</small>{{ fa[1] }}</div><div><small>{{ fb[0] }}</small>{{ fb[1] }}</div></div>
+  <div class="L q">
+    <div class="eyebrow">Player duel{% if d.cat %} · {{ d.cat.title }}{% endif %}</div>
+    <div class="display">Who would you take?</div>
+  </div>
+</section>
+{% set ns = namespace(ta=[], tb=[]) %}
+{% for r in d.rows %}{% set at = (1.2 + loop.index0 * step + 0.45)|round(2) %}
+  {% if r.win == 'a' %}{% set ns.ta = ns.ta + [at] %}{% elif r.win == 'b' %}{% set ns.tb = ns.tb + [at] %}{% endif %}
+{% endfor %}
+<section class="scene" data-from="{{ H }}" data-to="{{ C }}" style="--c1: {{ ta.glow }}; --c2: {{ tb.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L board">
+    <div class="score" data-a="rise">
+      <div class="p">{{ ui.avatar(a.id, ta, 104, 24) }}<b>{{ fa[1] }}</b></div>
+      <div class="t"><span data-a="tally" data-times="{{ ns.ta|join(',') }}">0</span><i></i><span data-a="tally" data-times="{{ ns.tb|join(',') }}">0</span></div>
+      <div class="p">{{ ui.avatar(b.id, tb, 104, 24) }}<b>{{ fb[1] }}</b></div>
+    </div>
+    <div class="cats">
+      {% for r in d.rows %}{% set t0 = 1.2 + loop.index0 * step %}
+      {% set mx = [r.va|float, r.vb|float]|max %}{% set mx = mx if mx > 0 else 1 %}
+      <div class="cat" data-a="rise" data-t="{{ t0 }}" data-d=".45">
+        <span class="v {{ 'on' if r.win == 'a' }}" data-a="lit" data-t="{{ t0 + 0.45 }}">{{ r.a }}</span>
+        <div class="bar l"><i class="{{ 'on' if r.win == 'a' }}" style="--cc: {{ ta.glow }}; width: {{ (r.va|float / mx * 100)|round(1) }}%" data-a="grow" data-t="{{ t0 + 0.1 }}" data-d=".6"></i></div>
+        <span class="k">{{ r.k }}</span>
+        <div class="bar r"><i class="{{ 'on' if r.win == 'b' }}" style="--cc: {{ tb.glow }}; width: {{ (r.vb|float / mx * 100)|round(1) }}%" data-a="grow" data-t="{{ t0 + 0.1 }}" data-d=".6"></i></div>
+        <span class="v r {{ 'on' if r.win == 'b' }}">{{ r.b }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% set fw = first_last(win.name) %}
+<section class="scene" data-from="{{ C }}" data-to="{{ V }}" style="--c1: {{ tw.glow }}">
+  <div class="sbg team"></div>
+  <div class="L phw" data-a="rise" data-d=".8" style="height: 940px; top: 220px"><img class="ph" data-a="zoom" src="{{ photo(win.id) }}" alt="" onerror="this.remove()"></div>
+  <div class="L verdict">
+    <div class="eyebrow" data-a="rise" data-t=".2">The verdict · season averages</div>
+    <div class="display fit" data-min="90" data-a="wipe" data-t=".3" data-d=".7" style="white-space: nowrap">{% if sa == sb %}Dead even {{ sa }}-{{ sb }}{% else %}{{ fw[1] }} {{ [sa, sb]|max }}-{{ [sa, sb]|min }}{% endif %}</div>
+    <div class="lede" data-a="rise" data-t=".8">Agree? Tell us who you are taking.</div>
+  </div>
+</section>
+<section class="scene" data-from="{{ V }}" data-to="{{ total }}" style="--c1: {{ ta.glow }}; --c2: {{ tb.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L up" style="left: 72px; right: 120px; top: 300px; position: absolute"><div class="eyebrow" data-a="rise" style="font-size: 34px">Compare any two players</div><div class="display" data-a="rise" data-t=".05" style="font-size: 120px; margin-top: 22px">Run your own duel</div></div>
+  {{ ui.cta(0.6, "Player comparisons, box scores and playoff odds.") }}
+</section>
+{% endblock %}

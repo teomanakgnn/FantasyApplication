@@ -1,0 +1,56 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set fa, fb = first_last(a.name), first_last(b.name) %}
+{% set sa, sb = d.score %}
+{% block kind %}duel{% endblock %}
+{% block bg %}flat{% endblock %}
+{% block style %}
+.panels { position: absolute; z-index: 6; left: 0; right: 0; top: 0; height: 760px; display: grid; grid-template-columns: 1fr 1fr; }
+.side { position: relative; overflow: hidden; }
+.side.a { background: linear-gradient(160deg, color-mix(in srgb, {{ t1.glow }} 92%, white 6%) 0%, color-mix(in srgb, {{ t1.color }} 55%, #07090e) 75%, #07090e 100%); }
+.side.b { background: linear-gradient(200deg, color-mix(in srgb, {{ t2.glow }} 92%, white 6%) 0%, color-mix(in srgb, {{ t2.color }} 55%, #07090e) 75%, #07090e 100%); }
+.side img.ph { position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); height: 470px;
+  filter: drop-shadow(0 24px 30px rgba(0,0,0,.45)); -webkit-mask-image: linear-gradient(180deg, #000 80%, transparent 100%); }
+.side .nm { position: absolute; left: 40px; right: 40px; bottom: 34px; }
+.side.b .nm { text-align: right; }
+.side .nm small { display: block; font: 700 24px/1 "Saira"; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.side .nm b { display: block; font: 800 72px/.9 "Saira"; text-transform: uppercase; margin-top: 6px; white-space: nowrap; }
+.vs { position: absolute; z-index: 8; left: 50%; top: 600px; transform: translate(-50%, -50%); width: 96px; height: 96px; border-radius: 50%;
+  display: grid; place-items: center; background: #07090e; border: 2px solid rgba(255,255,255,.16); font: 800 34px/1 "Saira"; letter-spacing: .06em; }
+.ttl { position: absolute; z-index: 9; left: var(--pad); right: var(--pad); top: 140px; }
+.ttl .eyebrow { color: #fff; opacity: .85; }
+.cmp { top: 790px; }
+.cmp .row { height: 58px; display: grid; grid-template-columns: 110px 1fr 120px 1fr 110px; gap: 16px; }
+.cmp .v { font: 800 40px/1 "Saira"; font-variant-numeric: tabular-nums; color: var(--faint); }
+.cmp .v.r { text-align: right; }
+.cmp .v.win { color: var(--text); }
+.cmp .k { text-align: center; font: 700 22px/1 "Saira"; letter-spacing: .16em; color: var(--dim); }
+.bar { height: 12px; border-radius: 6px; background: rgba(255,255,255,.07); position: relative; overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: rgba(255,255,255,.22); }
+.bar.a i { right: 0; } .bar.b i { left: 0; }
+.bar.a i.win { background: {{ t1.glow }}; } .bar.b i.win { background: {{ t2.glow }}; }
+.verdict { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1206px; display: flex; justify-content: space-between; align-items: baseline; }
+.verdict b { font: 800 40px/1 "Saira"; text-transform: uppercase; letter-spacing: .02em; }
+.verdict span { font: 700 22px/1 "Saira"; letter-spacing: .16em; color: var(--faint); text-transform: uppercase; }
+{% endblock %}
+{% block body %}
+<div class="panels">
+  <div class="side a"><img class="ph" src="{{ photo(a.id) }}" alt="" onerror="this.remove()"><div class="nm"><small>{{ fa[0] }}</small><b class="fit" data-min="44">{{ fa[1] }}</b></div></div>
+  <div class="side b"><img class="ph" src="{{ photo(b.id) }}" alt="" onerror="this.remove()"><div class="nm"><small>{{ fb[0] }}</small><b class="fit" data-min="44">{{ fb[1] }}</b></div></div>
+</div>
+<div class="vs">VS</div>
+<div class="ttl"><div class="eyebrow">Player duel · {{ d.cat.title }}</div></div>
+<div class="rows cmp">
+  {% for r in d.rows %}{% set mx = [r.va|abs, r.vb|abs]|max or 1 %}
+  <div class="row">
+    <span class="v {{ 'win' if r.win == 'a' }}">{{ r.a }}</span>
+    <span class="bar a"><i class="{{ 'win' if r.win == 'a' }}" style="width: {{ (100 * (r.va|abs) / mx)|round }}%"></i></span>
+    <span class="k">{{ r.k }}</span>
+    <span class="bar b"><i class="{{ 'win' if r.win == 'b' }}" style="width: {{ (100 * (r.vb|abs) / mx)|round }}%"></i></span>
+    <span class="v r {{ 'win' if r.win == 'b' }}">{{ r.b }}</span>
+  </div>
+  {% endfor %}
+</div>
+<div class="verdict"><b>{% if sa != sb %}{{ (fa if sa > sb else fb)[1] }} takes it {{ [sa, sb]|max }}-{{ [sa, sb]|min }}{% else %}Dead even, {{ sa }}-{{ sb }}{% endif %}</b><span>Season averages</span></div>
+{% endblock %}
+{% block series %}Player duel{% endblock %}

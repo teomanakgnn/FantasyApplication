@@ -1,0 +1,3 @@
+# Yalnizca GitHub Actions (scripts/make_studio.py): Instagram tasarimlari Chromium ile cizilir.
+# Sitenin sunucusuna kurulmaz. Sonra: playwright install --with-deps chromium
+playwright==1.57.0

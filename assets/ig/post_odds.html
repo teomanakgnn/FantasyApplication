@@ -1,0 +1,36 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set mx = o.teams[0].title or 1 %}
+{% block kind %}odds{% endblock %}
+{% block style %}
+.cols { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 418px; display: flex; justify-content: flex-end; gap: 0; }
+.cols span { font: 700 20px/1 "Saira"; letter-spacing: .18em; color: var(--faint); }
+.cols .c1 { margin-right: 172px; }
+.list { top: 450px; }
+.list .row { height: 98px; gap: 20px; }
+.list .rk { width: 34px; font: 800 34px/1 "Saira"; color: var(--faint); }
+.list .tm { width: 230px; flex: none; }
+.list .tm b { display: block; font: 800 36px/1 "Saira"; text-transform: uppercase; white-space: nowrap; }
+.list .tm span { display: block; margin-top: 7px; font: 700 19px/1 "Saira"; letter-spacing: .14em; color: var(--faint); }
+.list .bar { flex: 1; height: 14px; border-radius: 7px; background: rgba(255,255,255,.07); position: relative; overflow: hidden; }
+.list .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+.list .ti { width: 150px; text-align: right; font-size: 58px; }
+.list .row:first-child .ti { color: var(--accent); }
+.list .po { width: 92px; text-align: right; font: 800 34px/1 "Saira"; color: var(--dim); font-variant-numeric: tabular-nums; }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">HoopLife model</div><div class="display h1">Title odds</div>
+  <div class="lede">{{ '{:,}'.format(o.sims) }} simulated seasons, {{ o.left }} games still to play.</div></div>
+<div class="cols"><span class="c1">TITLE</span><span>PLAYOFFS</span></div>
+<div class="rows list">
+  {% for t_ in o.teams %}{% set t = team(t_.abbr) %}
+  <div class="row"><span class="rk">{{ loop.index }}</span>{{ ui.logo(t, 60) }}
+    <div class="tm"><b>{{ t.nick }}</b><span>{{ t_.w }}-{{ t_.l }}</span></div>
+    <span class="bar"><i style="width: {{ (100 * t_.title / mx)|round }}%; background: {{ t.glow }}"></i></span>
+    <span class="num ti">{{ '%.1f'|format(t_.title * 100) }}%</span>
+    <span class="po">{{ '>99' if t_.playoffs >= 0.995 else (t_.playoffs * 100)|round|int }}%</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block series %}Title odds{% endblock %}

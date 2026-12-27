@@ -1,0 +1,99 @@
+{% extends "reel_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set H = 2.8 %}{% set P = H + 5.6 %}{% set U = P + (4.2 if m else 0) %}{% set total = U + 3.4 %}
+{% set fl = first_last(p.name) %}
+{% block dur %}{{ total }}{% endblock %}
+{% block style %}
+.res { left: 72px; top: 236px; z-index: 12; }
+.res .chip { font-size: 26px; padding: 12px 20px; background: rgba(0,0,0,.28); }
+.res .chip img { width: 36px; height: 36px; }
+.res .chip b { color: var(--pos); }
+.res .chip b.l { color: var(--neg); }
+.blocks { left: 72px; right: 120px; top: 1330px; z-index: 12; display: grid; grid-template-columns: repeat({{ [blocks|length, 4]|min }}, 1fr); gap: 0 16px; }
+.blocks div { border-top: 3px solid rgba(255,255,255,.22); padding-top: 22px; }
+.blocks div:first-child { border-color: var(--accent); }
+.blocks .num { font-size: 150px; }
+.blocks .label { margin-top: 14px; font-size: 24px; color: rgba(255,255,255,.75); }
+.finals { left: 72px; right: 120px; top: 1090px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.finals div { display: flex; align-items: center; gap: 12px; height: 88px; border-bottom: 1px solid var(--line); font: 800 34px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.finals img { width: 44px; height: 44px; object-fit: contain; }
+.finals .s { color: var(--faint); }
+.finals .s.w { color: var(--text); }
+.finals i { flex: 1; }
+.up { left: 72px; right: 120px; top: 300px; }
+.up .eyebrow { font-size: 34px; }
+.up .display { font-size: 128px; margin-top: 22px; }
+.mu { left: 72px; right: 120px; top: 660px; display: flex; align-items: center; justify-content: space-between; }
+.mu .side { display: flex; flex-direction: column; align-items: center; gap: 18px; width: 300px; }
+.mu .side img { width: 250px; height: 250px; object-fit: contain; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5)); }
+.mu .side b { font: 800 120px/.82 "Saira"; font-variant-numeric: tabular-nums; }
+.mu .side span { font: 700 28px/1 "Saira"; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.mu .side.lose { opacity: .5; }
+.mu .at { font: 800 40px/1 "Saira"; letter-spacing: .14em; color: var(--faint); }
+.odds { left: 72px; right: 120px; top: 1190px; }
+.odds .num { font-size: 220px; color: var(--accent); }
+.odds .lede { font-size: 36px; margin-top: 16px; }
+.odds .bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,.1); margin-top: 34px; overflow: hidden; }
+.odds .bar i { display: block; height: 100%; background: var(--accent); transform-origin: left center; }
+{% endblock %}
+{% block scenes %}
+<section class="scene" data-from="0" data-to="{{ H }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L hook">
+    <div class="eyebrow">Last night · {{ n_games }} game{{ 's' if n_games != 1 }}</div>
+    <div class="display">Who had the best night in the NBA?</div>
+    <div class="rule" data-a="grow" data-t=".4" data-d=".8"></div>
+  </div>
+  {% if m %}<div class="L finals">
+    {% for g in m.rows[:10] %}{% set ta, th = team(g.away), team(g.home) %}
+    <div data-a="rise" data-t="{{ 0.3 + loop.index0 * 0.08 }}" data-d=".5"><img src="{{ ta.logo }}" alt=""><span class="s {{ 'w' if g['as'] > g.hs }}">{{ g['as'] }}</span><i></i><span class="s {{ 'w' if g.hs > g['as'] }}">{{ g.hs }}</span><img src="{{ th.logo }}" alt=""></div>
+    {% endfor %}
+  </div>{% endif %}
+</section>
+<section class="scene" data-from="{{ H }}" data-to="{{ P }}" style="--c1: {{ t1.glow }}">
+  <div class="sbg team"></div>
+  <div class="L res" data-a="rise" data-t=".5"><span class="chip"><img src="{{ t1.logo }}" alt=""><b class="{{ '' if p.won else 'l' }}">{{ 'W' if p.won else 'L' }}</b> {{ p.own }}-{{ p.oppsc }} {{ 'vs' if p.home else 'at' }} {{ t2.nick }}</span></div>
+  <div class="L phw" data-a="rise" data-d=".8" style="height: 960px; top: 250px"><img class="ph" data-a="zoom" src="{{ photo(p.id) }}" alt="" onerror="this.remove()"></div>
+  <div class="L who">
+    {% if fl[0] %}<div class="fn" data-a="rise" data-t=".2" style="color: rgba(255,255,255,.85)">{{ fl[0] }}</div>{% endif %}
+    <div class="display ln fit" data-min="80" data-a="wipe" data-t=".25" data-d=".7">{{ fl[1] }}</div>
+  </div>
+  <div class="L blocks">
+    {% for b in blocks[:4] %}
+    <div data-a="rise" data-t="{{ 0.8 + loop.index0 * 0.35 }}"><span class="num" data-a="count" data-t="{{ 0.8 + loop.index0 * 0.35 }}" data-d="1.0" data-to="{{ b.v }}">{{ b.v }}</span><div class="label">{{ b.k }}</div></div>
+    {% endfor %}
+  </div>
+</section>
+{% if m %}
+{% if u %}{% set w, l = team(u.winner), team(u.loser) %}
+<section class="scene" data-from="{{ P }}" data-to="{{ U }}" style="--c1: {{ w.glow }}; --c2: {{ l.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L up"><div class="eyebrow" data-a="rise">The model's miss</div><div class="display" data-a="wipe" data-t=".1" data-d=".7">Upset of the night</div></div>
+  <div class="L mu">
+    <div class="side" data-a="left" data-t=".3"><img src="{{ w.logo }}" alt=""><b>{{ u.hs if u.winner_home else u['as'] }}</b><span>{{ w.nick }}</span></div>
+    <div class="at" data-a="fade" data-t=".5">{{ 'VS' if u.winner_home else 'AT' }}</div>
+    <div class="side lose" data-a="right" data-t=".3"><img src="{{ l.logo }}" alt=""><b>{{ u['as'] if u.winner_home else u.hs }}</b><span>{{ l.nick }}</span></div>
+  </div>
+  <div class="L odds">
+    <div class="num" data-a="fade count" data-t=".9" data-d="1.1" data-to="{{ (u.win_p * 100)|round|int }}%">{{ (u.win_p * 100)|round|int }}%</div>
+    <div class="lede" data-a="rise" data-t="1.1">The {{ w.nick }}' chance to win before tip-off.</div>
+    <div class="bar" data-a="fade" data-t="1.0"><i data-a="grow" data-t="1.0" data-d="1.1" style="width: {{ (u.win_p * 100)|round|int }}%"></i></div>
+  </div>
+</section>
+{% else %}{% set r, nn = m.record %}
+<section class="scene" data-from="{{ P }}" data-to="{{ U }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L up"><div class="eyebrow" data-a="rise">HoopLife model</div><div class="display" data-a="wipe" data-t=".1" data-d=".7">No upsets last night</div></div>
+  <div class="L odds" style="top: 760px">
+    <div class="num" data-a="fade count" data-t=".5" data-d="1.0" data-to="{{ r }}">{{ r }}</div>
+    <div class="lede" data-a="rise" data-t=".8">of {{ nn }} pre-game favorites won.</div>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+<section class="scene" data-from="{{ U }}" data-to="{{ total }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L up"><div class="eyebrow" data-a="rise">Every game, every player</div><div class="display" data-a="rise" data-t=".05" style="font-size: 112px">Full box scores from last night</div></div>
+  {{ ui.cta(0.6) }}
+</section>
+{% endblock %}

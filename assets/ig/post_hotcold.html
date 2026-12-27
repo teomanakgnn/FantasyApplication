@@ -1,0 +1,44 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% block kind %}hotcold{% endblock %}
+{% block style %}
+.sec { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); }
+.sec .lab { display: flex; align-items: center; gap: 16px; font: 800 30px/1 "Saira"; letter-spacing: .18em; text-transform: uppercase; height: 54px; }
+.sec .lab i { flex: 1; height: 2px; background: currentColor; opacity: .35; }
+.sec.hot .lab { color: var(--accent); }
+.sec.cold .lab { color: #6aa8ff; }
+.sec .row { height: 122px; gap: 18px; }
+.sec .row:first-of-type { border-top: 1px solid var(--line); }
+.sec .tm { width: 210px; flex: none; }
+.sec .tm b { display: block; font: 800 40px/1 "Saira"; text-transform: uppercase; white-space: nowrap; }
+.sec .tm span { display: block; margin-top: 8px; font: 700 20px/1 "Saira"; letter-spacing: .16em; color: var(--faint); }
+.seq { display: flex; gap: 5px; flex: none; }
+.seq i { width: 20px; height: 40px; border-radius: 5px; background: rgba(255,255,255,.09); }
+.hot .seq i.w { background: var(--accent); }
+.cold .seq i.w { background: rgba(255,255,255,.55); }
+.cold .seq i.l { background: #3b6fd1; }
+.hot .seq i.l { background: rgba(255,255,255,.14); }
+.stat { width: 104px; text-align: right; flex: none; }
+.stat b { display: block; font: 800 44px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.stat span { display: block; margin-top: 6px; font: 700 17px/1 "Saira"; letter-spacing: .16em; color: var(--faint); }
+.stat.first { margin-left: auto; }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">Form guide</div><div class="display h1">Hot &amp; cold</div>
+  <div class="lede">Last ten games, current streak and average margin.</div></div>
+{% for key, top, rows in (("hot", 412, h.hot), ("cold", 830, h.cold)) %}
+<div class="sec {{ key }}" style="top: {{ top }}px">
+  <div class="lab">{{ key }}<i></i></div>
+  {% for r in rows %}{% set t = team(r.team) %}
+  <div class="row">{{ ui.logo(t, 72) }}
+    <div class="tm"><b class="fit" data-min="28">{{ t.nick }}</b><span>{{ r.rec[0] }}-{{ r.rec[1] }} season</span></div>
+    {% if r.seq %}<div class="seq">{% for x in r.seq %}<i class="{{ 'w' if x else 'l' }}"></i>{% endfor %}</div>{% endif %}
+    <div class="stat first"><b>{{ r.w }}-{{ r.l }}</b><span>LAST 10</span></div>
+    <div class="stat"><b>{{ r.streak }}</b><span>STREAK</span></div>
+    <div class="stat"><b class="{{ 'pos' if r['diff'] > 0 else 'neg' }}">{{ '%+.1f'|format(r['diff']) }}</b><span>MARGIN</span></div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}
+{% block series %}Form guide{% endblock %}

@@ -1,7 +1,8 @@
 name: reels
 
-# Gunun Instagram reel'i: burada uretilir (sitenin sunucusunu yormasin), siteye yuklenir.
-# 10:15 UTC: ABD'deki dunku maclar coktan bitmis olur. Elle de calistirilabilir.
+# Gunun Instagram gonderileri (early, late) ve reel'i: HoopLife Studio ile burada cizilir (sitenin
+# sunucusunu yormasin), siteye yuklenir. 10:15 UTC: ABD'deki dunku maclar coktan bitmis olur.
+# Elle de calistirilabilir; onizlemeler her calismada artifact olarak da saklanir.
 on:
   schedule:
     - cron: "15 10 * * *"
@@ -22,9 +23,17 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements.txt
-      - name: Make and upload today's reel
-        run: python scripts/make_reel.py ${{ github.event.inputs.day && format('--day {0}', github.event.inputs.day) || '' }}
+      - run: pip install -r requirements.txt -r requirements-studio.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Draw and upload today's posts and reel
+        run: python scripts/make_studio.py --save studio_out ${{ github.event.inputs.day && format('--day {0}', github.event.inputs.day) || '' }}
         env:
           IG_SHARE_KEY: ${{ secrets.IG_SHARE_KEY }}
           SKIP_WARMUP: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-${{ github.run_id }}
+          path: studio_out/
+          retention-days: 7
+          if-no-files-found: ignore

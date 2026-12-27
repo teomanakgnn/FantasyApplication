@@ -1,0 +1,77 @@
+{% extends "reel_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set n = s.top|length %}
+{% set H = 3.0 %}{% set R = 2.3 %}
+{% set one = H + (n - 1) * R %}{% set fin = one + 3.8 %}{% set total = fin + 3.6 %}
+{% block dur %}{{ total }}{% endblock %}
+{% block style %}
+.val { left: 72px; top: 1338px; z-index: 12; }
+.val .num { font-size: 200px; }
+.val .label { margin-top: 18px; font-size: 26px; color: var(--dim); }
+.s1 .val .num { font-size: 230px; }
+.s1 .eyebrow { position: absolute; z-index: 12; left: 72px; top: 236px; font-size: 34px; color: #fff; }
+.ladder { left: 72px; right: 120px; top: 300px; }
+.ladder .eyebrow { font-size: 30px; }
+.ladder .t { font-size: 84px; margin-top: 18px; line-height: .9; white-space: nowrap; }
+.cta { top: 1090px; }
+.ladder .rows { position: static; margin-top: 40px; }
+.ladder .row { height: 104px; gap: 24px; }
+.ladder .rk { width: 46px; font: 800 46px/1 "Saira"; color: var(--faint); }
+.ladder .row.one .rk { color: var(--accent); }
+.ladder .nm { flex: 1; min-width: 0; font: 800 46px/1 "Saira"; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ladder .v { font-size: 64px; }
+{% endblock %}
+{% block scenes %}
+<section class="scene" data-from="0" data-to="{{ H }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L hook">
+    <div class="eyebrow">Stat of the day · Top {{ n }}</div>
+    <div class="display">{{ hook }}</div>
+    <div class="lede" data-a="rise" data-t=".35">{{ s.sub }}{{ ', lower is better' if s.asc }}</div>
+    <div class="rule" data-a="grow" data-t=".6" data-d=".8"></div>
+  </div>
+</section>
+{% for r in s.top[1:]|reverse %}{% set rk = n - loop.index0 %}{% set tm = team(r.team) %}{% set fl = first_last(r.name) %}
+<section class="scene" data-from="{{ H + loop.index0 * R }}" data-to="{{ H + (loop.index0 + 1) * R }}" style="--c1: {{ tm.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L bignum" data-a="left" data-d=".7">{{ rk }}</div>
+  <div class="L phw" data-a="rise" data-t=".05" data-d=".7"><img class="ph" data-a="zoom" src="{{ photo(r.id) }}" alt="" onerror="this.remove()"></div>
+  <div class="L who">
+    {% if fl[0] %}<div class="fn" data-a="rise" data-t=".15">{{ fl[0] }}</div>{% endif %}
+    <div class="display ln fit" data-min="80" data-a="wipe" data-t=".2" data-d=".6">{{ fl[1] }}</div>
+  </div>
+  <div class="L val">
+    <div class="num" data-a="fade count" data-t=".45" data-d=".9" data-to="{{ r.shown }}">{{ r.shown }}</div>
+    <div class="label" data-a="fade" data-t=".7"><span style="color: var(--text)">{{ tm.nick }}</span> · {{ s.title }}</div>
+  </div>
+</section>
+{% endfor %}
+{% set r = s.top[0] %}{% set tm = team(r.team) %}{% set fl = first_last(r.name) %}
+<section class="scene s1" data-from="{{ one }}" data-to="{{ fin }}" style="--c1: {{ tm.glow }}">
+  <div class="sbg team"></div>
+  <div class="L bignum" data-a="left" data-d=".8" style="-webkit-text-stroke-color: rgba(255,255,255,.28)">1</div>
+  <div class="eyebrow" data-a="rise" data-t=".2">Number one</div>
+  <div class="L phw" data-a="rise" data-t=".05" data-d=".8" style="height: 940px; top: 200px"><img class="ph" data-a="zoom" src="{{ photo(r.id) }}" alt="" onerror="this.remove()"></div>
+  <div class="L who">
+    {% if fl[0] %}<div class="fn" data-a="rise" data-t=".3" style="color: rgba(255,255,255,.85)">{{ fl[0] }}</div>{% endif %}
+    <div class="display ln fit" data-min="80" data-a="wipe" data-t=".35" data-d=".7">{{ fl[1] }}</div>
+  </div>
+  <div class="L val">
+    <div class="num" data-a="fade count" data-t=".6" data-d="1.3" data-to="{{ r.shown }}">{{ r.shown }}</div>
+    <div class="label" data-a="fade" data-t="1.0" style="color: rgba(255,255,255,.8)"><span style="color: #fff">{{ tm.nick }}</span> · {{ s.title }}</div>
+  </div>
+</section>
+<section class="scene" data-from="{{ fin }}" data-to="{{ total }}" style="--c1: {{ t1.glow }}; --c2: {{ t2.glow }}">
+  <div class="sbg dark"></div>
+  <div class="L ladder">
+    <div class="eyebrow" data-a="rise">The top {{ n }}</div>
+    <div class="display t fit" data-min="56" data-a="rise" data-t=".05">{{ s.title }}</div>
+    <div class="rows">
+      {% for x in s.top %}{% set tx = team(x.team) %}
+      <div class="row {{ 'one' if loop.first }}" data-a="rise" data-t="{{ 0.15 + loop.index0 * 0.08 }}"><span class="rk">{{ loop.index }}</span>{{ ui.logo(tx, 60) }}<span class="nm">{{ x.name }}</span><span class="num v">{{ x.shown }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  {{ ui.cta(1.0, "Full leaderboards, box scores and playoff odds.") }}
+</section>
+{% endblock %}

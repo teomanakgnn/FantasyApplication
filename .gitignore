@@ -39,3 +39,6 @@ mobile/android/keystore.properties
 data/
 
 fly-deploy-token.txt
+
+# Studio (Playwright) gecici sayfalari
+assets/ig/tmp*.html

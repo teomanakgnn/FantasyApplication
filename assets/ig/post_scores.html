@@ -1,0 +1,41 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set n = rows|length %}
+{% set rh = [96, (860 / (n if n else 1))|int]|min %}
+{% set lg = [56, (rh * 0.6)|int]|min %}
+{% block kind %}scores{% endblock %}
+{% block bg %}flat{% endblock %}
+{% block style %}
+.cols { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 318px; display: grid; grid-template-columns: 1fr 230px; }
+.cols span { font: 700 20px/1 "Saira"; letter-spacing: .18em; color: var(--faint); text-transform: uppercase; }
+.cols span:last-child { text-align: right; }
+.scores { top: 350px; }
+.scores .row { height: {{ rh }}px; display: grid; grid-template-columns: {{ lg }}px 88px 1fr 40px 1fr 88px {{ lg }}px 230px; gap: 0 14px; }
+.scores .ab { font: 800 {{ [34, (rh * 0.36)|int]|min }}px/1 "Saira"; letter-spacing: .04em; }
+.scores .ab.r { text-align: right; }
+.scores .sc { font: 800 {{ [56, (rh * 0.58)|int]|min }}px/1 "Saira"; font-variant-numeric: tabular-nums; }
+.scores .sc.a { text-align: right; }
+.scores .w { color: var(--text); }
+.scores .l { color: var(--faint); }
+.scores .mid { text-align: center; font: 700 20px/1 "Saira"; letter-spacing: .1em; color: var(--accent); }
+.scores .pick { display: flex; align-items: center; justify-content: flex-end; gap: 12px; font: 800 {{ [34, (rh * 0.38)|int]|min }}px/1 "Saira"; }
+.scores .pick img { width: {{ [40, (rh * 0.45)|int]|min }}px; height: {{ [40, (rh * 0.45)|int]|min }}px; object-fit: contain; }
+.note { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1222px; font: 500 22px/1.3 "Inter"; color: var(--faint); }
+{% endblock %}
+{% block body %}
+<div class="head" style="top:140px"><div class="eyebrow">Every final</div><div class="display h2">Final scores</div></div>
+<div class="cols"><span>Away · Home</span>{% if m %}<span>Model's pick</span>{% endif %}</div>
+<div class="rows scores">
+  {% for r in rows %}{% set ta, th = team(r.away), team(r.home) %}{% set aw = r['as'] > r.hs %}
+  <div class="row">
+    {{ ui.logo(ta, lg) }}<span class="ab {{ 'w' if aw else 'l' }}">{{ ta.abbr }}</span>
+    <span class="sc a {{ 'w' if aw else 'l' }}">{{ r['as'] }}</span>
+    <span class="mid">{{ r.ot or '' }}</span>
+    <span class="sc {{ 'l' if aw else 'w' }}">{{ r.hs }}</span>
+    <span class="ab r {{ 'l' if aw else 'w' }}">{{ th.abbr }}</span>{{ ui.logo(th, lg) }}
+    {% if m %}<span class="pick"><img src="{{ team(r.fav).logo }}" alt=""><span>{{ (r.fav_p * 100)|round|int }}%</span>{{ ui.check() if r.right else ui.cross() }}</span>{% else %}<span></span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if m %}<div class="note">Model's pick: the team the HoopLife Elo model favored before tip-off. {{ m.record[0] }} of {{ m.record[1] }} held.</div>{% endif %}
+{% endblock %}

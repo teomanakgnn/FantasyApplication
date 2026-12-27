@@ -1,0 +1,43 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% set th = team(hero.team) %}
+{% set fl = first_last(hero.name) %}
+{% block kind %}stat{% endblock %}
+{% block style %}
+.card { position: absolute; z-index: 6; left: var(--pad); right: var(--pad); top: 384px; height: 360px; border-radius: 30px; overflow: hidden;
+  background: radial-gradient(600px 400px at 85% 30%, color-mix(in srgb, {{ th.glow }} 90%, white 10%), transparent 70%),
+              linear-gradient(120deg, color-mix(in srgb, {{ th.color }} 70%, black) 0%, color-mix(in srgb, {{ th.color }} 30%, #07090e) 100%);
+  border: 1px solid rgba(255,255,255,.12); }
+.card img.ph { position: absolute; right: -40px; bottom: 0; height: 350px; filter: drop-shadow(0 20px 30px rgba(0,0,0,.4)); }
+.card .in { position: absolute; left: 44px; top: 40px; bottom: 36px; display: flex; flex-direction: column; }
+.card .no { font: 700 24px/1 "Saira"; letter-spacing: .2em; color: rgba(255,255,255,.75); }
+.card .fn { font: 700 30px/1 "Saira"; letter-spacing: .1em; text-transform: uppercase; margin-top: 18px; color: rgba(255,255,255,.85); }
+.card .ln { font-size: 76px; margin-top: 4px; max-width: 560px; white-space: nowrap; }
+.card .val { margin-top: auto; font-size: 136px; }
+.card .chipx { position: absolute; left: 44px; top: 210px; }
+.list { top: 776px; }
+.list .row { height: 100px; }
+.list .rk { width: 40px; font: 800 36px/1 "Saira"; color: var(--faint); }
+.list .nm { flex: 1; min-width: 0; }
+.list .nm b { display: block; font: 800 36px/1 "Saira"; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list .nm span { display: flex; align-items: center; gap: 8px; margin-top: 8px; font: 700 19px/1 "Saira"; letter-spacing: .16em; color: var(--faint); }
+.list .nm span img { width: 26px; height: 26px; object-fit: contain; }
+.list .v { font-size: 58px; }
+.note { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 1200px; font: 500 21px/1.3 "Inter"; color: var(--faint); }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">Stat of the day</div><div class="display h1 fit" data-min="64" style="white-space:nowrap">{{ s.title }}</div><div class="lede">{{ s.sub }}</div></div>
+<div class="card">
+  <img class="ph" src="{{ photo(hero.id) }}" alt="" onerror="this.remove()">
+  <div class="in"><div class="no">NO. 1</div>{% if fl[0] %}<div class="fn">{{ fl[0] }}</div>{% endif %}<div class="display ln fit" data-min="44">{{ fl[1] }}</div>
+    <div class="num val">{{ hero.shown }}</div></div>
+</div>
+<div class="rows list">
+  {% for r in s.top[1:5] %}{% set tr = team(r.team) %}
+  <div class="row"><span class="rk">{{ loop.index + 1 }}</span>{{ ui.avatar(r.id, tr, 76, 18) }}
+    <div class="nm"><b>{{ r.name }}</b><span><img src="{{ tr.logo }}" alt="">{{ tr.nick }}</span></div><span class="num v">{{ r.shown }}</span></div>
+  {% endfor %}
+</div>
+<div class="note">Min. {{ s.min_gp }} games · {{ s.pool }} players qualify{{ ' · lower is better' if s.asc }}</div>
+{% endblock %}
+{% block series %}Stat of the day{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "post_base.html" %}
+{% import "_m.html" as ui with context %}
+{% block kind %}model{% endblock %}
+{% block style %}
+.hero { position: absolute; z-index: 10; left: var(--pad); right: var(--pad); top: 330px; height: 330px; display: flex; align-items: center; gap: 40px;
+  padding: 0 44px; border-radius: 28px; overflow: hidden;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--team) 55%, #07090e) 0%, rgba(255,255,255,.04) 70%); border: 1px solid var(--line); }
+.hero .big { flex: none; }
+.hero .num { font-size: 210px; color: var(--accent); }
+.hero .cap { font: 700 24px/1 "Saira"; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); margin-top: 10px; }
+.hero .txt { font: 500 31px/1.35 "Inter"; color: var(--text); }
+.hero .txt b { font-weight: 800; }
+.hero .res { margin-top: 18px; display: flex; align-items: center; gap: 14px; font: 800 40px/1 "Saira"; letter-spacing: .02em; }
+.hero .res img { width: 52px; height: 52px; object-fit: contain; }
+.hero .res .l { color: var(--faint); }
+.ledger { top: 700px; }
+.ledger .row { height: 104px; justify-content: space-between; }
+.ledger .k { font: 800 34px/1 "Saira"; text-transform: uppercase; letter-spacing: .02em; }
+.ledger .s { font: 500 23px/1.2 "Inter"; color: var(--dim); margin-top: 8px; }
+.ledger .v { font-size: 66px; text-align: right; }
+{% endblock %}
+{% block body %}
+<div class="head"><div class="eyebrow">The model's night</div>
+  <div class="display h1">{{ 'Upset of the night' if u else 'Clean sweep' }}</div></div>
+<div class="hero">
+  {% if u %}
+  <div class="big"><div class="num">{{ (u.win_p * 100)|round|int }}%</div><div class="cap">Pre-game win chance</div></div>
+  <div><div class="txt">The <b>{{ t1.nick }}</b> were given a {{ (u.win_p * 100)|round|int }}% chance {{ 'at' if not u.winner_home else 'at home against' }} the {{ t2.nick }}. They won.</div>
+    <div class="res">{{ ui.logo(t1, 52) }}<span>{{ [u.hs, u['as']]|max }}</span><span class="l">-</span><span class="l">{{ [u.hs, u['as']]|min }}</span>{{ ui.logo(t2, 52) }}</div></div>
+  {% else %}
+  <div class="big"><div class="num">{{ m.record[0] }}-{{ m.record[1] - m.record[0] }}</div><div class="cap">Favorites on the night</div></div>
+  <div><div class="txt">Every pre-game favorite won. The HoopLife model called <b>all {{ m.record[1] }} games</b>.</div></div>
+  {% endif %}
+</div>
+<div class="rows ledger">
+  {% for r in ledger %}<div class="row"><div><div class="k">{{ r.label }}</div><div class="s">{{ r.sub }}</div></div><div class="num v">{{ r.value }}</div></div>{% endfor %}
+</div>
+{% endblock %}

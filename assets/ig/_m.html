@@ -1,0 +1,28 @@
+{% macro mark(size=34) -%}
+<svg viewBox="0 0 34 34" width="{{ size }}" height="{{ size }}" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#ff6a1f"/><path d="M1.5 17h31M17 1.5v31M6 5.5c5.2 5.6 5.2 17.4 0 23M28 5.5c-5.2 5.6-5.2 17.4 0 23" stroke="#07090e" stroke-width="2.2" fill="none"/></svg>
+{%- endmacro %}
+
+{% macro logo(t, size=64, cls="logo") -%}
+<img class="{{ cls }}" src="{{ t.logo }}" style="width:{{ size }}px;height:{{ size }}px" alt="">
+{%- endmacro %}
+
+{% macro avatar(pid, t, size=92, radius=20) -%}
+<span class="avatar" style="--c:{{ t.color }};width:{{ size }}px;height:{{ size }}px;border-radius:{{ radius }}px"><img src="{{ photo(pid) }}" alt="" onerror="this.remove()"></span>
+{%- endmacro %}
+
+{% macro check(color="#3ddc97") -%}
+<svg class="check" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="{{ color }}" fill-opacity=".16"/><path d="M8.5 15.5l4.2 4.2 8.8-9.4" stroke="{{ color }}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+{%- endmacro %}
+
+{% macro cross(color="#ff6b7a") -%}
+<svg class="cross" viewBox="0 0 30 30"><circle cx="15" cy="15" r="14" fill="{{ color }}" fill-opacity=".16"/><path d="M10 10l10 10M20 10L10 20" stroke="{{ color }}" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+{%- endmacro %}
+
+{% macro cta(t0=0.3, line="Box scores, player stats and playoff odds, updated every night.") -%}
+<div class="L cta">
+  <div class="mk" data-a="pop" data-t="{{ t0 }}" data-d=".6">{{ mark(84) }}</div>
+  <div class="site" data-a="wipe" data-t="{{ t0 + 0.25 }}" data-d=".7">hooplifenba.com</div>
+  <div class="what" data-a="rise" data-t="{{ t0 + 0.55 }}">{{ line }}</div>
+  <div class="handle" data-a="rise" data-t="{{ t0 + 0.8 }}">Follow @hooplifenba</div>
+</div>
+{%- endmacro %}
