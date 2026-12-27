@@ -393,6 +393,19 @@ async def starting_five_guess(request: Request):
     return {"hits": hits}
 
 
+@router.post("/api/starting-five/hint")
+async def starting_five_hint(request: Request):
+    body = await request.json()
+    try:
+        team, slot = int(body.get("team")), int(body.get("slot"))
+    except (TypeError, ValueError):
+        return _bad("Pick a hidden starter.")
+    initials = sf.hint(str(body.get("game") or ""), team, slot)
+    if not initials:
+        return _bad("Pick a hidden starter.")
+    return {"initials": initials}
+
+
 @router.post("/api/starting-five/reveal")
 async def starting_five_reveal(request: Request):
     body = await request.json()

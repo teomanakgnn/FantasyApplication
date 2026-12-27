@@ -95,8 +95,8 @@ def score(spins, lineup, choice, partial=False):
         ids.add(p["id"])
         eff = p["ovr"] - (0 if p["pos"] in e82.FITS[slot] else e82.OFF_POSITION)
         rows.append({"slot": slot, "id": p["id"], "name": p["name"], "pos": p["pos"], "team": view["abbr"],
-                     "season": p["season"], "ovr": eff})
-    r = e82.rating([x["ovr"] for x in rows])
+                     "season": p["season"], "ovr": eff, "pts": p["pts"], "reb": p["reb"], "ast": p["ast"], "blk": p["blk"]})
+    r = e82.rating([x["ovr"] for x in rows], [x for x in rows if not x.get("filler")])
     return {"rating": round(r, 2), "wins": e82.wins_for(r), "lineup": rows,
             "filled": sum(1 for x in rows if not x.get("filler"))}, None
 

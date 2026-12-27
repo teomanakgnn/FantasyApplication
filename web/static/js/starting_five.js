@@ -15,6 +15,9 @@
   let mode = "daily", game = data.game;
   let st = load(KEY, null);
   if (!st || st.puzzle !== data.puzzle) st = { puzzle: data.puzzle, found: {}, misses: [], done: false, revealed: null };
+  st.hints = st.hints || {};
+  // Ipucu: gizli bir oyuncunun bas harfleri. Oyun basina sinirli; kullanilirsa "mukemmel" sayilmaz.
+  const hintsLeft = () => (game.hints || 0) - Object.keys(st.hints).length;
 
   const slotKey = (t, s) => `${t}-${s}`;
   const foundCount = () => Object.keys(st.found).length;
@@ -65,8 +68,9 @@
     const who = slot.given ? slot : f || (missed ? st.revealed[ti][si] : null);
     const state = (slot.given ? "given" : f ? "found" : missed ? "missed" : "empty") + (lastFound === slotKey(ti, si) ? " just" : "");
     const at = place(spot[0], spot[1], ti === 1);
-    const last = who ? who.name.split(" ").slice(1).join(" ") || who.name : "???";
-    return `<button type="button" class="sf-tok ${state}" style="left:${at.left}%;top:${at.top}%;--team:${team.color}"
+    const hinted = !who && st.hints[slotKey(ti, si)];
+    const last = who ? who.name.split(" ").slice(1).join(" ") || who.name : hinted || "???";
+    return `<button type="button" class="sf-tok ${state}" data-key="${ti}-${si}" ${hinted ? 'data-hinted="1"' : ""} style="left:${at.left}%;top:${at.top}%;--team:${team.color}"
         data-tip="${h((who ? who.name + " · " : "") + `${slot.pos || "?"}${slot.jersey ? " #" + slot.jersey : ""} · ${slot.pts} PTS, ${slot.reb} REB, ${slot.ast} AST in ${slot.min} min`)}">
       <span class="sf-face">${who ? `<img src="${photo(who.id)}" alt="" loading="lazy" onerror="this.nextElementSibling.hidden=false;this.remove()"><em hidden>${h(slot.pos || "?")}</em>` : `<em>${h(slot.pos || "?")}</em>`}
         ${slot.jersey ? `<i class="sf-num">${h(slot.jersey)}</i>` : ""}</span>
@@ -88,6 +92,7 @@
 
   function render() {
     const g = game;
+    st.hints = st.hints || {};
     const misses = st.misses.length, left = g.max_misses - misses;
     root.innerHTML = `
       <div class="sf-head card">
@@ -102,6 +107,7 @@
         <ul class="dp-list" id="sf-list" role="listbox" hidden></ul>
         <div class="small muted sf-status"><span><b>${foundCount()}</b> / ${g.hidden} found</span>
           <span class="sf-lives">${Array.from({ length: g.max_misses }, (_, i) => `<i class="${i < misses ? "used" : ""}"></i>`).join("")} ${left} miss${left === 1 ? "" : "es"} left</span>
+          ${g.hints ? `<span class="sf-hints" title="Tap a hidden starter to spend a hint: you get his initials. A perfect game needs no hints.">${hintsLeft()} hint${hintsLeft() === 1 ? "" : "s"} left</span>` : ""}
           <button class="btn btn-sm btn-ghost" id="sf-share" type="button">Share ${foundCount()}/${g.hidden}</button>
           <button class="btn btn-sm btn-ghost" id="sf-giveup" type="button">Give up</button></div>
         ${st.misses.length ? `<div class="sf-misses tiny dim">Not starters: ${st.misses.map(h).join(", ")}</div>` : ""}
@@ -164,7 +170,7 @@
     st.done = true;
     if (mode === "daily" && stats.last !== data.puzzle) {
       stats.last = data.puzzle; stats.played += 1; stats.total += foundCount();
-      if (foundCount() >= game.hidden) stats.perfect += 1;
+      if (foundCount() >= game.hidden && !Object.keys(st.hints).length) stats.perfect += 1;
       save(STATS, stats);
       if (window.gtag) gtag("event", "startingfive_finish", { found: foundCount() });
     }
@@ -253,8 +259,9 @@
     const n = foundCount(), avg = stats.played ? (stats.total / stats.played).toFixed(1) : "-";
     $("#sf-result").innerHTML = `
       <div class="card sm-result">
-        <div class="eyebrow">${n >= game.hidden ? "Perfect lineup" : "Final"}</div>
+        <div class="eyebrow">${n >= game.hidden ? (Object.keys(st.hints).length ? "Every starter found" : "Perfect lineup") : "Final"}</div>
         <h2>${n} / ${game.hidden}</h2>
+        ${Object.keys(st.hints).length ? `<p class="small muted">${Object.keys(st.hints).length} hint${Object.keys(st.hints).length === 1 ? "" : "s"} used</p>` : ""}
         <div class="dp-actions">
           <button class="btn btn-primary" id="sf-share" type="button">Share result</button>
           <button class="btn" id="sf-practice" type="button">Play a random game</button>
@@ -266,8 +273,21 @@
       </div>`;
   }
 
+  async function useHint(ti, si) {
+    if (hintsLeft() <= 0) return toast("No hints left in this game.", true);
+    if (!confirm(`Spend a hint (${hintsLeft()} left) to see this starter's initials? A perfect game needs no hints.`)) return;
+    try {
+      const r = await api("/api/starting-five/hint", { method: "POST", body: { game: game.id, team: ti, slot: si } });
+      st.hints[slotKey(ti, si)] = r.initials; persist(); render();
+    } catch (err) { toast(err.message, true); }
+  }
+
   root.addEventListener("click", async (e) => {
     const tok = e.target.closest(".sf-tok");
+    if (tok && !st.done && tok.classList.contains("empty") && !tok.dataset.hinted && game.hints) {
+      const [ti, si] = (tok.dataset.key || "").split("-").map(Number);
+      if (!isNaN(ti) && !isNaN(si) && hintsLeft() > 0) return useHint(ti, si);
+    }
     if (tok) return toast(tok.dataset.tip);
     if (e.target.closest("#sf-share")) return share();
     if (e.target.closest("#sf-giveup")) {

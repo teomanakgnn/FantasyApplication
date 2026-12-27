@@ -84,7 +84,7 @@
     });
     return out + "</div>";
   }
-  const filled = (card, mark) => `${mark ? `<i class="gr-mark">${mark}</i>` : ""}<img src="${photo(card.id)}" alt="" onerror="this.style.visibility='hidden'"><b>${h(last(card.name))}</b>`;
+  const filled = (card, mark) => `${mark ? `<i class="gr-mark">${mark}</i>` : ""}${card.pct ? `<i class="gr-pct${card.pct <= 10 ? " rare" : ""}">${card.pct}%</i>` : ""}<img src="${photo(card.id)}" alt="" onerror="this.style.visibility='hidden'"><b>${h(last(card.name))}</b>`;
   const cellTitle = (g, i) => `${h(g.rows[Math.floor(i / 3)].label)} <span class="dim">+</span> ${h(g.cols[i % 3].label)}`;
 
   function lineOf(b, mark) { return LINES.find((l) => l.every((i) => b[i] === mark)) || null; }
@@ -129,9 +129,12 @@
       const p = await pick(cellTitle(g, i), used);
       if (!p) return;
       try {
-        const r = await api("/api/grid/check", { method: "POST", body: { seed: g.seed, cell: i, pid: p.id } });
+        const r = await api("/api/grid/check", { method: "POST", body: { seed: g.seed, cell: i, pid: p.id, daily: isDaily ? 1 : 0 } });
         st.left -= 1;
-        if (r.ok) { st.cells[i] = r.player; toast(`${r.player.name} - correct.`); }
+        if (r.ok) {
+          st.cells[i] = Object.assign({}, r.player, r.pct ? { pct: r.pct } : {});
+          toast(r.pct ? `${r.player.name} - correct. ${r.pct}% of players picked him here.` : `${r.player.name} - correct.`);
+        }
         else { st.wrong.push({ cell: i, name: r.player.name }); toast(`${r.player.name} does not fit that square.`, true); }
         persist();
         if (st.left <= 0 || st.cells.every(Boolean)) return finish();
@@ -139,15 +142,19 @@
       } catch (err) { toast(err.message, true); }
     }
 
+    // Nadirlik puani (gunluk): bos kare 100, dogru cevap secenlerin yuzdesi. Dusuk iyi.
+    const rarity = () => st.cells.reduce((a, c) => a + (c ? (c.pct || 100) : 100), 0);
+    const hasRarity = () => isDaily && st.cells.some((c) => c && c.pct);
     function shareText() {
       const rows = [0, 1, 2].map((r) => [0, 1, 2].map((c) => (st.cells[r * 3 + c] ? "🟩" : "⬜")).join("")).join("\n");
-      return `HoopLife 3x3 Grid #${D.puzzle} - ${st.cells.filter(Boolean).length}/9\n${rows}\n${location.origin}/grid?ref=grid-share${window.HL.inv()}`;
+      return `HoopLife 3x3 Grid #${D.puzzle} - ${st.cells.filter(Boolean).length}/9${hasRarity() ? ` · rarity ${rarity()}` : ""}\n${rows}\n${location.origin}/grid?ref=grid-share${window.HL.inv()}`;
     }
 
     function render() {
       const score = st.cells.filter(Boolean).length;
       const top = `<div class="gr-status"><span>${isDaily ? `Grid #${D.puzzle}` : "Practice grid"}</span>
-        <b>${st.done ? `${score}/9` : `${st.left} guess${st.left === 1 ? "" : "es"} left`}</b></div>`;
+        <b>${st.done ? `${score}/9` : `${st.left} guess${st.left === 1 ? "" : "es"} left`}${hasRarity() ? ` · rarity ${rarity()}` : ""}</b></div>
+        ${isDaily && !st.done ? '<p class="tiny dim gr-rare-note">Rarity: each square scores the share of players who picked the same name, an empty square scores 100. Lower is better, so the player nobody thinks of is worth the most.</p>' : ""}`;
       const html = board(g, (i) => {
         const c = st.cells[i];
         if (c) return { html: filled(c), cls: "ok" };
@@ -160,6 +167,7 @@
       const wrong = st.wrong.length ? `<p class="small dim gr-wrong">Missed: ${st.wrong.map((w) => h(w.name)).join(", ")}</p>` : "";
       const done = st.done ? `<div class="card gr-done">
           <b>${score === 9 ? "Perfect grid." : score >= 6 ? "Strong grid." : "Grid done."} ${score}/9</b>
+          ${hasRarity() ? `<p class="small" style="margin:4px 0 0">Rarity score <b>${rarity()}</b> <span class="muted">(lower is better, 900 is the worst)</span></p>` : ""}
           <p class="small muted">Tap an empty square to see who would have fit.</p>
           <div class="gr-actions">${isDaily ? '<button class="btn btn-primary" id="gr-share">Share result</button>' : ""}
           <button class="btn" id="gr-new">${isDaily ? "Play a random grid" : "Another random grid"}</button>

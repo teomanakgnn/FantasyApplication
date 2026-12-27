@@ -13,6 +13,11 @@ Puanlama: oyuncu OVR'leri (55-99, oyun sirasinda gizli) buyukten kucuge
 siralanip agirliklandirilir - yildiz takimi tasir, ama tek basina degil.
 Agirlikli puan, elle ayarlanmis bir egriyle galibiyete cevrilir (asagida).
 
+Takim kimyasi (28.12.2026): yalnizca en iyi isimleri toplamak yetmez. Kadronun bir oyun kurucusu
+(6+ asist), bir pota koruyucusu (1,5+ blok ya da 10+ ribaund) ve bir bitiricisi (24+ sayi) olursa
+her biri puana eklenir; 22+ sayi atan uc oyuncu tek topu paylasamaz (ceza). Istatistikler oyun
+sirasinda gorunur, OVR gizli: her secim "en iyi isim mi, eksik parca mi" sorusu.
+
 Veri: services/eighty_two.json (scripts/build_eighty_two.py), 1986-2026.
 """
 import json
@@ -176,13 +181,44 @@ def wins_for(rating):
     return 82
 
 
-def rating(ovrs):
+# Kimya: (anahtar, ad, aciklama, kosul, puan). Kosul oyuncu istatistigine bakar.
+CHEM = [
+    {"key": "pg", "label": "Floor general", "need": "a player with 6+ assists", "bonus": 0.8},
+    {"key": "rim", "label": "Rim protector", "need": "1.5+ blocks or 10+ rebounds", "bonus": 0.8},
+    {"key": "go", "label": "Go-to scorer", "need": "a 24+ point scorer", "bonus": 0.8},
+]
+CROWD = {"key": "crowd", "label": "One ball", "need": "three 22+ point scorers fight for shots", "penalty": -1.2}
+
+
+def tags(p):
+    """Oyuncunun karsiladigi kimya ihtiyaclari."""
+    out = []
+    if (p.get("ast") or 0) >= 6:
+        out.append("pg")
+    if (p.get("blk") or 0) >= 1.5 or (p.get("reb") or 0) >= 10:
+        out.append("rim")
+    if (p.get("pts") or 0) >= 24:
+        out.append("go")
+    return out
+
+
+def chemistry(players):
+    """Bes oyuncunun (istatistikleriyle) kimya puani ve karsilanan ihtiyaclar."""
+    have = {t for p in players for t in tags(p)}
+    bonus = sum(c["bonus"] for c in CHEM if c["key"] in have)
+    crowd = sum(1 for p in players if (p.get("pts") or 0) >= 22) >= 3
+    return bonus + (CROWD["penalty"] if crowd else 0.0), sorted(have), crowd
+
+
+def rating(ovrs, players=None):
     ovrs = sorted(ovrs, reverse=True)
-    return sum(w * o for w, o in zip(WEIGHTS, ovrs))
+    base = sum(w * o for w, o in zip(WEIGHTS, ovrs))
+    return base + (chemistry(players)[0] if players else 0.0)
 
 
 def config():
     return {"slots": SLOTS, "fits": {k: sorted(v) for k, v in FITS.items()}, "penalty": OFF_POSITION,
+            "chem": CHEM, "crowd": CROWD,
             "weights": WEIGHTS, "curve": CURVE, "spins": SPINS, "spans": list(SPANS),
             # Cark seridindeki sahte duraklar icin
             "franchises": [{"abbr": a, "name": NAMES.get(a, a),

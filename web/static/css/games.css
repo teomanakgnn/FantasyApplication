@@ -722,3 +722,21 @@
 .cr-legacy { margin-top: 14px; }
 .cr-legacy td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .cr-legacy tr.tot td { border-top: 2px solid currentColor; }
+
+/* 82-0 takim kimyasi */
+.ez-needs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ez-need { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px dashed currentColor; opacity: .55; }
+.ez-need.on { opacity: 1; border-style: solid; background: color-mix(in srgb, var(--good, #2e9d5b) 18%, transparent); color: var(--good, #2e9d5b); }
+.ez-need.on::before { content: ""; display: inline-block; width: 6px; height: 10px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.ez-need.bad { opacity: 1; border-style: solid; color: var(--bad, #c84b3c); }
+.ez-ptags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ez-ptag { font-style: normal; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--good, #2e9d5b) 16%, transparent); color: var(--good, #2e9d5b); }
+.ez-ptag.bad { background: color-mix(in srgb, var(--bad, #c84b3c) 14%, transparent); color: var(--bad, #c84b3c); }
+
+/* 3x3 Grid nadirlik */
+.gr-pct { position: absolute; top: 4px; right: 6px; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; }
+.gr-pct.rare { background: var(--good, #2e9d5b); }
+.gr-rare-note { margin: 4px 0 8px; }
+
+/* Starting Five ipuclari */
+.sf-hints { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px dashed currentColor; opacity: .8; cursor: help; }

@@ -98,7 +98,7 @@ def view(game_id):
     season = game["season"]
     return {"id": game["id"], "title": _title(game), "date": game["date"],
             "season": f"{season - 1}-{str(season)[2:]}" if season else "", "teams": teams,
-            "hidden": sum(5 - len(s) for s in shown), "max_misses": MAX_MISSES}
+            "hidden": sum(5 - len(s) for s in shown), "max_misses": MAX_MISSES, "hints": HINTS}
 
 
 def guess(game_id, name):
@@ -114,6 +114,20 @@ def guess(game_id, name):
             if si not in shown[ti] and norm(p["name"]) == key:
                 hits.append({"team": ti, "slot": si, "name": p["name"], "id": p["id"]})
     return hits
+
+
+HINTS = 2
+
+
+def hint(game_id, team, slot):
+    """Gizli bir ilk-bes oyuncusunun bas harfleri ("J. W."); acik ya da gecersiz yer icin None."""
+    game = _data()["by_id"].get(str(game_id))
+    if not game or not (0 <= team < len(game["teams"])) or not (0 <= slot < 5):
+        return None
+    if slot in _shown(game)[team]:
+        return None
+    words = [w for w in game["teams"][team]["starters"][slot]["name"].split() if w.rstrip(".").lower() not in ("jr", "sr", "ii", "iii", "iv")]
+    return " ".join(w[0].upper() + "." for w in words[:2])
 
 
 def reveal(game_id):

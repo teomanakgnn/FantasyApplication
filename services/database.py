@@ -441,6 +441,11 @@ class Database:
             # Daily Career Challenge: gunun numarasi (bos: serbest kariyer)
             "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS daily INTEGER",
             "CREATE INDEX IF NOT EXISTS career_scores_daily ON career_scores (daily, score DESC) WHERE daily IS NOT NULL",
+            # Gunluk 3x3 Grid: her karede hangi oyuncu kac kez secildi (nadirlik puani)
+            """CREATE TABLE IF NOT EXISTS grid_picks (
+                   puzzle INTEGER NOT NULL, cell SMALLINT NOT NULL, pid TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+                   PRIMARY KEY (puzzle, cell, pid)
+               )""",
             # Career surum 2 (miras puani): tum zamanlar tablosu yalnizca ayni surumden
             "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS ver SMALLINT NOT NULL DEFAULT 1",
             "CREATE INDEX IF NOT EXISTS career_scores_ver ON career_scores (ver, score DESC)",
@@ -1456,6 +1461,16 @@ class Database:
         rows = self._run("UPDATE career_scores SET user_id = %s, owner = %s WHERE career_id = ANY(%s) AND user_id IS NULL "
                          "RETURNING id", (int(user_id), username, list(ids)), fetch="all") or []
         return len(rows)
+
+    # ---------------- 3x3 Grid nadirlik ----------------
+    def grid_pick(self, puzzle, cell, pid, count=True):
+        """Gunluk grid'de bu karede bu oyuncu: (secen sayisi, karedeki toplam dogru cevap)."""
+        if count:
+            self._run("INSERT INTO grid_picks (puzzle, cell, pid, n) VALUES (%s, %s, %s, 1) "
+                      "ON CONFLICT (puzzle, cell, pid) DO UPDATE SET n = grid_picks.n + 1", (int(puzzle), int(cell), str(pid)))
+        r = self._run("SELECT COALESCE(SUM(n) FILTER (WHERE pid = %s), 0) AS n, COALESCE(SUM(n), 0) AS total "
+                      "FROM grid_picks WHERE puzzle = %s AND cell = %s", (str(pid), int(puzzle), int(cell)), fetch="one") or {}
+        return int(r.get("n") or 0), int(r.get("total") or 0)
 
     def career_recent_from_ip(self, ip, seconds=20):
         return self._run("SELECT COUNT(*) FROM career_scores WHERE ip = %s AND created_at > NOW() - (%s * INTERVAL '1 second')",

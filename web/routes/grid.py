@@ -79,6 +79,9 @@ def grid_new():
     return _bad("Could not build a grid. Try again.")
 
 
+_counted = set()          # (bulmaca, kare, ip): nadirlik sayimi tekrar sayilmasin
+
+
 @router.post("/api/grid/check")
 async def grid_check(request: Request):
     b = await request.json()
@@ -90,7 +93,30 @@ async def grid_check(request: Request):
     except (TypeError, ValueError):
         return _bad("Unknown cell.")
     res = grid.check(g, cell, str(b.get("pid") or ""))
-    return _bad(res["error"]) if "error" in res else res
+    if "error" in res:
+        return _bad(res["error"])
+    # Gunluk grid: dogru cevabin nadirligi (bu kareye bu oyuncuyu secenlerin yuzdesi).
+    # Ayni ziyaretci ayni kareyi bir kez sayilir.
+    if res.get("ok") and b.get("daily"):
+        today_g = grid.daily()
+        if today_g and today_g.get("seed") == g.get("seed"):
+            from services.database import db
+            from web.core import client_ip
+            if db.available:
+                try:
+                    puzzle = grid.puzzle_number()
+                    key = (puzzle, cell, client_ip(request) or "")
+                    first = key not in _counted
+                    if first:
+                        _counted.add(key)
+                        if len(_counted) > 200000:
+                            _counted.clear()
+                    n, total = db.grid_pick(puzzle, cell, res["player"]["id"], count=first)
+                    if total:
+                        res["pct"] = max(1, round(100 * n / total))
+                except Exception as exc:
+                    print("grid rarity failed:", exc)
+    return res
 
 
 @router.get("/api/grid/reveal")

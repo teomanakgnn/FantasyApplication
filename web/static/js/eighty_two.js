@@ -32,9 +32,26 @@
     <div class="ez-side opp" id="ez-opp-slot">${window.HL82Room ? window.HL82Room.oppHtml() : ""}</div></div>`;
   const filled = () => Object.keys(st.lineup).length;
   const effective = (slot) => { const x = st.lineup[slot]; return x ? x.ovr - (fits(x.pos, slot) ? 0 : C.penalty) : (ROOM && st.done ? ROOM.filler : 0); };
+  // Takim kimyasi (sunucudaki services/eighty_two.py ile ayni kurallar): oyun kurucu, pota koruyucu, bitirici
+  const CHEM = C.chem || [], CROWD = C.crowd || { label: "One ball", penalty: 0 };
+  const CHEM_LABEL = Object.fromEntries(CHEM.map((c) => [c.key, c.label]));
+  const tagsOf = (p) => { const o = []; if (p.ast >= 6) o.push("pg"); if (p.blk >= 1.5 || p.reb >= 10) o.push("rim"); if (p.pts >= 24) o.push("go"); return o; };
+  function chem() {
+    const ps = C.slots.map((s) => st.lineup[s]).filter(Boolean);
+    const have = new Set(ps.flatMap(tagsOf));
+    const crowd = ps.filter((p) => p.pts >= 22).length >= 3;
+    const value = CHEM.reduce((a, c) => a + (have.has(c.key) ? c.bonus : 0), 0) + (crowd ? CROWD.penalty : 0);
+    return { have, crowd, value, scorers: ps.filter((p) => p.pts >= 22).length };
+  }
+  function needsHtml() {
+    if (!CHEM.length) return "";
+    const c = chem();
+    return `<div class="ez-needs" aria-label="Team chemistry">${CHEM.map((x) => `<span class="ez-need ${c.have.has(x.key) ? "on" : ""}" title="${h(x.need)}">${h(x.label)}</span>`).join("")}
+      ${c.crowd ? `<span class="ez-need bad" title="${h(CROWD.need)}">${h(CROWD.label)}</span>` : ""}</div>`;
+  }
   function rating() {
     const o = C.slots.map(effective).sort((a, b) => b - a);
-    return o.reduce((a, v, i) => a + v * C.weights[i], 0);
+    return o.reduce((a, v, i) => a + v * C.weights[i], 0) + chem().value;
   }
   function winsFor(r) {
     const cv = C.curve;
@@ -77,6 +94,7 @@
           <button class="btn btn-block" type="button" data-friend>Play a friend</button>
         </div>
         <p class="tiny dim" style="margin:6px 0 0"><b>Play a friend:</b> send a link - you all get the same five spins with this era and mode, build at the same time, and the better lineup wins. Chat included, no account needed.</p>
+        <p class="tiny dim" style="margin:8px 0 0"><b>Chemistry:</b> a floor general (6+ assists), a rim protector (1.5+ blocks or 10+ rebounds) and a go-to scorer (24+ points) each lift your team. Three 22+ point scorers fight over one ball.</p>
         <p class="tiny dim" style="margin:8px 0 0">Each game you get one <b>new team</b> re-roll (same years, another team) and one <b>new years</b> re-roll (same team, another era). Ratings stay hidden until the season is played.</p>
       </section>`;
   }
@@ -159,14 +177,18 @@
             <button class="btn btn-sm" type="button" data-reroll="team" ${st.rr.team && !animating ? "" : "disabled"}>New team <span class="dim">(${st.rr.team})</span></button>
             <button class="btn btn-sm" type="button" data-reroll="year" ${st.rr.year && !animating ? "" : "disabled"}>New years <span class="dim">(${st.rr.year})</span></button>
           </div>`}
+          ${needsHtml()}
           <p class="tiny dim" style="margin:6px 0 8px">${hint}</p>
           ${allIn ? "" : `<div class="ez-roster ${animating ? "is-spinning" : revealing ? "is-revealing" : ""}" id="ez-roster">${animating ? skeleton(sp.players.length) : sp.players.map((p, i) => {
             const dup = used.has(p.id);
             const sel = selected && selected.src === "roster" && selected.p.id === p.id;
+            const cc = chem(), fills = tagsOf(p).filter((k) => !cc.have.has(k));
+            const crowds = p.pts >= 22 && cc.scorers === 2;
             return `<button type="button" class="ez-p ${sel ? "is-sel" : ""}" data-pid="${p.id}" ${dup ? "disabled" : ""} style="--i:${i}">
               <img src="${photo(p.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
               <span class="ez-pn"><b>${h(p.name)}${st.span > 1 ? ` <span class="ez-yr">${yy(p.season)}</span>` : ""}</b>
-                <small>${h(p.pos)} · ${p.pts.toFixed(1)} pts · ${p.reb.toFixed(1)} reb · ${p.ast.toFixed(1)} ast · ${p.stl.toFixed(1)} stl · ${p.blk.toFixed(1)} blk${dup ? " · on your team" : ""}</small></span>
+                <small>${h(p.pos)} · ${p.pts.toFixed(1)} pts · ${p.reb.toFixed(1)} reb · ${p.ast.toFixed(1)} ast · ${p.stl.toFixed(1)} stl · ${p.blk.toFixed(1)} blk${dup ? " · on your team" : ""}</small>
+                ${!dup && (fills.length || crowds) ? `<span class="ez-ptags">${fills.map((k) => `<i class="ez-ptag">${h(CHEM_LABEL[k])}</i>`).join("")}${crowds ? `<i class="ez-ptag bad">3rd scorer</i>` : ""}</span>` : ""}</span>
             </button>`;
           }).join("")}</div>`}
         </section>
@@ -302,7 +324,8 @@
           <div class="eyebrow">${ROOM ? "Your season - see the room below" : st.daily ? `82-0 #${data.puzzle}` : "Random game"}</div>
           <div class="ez-record"><span id="ez-w">${animate ? 0 : w}</span>-<span id="ez-l">${animate ? 0 : l}</span></div>
           <div class="ez-verdict ${w === 82 ? "perfect" : ""}">${verdictOf(w)}</div>
-          <p class="small muted">Team rating <b>${r.toFixed(1)}</b> · stars count most${C.slots.some((s) => st.lineup[s] && !fits(st.lineup[s].pos, s)) ? " · off-position penalty applied" : ""}${C.slots.some((s) => !st.lineup[s]) ? ` · time ran out: empty spots play as ${ROOM ? ROOM.filler : 0} OVR` : ""}</p>
+          ${needsHtml()}
+          <p class="small muted">Team rating <b>${r.toFixed(1)}</b>${CHEM.length ? ` · chemistry ${chem().value >= 0 ? "+" : ""}${chem().value.toFixed(1)}` : ""} · stars count most${C.slots.some((s) => st.lineup[s] && !fits(st.lineup[s].pos, s)) ? " · off-position penalty applied" : ""}${C.slots.some((s) => !st.lineup[s]) ? ` · time ran out: empty spots play as ${ROOM ? ROOM.filler : 0} OVR` : ""}</p>
           <div class="ez-reveal">${C.slots.map((s) => { const x = st.lineup[s], e2 = effective(s);
             return x ? `<div><span>${s}</span><b>${h(x.name)}</b><small>${h(x.team)} ${yy(x.season)}</small><i class="ez-ovr ${ovrClass(e2)}">${e2}</i></div>`
               : `<div class="empty"><span>${s}</span><b>Replacement player</b><small>empty spot</small><i class="ez-ovr">${e2}</i></div>`; }).join("")}</div>

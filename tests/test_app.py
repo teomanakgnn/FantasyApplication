@@ -823,3 +823,41 @@ def test_about_contact_and_ads_only_on_content_pages(monkeypatch):
     assert core.ads_for(req, None, "grid") is None and core.ads_for(req, None, "career") is None
     assert "scores" in core.AD_PAGES and "grid" not in core.AD_PAGES
     assert 'href="/about"' in client.get("/privacy").text
+
+
+def test_eighty_two_chemistry():
+    from services import eighty_two as e82
+    pg = {"pts": 15, "reb": 4, "ast": 9, "blk": 0.2}
+    big = {"pts": 12, "reb": 11, "ast": 2, "blk": 2.0}
+    star = {"pts": 27, "reb": 6, "ast": 4, "blk": 0.5}
+    filler = {"pts": 8, "reb": 3, "ast": 2, "blk": 0.3}
+    v, have, crowd = e82.chemistry([pg, big, star, filler, filler])
+    assert have == ["go", "pg", "rim"] and not crowd and abs(v - 2.4) < 1e-9
+    v2, _, crowd2 = e82.chemistry([star, star, dict(star, pts=23), filler, filler])
+    assert crowd2 and abs(v2 - (0.8 - 1.2)) < 1e-9
+    assert e82.rating([90] * 5, [pg, big, star, filler, filler]) > e82.rating([90] * 5)
+
+
+def test_grid_rarity_counts_each_visitor_once(monkeypatch):
+    from services import grid
+    from services.database import db
+    from web.routes import grid as gr
+    g = grid.daily()
+    if not g:
+        return
+    pid = grid.reveal(g)[0]["top"][0]["id"]
+    picks = {}
+
+    def fake_pick(puzzle, cell, p, count=True):
+        if count:
+            picks[(cell, p)] = picks.get((cell, p), 0) + 1
+        return picks.get((cell, p), 0), sum(v for (c, _), v in picks.items() if c == cell) or 1
+    monkeypatch.setattr(type(db), "available", True)
+    monkeypatch.setattr(db, "grid_pick", fake_pick)
+    monkeypatch.setattr(gr, "_counted", set())
+    body = {"seed": g["seed"], "cell": 0, "pid": pid, "daily": 1}
+    r = client.post("/api/grid/check", json=body).json()
+    assert r["ok"] and r["pct"] == 100
+    client.post("/api/grid/check", json=body)
+    assert picks[(0, pid)] == 1                                  # ayni ziyaretci ikinci kez sayilmaz
+    assert "pct" not in client.post("/api/grid/check", json=dict(body, daily=0)).json()
