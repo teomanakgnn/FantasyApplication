@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% block lang %}{{ lang }}{% endblock %}
 {% block title %}{{ tx.title }} · HoopLife NBA{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block head %}
@@ -30,7 +29,7 @@
 </style>
 {% endblock %}
 {% block content %}
-<div class="sv">
+<div class="sv" lang="{{ lang }}">
   <nav class="sv-langs" aria-label="Language">
     {% for code, name in langs.items() %}<a href="/survey?{% if u %}u={{ u|urlencode }}&t={{ t|urlencode }}&{% endif %}l={{ code }}" {% if code == lang %}aria-current="true"{% endif %} lang="{{ code }}">{{ name }}</a>{% endfor %}
   </nav>
@@ -41,10 +40,10 @@
       <h1 style="font-size:1.35rem;margin:0 0 8px">{{ tx.bad_t }}</h1>
       <p class="muted" style="margin:0 0 14px">{{ tx.bad }}</p>
     {% else %}
-      <h1 style="font-size:1.35rem;margin:0 0 8px">{{ tx.title }}</h1>
+      <h1 style="font-size:1.35rem;margin:0 0 8px">{{ tx.title|e|replace('HoopLife', '<span lang="en">HoopLife</span>'|safe) }}</h1>
       <p class="muted" style="margin:0 0 14px">{{ tx.bad }}</p>
     {% endif %}
-    <a class="btn btn-primary" href="/login?next={{ ('/survey?l=' ~ lang)|urlencode }}">Sign in</a>
+    <a class="btn btn-primary" href="/login?next={{ ('/survey?l=' ~ lang)|urlencode }}" lang="en">Sign in</a>
   </div>
 
   {% elif done %}
@@ -59,7 +58,7 @@
   {% set chosen = (p.features or '').split(',') %}
   {% set wanted = (p.want or '').split(',') %}
   <form class="card" method="post" action="/survey?{% if u %}u={{ u|urlencode }}&t={{ t|urlencode }}&{% endif %}l={{ lang }}" data-loading>
-    <h1 style="font-size:1.45rem;margin:0 0 6px">{{ tx.title }}</h1>
+    <h1 style="font-size:1.45rem;margin:0 0 6px">{{ tx.title|e|replace('HoopLife', '<span lang="en">HoopLife</span>'|safe) }}</h1>
     <p class="muted" style="margin:0 0 20px">{{ tx.intro }}</p>
     {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>
     {% elif prev and prev.updated_at %}<div class="flash flash-ok" role="status">{{ tx.edit_note }}</div>{% endif %}

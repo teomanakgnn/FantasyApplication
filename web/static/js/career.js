@@ -374,7 +374,8 @@
     if (e) e.textContent = t("head_eyebrow");
     if (h1) h1.textContent = t("head_title");
     if (p) p.textContent = t("head_p");
-    document.documentElement.lang = LANG;
+    // Yalnizca oyun alani: <html> tr olunca Ingilizce menu de Turkce kuralla buyuyordu (GRID -> noktali I)
+    ph.closest(".cr-wrap").lang = LANG;
   }
 
   function bestLine(b) {

@@ -382,7 +382,10 @@
     const mark = () => { try { localStorage.setItem("hl_theme_seen", "1"); } catch (e) {} tp.querySelector(".tp-new").hidden = true; document.getElementById("tp-tip").hidden = true; };
     if (!seen) {
       tp.querySelector(".tp-new").hidden = false;
-      setTimeout(() => { if (!tp.open) document.getElementById("tp-tip").hidden = false; }, 1500);
+      const tip = () => setTimeout(() => { if (!tp.open && !tp.querySelector(".tp-new").hidden) document.getElementById("tp-tip").hidden = false; }, 1500);
+      // Cerez kutusu acikken balon cikmaz (kutunun ustunu kapatiyordu); karar verilince gelir
+      if (document.documentElement.classList.contains("consent-on")) document.addEventListener("hl:consent", tip, { once: true });
+      else tip();
     }
     tp.addEventListener("toggle", () => { if (tp.open) mark(); });
     document.getElementById("tp-tip").addEventListener("click", (e) => { if (!e.target.closest(".tp-x")) tp.open = true; });

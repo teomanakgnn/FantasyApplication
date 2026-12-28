@@ -593,6 +593,8 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .chat-dot { width: 9px; height: 9px; border-radius: 50%; background: #FFD84D; box-shadow: 0 0 0 2px var(--brand); }
 @media (max-width: 960px) { .dock { right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); gap: 6px; } .dock .theme-picker { right: auto; bottom: auto; }
   .chat-fab { padding: 7px 11px 7px 9px; font-size: .74rem; } }
+/* Cerez kutusu acikken dugmeler kutunun ustunde durur; genis ekranda zaten yan yanalar */
+@media (max-width: 1180px) { .consent-on .dock { bottom: calc(20px + var(--consent-h, 120px) + env(safe-area-inset-bottom)); } }
 .chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 95; width: min(100vw, 380px); display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line);

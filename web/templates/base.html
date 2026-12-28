@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="{% block lang %}en{% endblock %}"{% if theme_class %} class="{{ theme_class }}"{% endif %}>
+{# Menu ve altbilgi hep Ingilizce: cevrilen sayfa lang'i kendi icerik kutusuna yazar, yoksa text-transform menuyu bozar #}
+<html lang="en"{% if theme_class %} class="{{ theme_class }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -210,13 +211,21 @@
       var box = document.getElementById("consent");
       if (window.__hlConsent === "yes" || window.__hlConsent === "no") return;
       {% if ads and ads.eu %}return;      // Avrupa: izni Google'in mesaji (AdSense Privacy & messaging) aliyor ve izin moduna yaziyor{% endif %}
+      // Dar ekranda kutu tam genislik: Chat ve tema dugmeleri kutunun ustune cikar (app.css .consent-on), Decline kapanmasin
+      var root = document.documentElement;
+      function lift() { if (box.offsetHeight) root.style.setProperty("--consent-h", box.offsetHeight + "px"); }
       box.hidden = false;
+      root.classList.add("consent-on");
+      lift();
+      if (window.ResizeObserver) new ResizeObserver(lift).observe(box); else window.addEventListener("resize", lift);
       box.addEventListener("click", function (e) {
         var b = e.target.closest("[data-consent]"); if (!b) return;
         var yes = b.dataset.consent === "yes";
         try { localStorage.setItem("hl_consent", yes ? "yes" : "no"); } catch (err) {}
         if (yes) gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted", analytics_storage: "granted" });
         box.hidden = true;
+        root.classList.remove("consent-on");
+        document.dispatchEvent(new Event("hl:consent"));
       });
     })();
   </script>
