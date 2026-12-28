@@ -18,9 +18,10 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from services import daily_player as daily
 from services import minigames
+from services import nba_pages
 from services import eighty_two as e82
 from services import starting_five as sf
-from services.nba_season import get_current_season_year, get_season_label
+from services.nba_season import get_current_season_year, get_season_label, get_season_start_date
 from services.win_totals import get_team_identity
 from services.database import db
 from web.core import current_user, render
@@ -452,26 +453,49 @@ def old_card_game():
     return RedirectResponse("/daily", status_code=301)
 
 
+def _bracket_seeds(order, conf_of):
+    """Siralanmis takim kisaltmalarindan {"e": ilk 8, "w": ilk 8}."""
+    out = {"e": [], "w": []}
+    for abbr in order:
+        side = out.get(conf_of.get(abbr))
+        if side is not None and len(side) < 8:
+            side.append(abbr)
+    return out
+
+
+def _live_order(known):
+    """
+    Puan durumu sirasi; sezon baslamadiysa, her takim en az bir mac
+    oynamadiysa ya da ESPN yanit vermediyse None (Vegas sirasi kullanilir).
+    """
+    if nba_pages.today_et() < get_season_start_date().date():
+        return None      # ESPN yazin gecen sezonun tablosunu gosterir
+    try:
+        rows = [r for c in nba_pages.standings() for r in c["rows"]]
+    except Exception:
+        return None
+    if {r["abbr"] for r in rows} != known or any(r["w"] + r["l"] == 0 for r in rows):
+        return None
+    return [r["abbr"] for r in sorted(rows, key=lambda r: r["seed"])]
+
+
 @router.get("/bracket")
 def bracket(request: Request):
     """
-    Playoff tahmin agaci. Tohumlar sabit gecmis sezon listesi degil:
-    iki konferansin Vegas galibiyet baremine gore ilk sekizi.
+    Playoff tahmin agaci. Tohumlar guncel puan durumundan; sezon basinda
+    puan durumu yokken Vegas galibiyet baremine gore ilk sekiz. Vegas
+    sirasi da gonderilir: tohum tasimayan eski linkler ona gore kuruldu.
     """
     season = get_current_season_year()
     identity = get_team_identity()
-    rows = load_lines(season)
-    east, west = [], []
-    for r in sorted(rows, key=lambda r: -r["line"]):
-        team = {"name": r["team_name"], "short": identity.get(r["team"], {}).get("short") or r["team_name"],
-                "abbr": r["team"]}
-        conf = (r.get("conf") or "")
-        if conf.startswith("East") and len(east) < 8:
-            east.append(team)
-        elif conf.startswith("West") and len(west) < 8:
-            west.append(team)
-    for group in (east, west):
-        for seed, team in enumerate(group, start=1):
-            team["seed"] = seed
-    return render(request, "bracket.html", active="bracket", east=east, west=west,
-                  year=season, season=get_season_label(season))
+    rows = sorted(load_lines(season), key=lambda r: -r["line"])
+    teams, conf_of = {}, {}
+    for r in rows:
+        conf_of[r["team"]] = {"East": "e", "West": "w"}.get((r.get("conf") or "")[:4])
+        teams[r["team"]] = {"name": r["team_name"], "abbr": r["team"], "conf": conf_of[r["team"]],
+                            "short": identity.get(r["team"], {}).get("short") or r["team_name"]}
+    vegas = _bracket_seeds([r["team"] for r in rows], conf_of)
+    order = _live_order(set(teams))
+    seeds = _bracket_seeds(order, conf_of) if order else vegas
+    return render(request, "bracket.html", active="bracket", teams=teams, seeds=seeds, vegas=vegas,
+                  live=bool(order), year=season, season=get_season_label(season))

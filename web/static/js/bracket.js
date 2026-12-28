@@ -4,17 +4,21 @@
  * bilinen bir takim kisaltmasi degilse yok sayilir ve ekrana her zaman
  * kacirilmis metin olarak basilir. Eski surumdeki kod enjeksiyonu acigi
  * boylece kapanir.
+ * Tohumlar puan durumuyla her gun degisebilir; agac kuruldugu tohumlari (s)
+ * icinde tasir, yoksa kayitli ve paylasilan secimler ertesi gun silinirdi.
  */
 (function () {
   "use strict";
   const { toast, escapeHtml: h } = window.HL;
   const data = window.BRACKET;
   const KEY = "hl_bracket_" + data.year;
-  const teams = {};
-  data.east.concat(data.west).forEach((t) => (teams[t.abbr] = t));
-  const valid = (abbr) => (typeof abbr === "string" && teams[abbr] ? abbr : null);
+  const teams = data.teams;
+  const valid = (abbr) => (typeof abbr === "string" && Object.prototype.hasOwnProperty.call(teams, abbr) ? abbr : null);
+  const copySeeds = (s) => ({ e: s.e.slice(), w: s.w.slice() });
+  const goodSeeds = (s) => !!s && ["e", "w"].every((conf) => Array.isArray(s[conf]) && s[conf].length === 8 &&
+    new Set(s[conf]).size === 8 && s[conf].every((a) => valid(a) && teams[a].conf === conf));
 
-  const blank = () => ({ e: { r1: [null, null, null, null], r2: [null, null], cf: null },
+  const blank = () => ({ s: copySeeds(data.seeds), e: { r1: [null, null, null, null], r2: [null, null], cf: null },
                          w: { r1: [null, null, null, null], r2: [null, null], cf: null }, champ: null });
 
   function sanitize(raw) {
@@ -28,7 +32,8 @@
     }
     s.champ = valid(raw.champ);
     // Zincir tutarli olmali: bir tur kazanani, onceki turun eslesmesinden gelmeli.
-    const seedOf = { e: data.east.map((t) => t.abbr), w: data.west.map((t) => t.abbr) };
+    // Tohum tasimayan eski link/kayitlar Vegas sirasina gore kurulmustu.
+    const seedOf = s.s = copySeeds(goodSeeds(raw.s) ? raw.s : data.vegas);
     const PAIRS = [[0, 7], [3, 4], [2, 5], [1, 6]];
     for (const conf of ["e", "w"]) {
       const c = s[conf];
@@ -37,7 +42,8 @@
       if (!c.cf || !c.r2.includes(c.cf)) c.cf = null;
     }
     if (!s.champ || ![s.e.cf, s.w.cf].includes(s.champ)) s.champ = null;
-    return s;
+    // Hic secim yoksa korunacak bir sey de yok: guncel tohumlarla basla
+    return s.e.r1.concat(s.w.r1).some(Boolean) ? s : blank();
   }
 
   function decode(text) {
@@ -60,12 +66,11 @@
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
-  const seeds = { e: data.east, w: data.west };
   const PAIRS = [[0, 7], [3, 4], [2, 5], [1, 6]];
 
   function matchup(conf, round, index) {
     const c = state[conf];
-    if (round === 0) { const [a, b] = PAIRS[index]; return [seeds[conf][a], seeds[conf][b]].map((t) => t && t.abbr); }
+    if (round === 0) { const [a, b] = PAIRS[index]; return [state.s[conf][a], state.s[conf][b]]; }
     if (round === 1) return [c.r1[index * 2], c.r1[index * 2 + 1]];
     if (round === 2) return [c.r2[0], c.r2[1]];
     return [state.e.cf, state.w.cf];
@@ -103,7 +108,7 @@
     const t = teams[abbr];
     const cls = chosen ? (chosen === abbr ? " is-win" : " is-lose") : "";
     return `<button class="br-team${cls}" data-conf="${conf}" data-round="${round}" data-index="${index}" data-abbr="${h(abbr)}">
-      <span class="br-seed">${t.seed}</span><span class="br-name">${h(t.short)}</span></button>`;
+      <span class="br-seed">${state.s[t.conf].indexOf(abbr) + 1}</span><span class="br-name">${h(t.short)}</span></button>`;
   }
   function series(conf, round, index) {
     const [a, b] = matchup(conf, round, index);
@@ -121,6 +126,7 @@
   }
   function draw() {
     const champ = state.champ ? teams[state.champ] : null;
+    document.getElementById("br-old").hidden = JSON.stringify(state.s) === JSON.stringify(data.seeds);
     document.getElementById("bracket").innerHTML = `
       <div id="br-capture" class="br-capture">
         <div class="br-title">${data.year} NBA Playoff Bracket <span>hooplifenba.com</span></div>
