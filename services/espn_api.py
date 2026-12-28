@@ -2,6 +2,7 @@ import requests
 from datetime import datetime, timedelta
 from services.cache import cache_data
 from functools import lru_cache
+from zoneinfo import ZoneInfo
 import concurrent.futures
 from typing import Dict, List, Optional, Union
 import pandas as pd
@@ -109,6 +110,17 @@ def get_last_available_game_date(date, lookback_days=210, lookahead_days=90):
     return None, []
 
 
+def _tip_time(event, comp):
+    """Baslamamis macin saati, ABD Dogu ("7:30 PM ET"). Basladiysa ya da saat henuz belli degilse None."""
+    if comp["status"]["type"].get("description") != "Scheduled" or comp.get("timeValid") is False:
+        return None
+    try:
+        when = datetime.fromisoformat(event["date"].replace("Z", "+00:00")).astimezone(ZoneInfo("America/New_York"))
+    except (KeyError, ValueError):
+        return None
+    return f"{when.hour % 12 or 12}:{when:%M %p} ET"
+
+
 def get_scoreboard(date):
     """GÜNÜN MAÇLARI + SKOR + OT KONTROLÜ"""
     date_str = date.strftime("%Y%m%d")
@@ -145,6 +157,7 @@ def get_scoreboard(date):
                 "home_logo": f"https://a.espncdn.com/i/teamlogos/nba/500/{home['team']['abbreviation']}.png",
                 "away_logo": f"https://a.espncdn.com/i/teamlogos/nba/500/{away['team']['abbreviation']}.png",
                 "status": status_desc,
+                "tip": _tip_time(event, comp),
                 "season_type": (event.get("season") or {}).get("type"),
             })
         except (KeyError, IndexError):

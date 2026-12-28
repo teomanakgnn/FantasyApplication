@@ -13,7 +13,7 @@
   <a class="card wp-game" href="/watch/{{ g.game_id }}?k={{ room_key(g.game_id) }}">
     <div class="wp-t"><img src="{{ g.away_logo }}" alt=""><b>{{ g.away_team }}</b><span>{{ g.away_score }}</span></div>
     <div class="wp-t"><img src="{{ g.home_logo }}" alt=""><b>{{ g.home_team }}</b><span>{{ g.home_score }}</span></div>
-    <div class="wp-st">{{ g.status }}</div>
+    <div class="wp-st">{{ g.tip or g.status }}</div>
   </a>
   {% endfor %}
 </div>

@@ -63,13 +63,13 @@
   {% for g in games %}
   <div class="game">
     <div class="game-mini" data-modal-url="/api/boxscore/{{ g.game_id }}?final={{ 1 if g.final else 0 }}" role="button" tabindex="0">
-      <div class="gm-st">{{ g.status }}{% if g.sim %} · sim{% endif %}</div>
+      <div class="gm-st">{{ g.tip or g.status }}{% if g.sim %} · sim{% endif %}</div>
       {% for side in ('away', 'home') %}{% set sc, other = (g.away_score, g.home_score) if side == 'away' else (g.home_score, g.away_score) %}
       <div class="gm-r {{ 'won' if g.final and (sc|int) > (other|int) }}"><img src="{{ g[side ~ '_logo'] }}" alt="" loading="lazy"><span>{{ g[side ~ '_team'] }}</span><b class="{{ 'gm-hide' if spoiler and g.final }}">{{ sc }}</b></div>
       {% endfor %}
     </div>
     <div class="game-top">
-      <span>{{ g.status }}</span>
+      <span>{{ g.tip or g.status }}</span>
       {% if g.excitement %}<span class="excite" style="background:{{ g.excite_color }}" title="Excitement score">{{ g.excitement }}</span>{% endif %}
     </div>
     <div class="game-row">

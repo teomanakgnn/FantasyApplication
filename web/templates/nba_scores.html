@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% set nice = day.strftime('%A, %B ') ~ day.day ~ ', ' ~ day.year %}
 {% block title %}NBA Scores{{ ' Today' if day == today }} - {{ nice }} · Box Scores{% endblock %}
-{% block description %}NBA scores for {{ nice }}: {% for g in games[:4] %}{{ g.away_nick }} {{ g.away_score }}-{{ g.home_score }} {{ g.home_nick }}{{ ', ' if not loop.last }}{% endfor %}{% if games|length > 4 %} and more{% endif %}. Full box scores, shot charts and fantasy stats for every game.{% endblock %}
+{% block description %}NBA scores for {{ nice }}: {% for g in games[:4] %}{% if g.final or g.live %}{{ g.away_nick }} {{ g.away_score }}-{{ g.home_score }} {{ g.home_nick }}{% else %}{{ g.away_nick }} vs {{ g.home_nick }}{{ ' ' ~ g.tip if g.tip }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}{% if games|length > 4 %} and more{% endif %}. Full box scores, shot charts and fantasy stats for every game.{% endblock %}
 {% block canonical %}{{ site_url }}{{ canonical }}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/nba.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
@@ -25,7 +25,7 @@
 <div class="nb-games">
   {% for g in games %}
   <a class="card nb-game {{ 'is-live' if g.live }}" href="{{ g.page }}">
-    <div class="nb-st">{% if g.live %}<i></i>{% endif %}{{ g.status }}</div>
+    <div class="nb-st">{% if g.live %}<i></i>{% endif %}{{ g.tip or g.status }}</div>
     {% for side in ('away', 'home') %}
     {% set sc, other = (g.away_score, g.home_score) if side == 'away' else (g.home_score, g.away_score) %}
     <div class="nb-row {{ 'won' if g.final and (sc|int) > (other|int) }}">
@@ -34,7 +34,7 @@
     {% endfor %}
     {% if g.watch %}<div class="nb-watch w{{ (g.watch.score // 1)|int }}"><b>{{ g.watch.score }}</b><span>{{ g.watch.label }}</span>{% if g.watch.tags %}<small>{{ g.watch.tags|join(' · ') }}</small>{% endif %}</div>{% endif %}
     <div class="nb-cta">{% if g.sim and not g.final %}5,000 simulations &rarr;{% else %}{{ 'Box score & shot charts' if g.final or g.live else 'Preview' }} &rarr;{% endif %}</div>
-    {% if g.sim %}<span class="sim-chip">5,000 sims</span>{% endif %}
+    {% if g.sim and g.final %}<span class="sim-chip">5,000 sims</span>{% endif %}
   </a>
   {% endfor %}
 </div>
