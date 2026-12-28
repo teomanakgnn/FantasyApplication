@@ -37,10 +37,69 @@ def _alive(url):
         return False
 
 
+MEM_FILE = "/tmp/hooplife_mem.json"
+MEM_EVERY = 300
+
+
+def _rss_mb():
+    out = {}
+    try:
+        for line in open("/proc/self/status"):
+            if line.startswith(("VmRSS", "VmHWM")):
+                out[line.split(":")[0]] = round(int(line.split()[1]) / 1024)
+    except OSError:
+        pass
+    return out
+
+
+def _tidy_memory():
+    """
+    Bellek bakimi (5 dk'da bir): suresi dolan onbellek kayitlarini at, bos kalan
+    bellegi isletim sistemine geri ver (glibc kendiliginden vermiyor; 1 GB makine
+    zirvede tasip OOM ile oluyordu) ve durumu dosyaya yaz:
+    `fly ssh console -C "cat /tmp/hooplife_mem.json"`.
+    """
+    import ctypes
+    import gc
+    import json
+    before = _rss_mb()
+    sizes = []
+    try:
+        from services import cache
+        sizes = cache.sweep_all()
+    except Exception:
+        pass
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+    try:
+        from services import espn_api
+        final = len(espn_api._FINAL_CACHE)
+    except Exception:
+        final = None
+    report = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "before": before, "after": _rss_mb(),
+              "final_cache": final, "threads": threading.active_count(),
+              "caches": sorted([s for s in sizes if s[1]], key=lambda s: -s[1])[:25]}
+    try:
+        with open(MEM_FILE, "w") as fh:
+            json.dump(report, fh, indent=1)
+    except OSError:
+        pass
+
+
 def _loop(url):
     time.sleep(180)        # acilis ve isinma bitsin
     failures = 0
+    tidied = 0
     while True:
+        if time.time() - tidied > MEM_EVERY:
+            tidied = time.time()
+            try:
+                _tidy_memory()
+            except Exception as exc:
+                print(f"watchdog: bellek bakimi basarisiz: {exc}", flush=True)
         if _alive(url):
             failures = 0
         else:

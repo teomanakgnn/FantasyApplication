@@ -471,10 +471,10 @@ def test_admin_visitors_page_renders(monkeypatch):
         "sources": [{"source": "ref:google.com", "visitors": 11}], "devices": [{"device": "mobile", "visitors": 30}],
         "daily": [{"day": day, "visitors": 300, "views": 400, "humans": 56, "google": 11, "signups": 1}],
         "recent": [{"ts": day, "country_name": "Turkey", "path": "/", "source": "", "device": "mobile"}],
-        "goals": {"per_day": 56, "google_share": 20, "signups_30": 36},
+        "goals": {"per_day": 56, "google_per_day": 11, "google_share": 20, "signups_30": 36},
         "members": {"total": 53, "seen_1": 4, "seen_7": 12, "seen_30": 20, "older": 46, "returning": 9, "returning_pct": 20, "careers": 365, "careers_member": 91}})
     r = TestClient(app).get("/admin/visitors?days=7")
-    assert r.status_code == 200 and "End of January checkpoint" in r.text and "Members seen" in r.text
+    assert r.status_code == 200 and "End of February checkpoint" in r.text and "Members seen" in r.text
 
 
 def test_career_name_filter():

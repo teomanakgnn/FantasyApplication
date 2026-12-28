@@ -1202,7 +1202,7 @@ class Database:
                 "daily": daily, "recent": recent, "goals": self._growth_goals(), "members": self._member_activity()}
 
     def _growth_goals(self):
-        """Ocak sonu kontrol noktasi icin bugunku deger: son 7 tam gun ve son 30 gun."""
+        """Subat sonu kontrol noktasi icin bugunku deger: son 7 tam gun ve son 30 gun."""
         week = self._visitor_days("ts >= CURRENT_DATE - %s * INTERVAL '1 day' AND ts < CURRENT_DATE")
         row = self._run(f"""{week} SELECT COUNT(*) FILTER (WHERE is_real) AS r,
                                 COUNT(*) FILTER (WHERE is_real AND fsrc LIKE 'ref:google%%') AS g FROM v""",
@@ -1210,7 +1210,8 @@ class Database:
         real, google = int(row.get("r") or 0), int(row.get("g") or 0)
         signups = int(self._run("SELECT COUNT(*) FROM users WHERE created_at >= NOW() - INTERVAL '30 days'",
                                 fetch="value") or 0)
-        return {"per_day": round(real / 7), "google_share": round(100 * google / real) if real else 0, "signups_30": signups}
+        return {"per_day": round(real / 7), "google_per_day": round(google / 7),
+                "google_share": round(100 * google / real) if real else 0, "signups_30": signups}
 
     def _member_activity(self):
         row = self._run(

@@ -76,12 +76,31 @@ def cache_data(ttl=None, show_spinner=None, copy_result=True, max_entries=256, s
                     oldest = min(store, key=lambda k: store[k][0])
                     store.pop(oldest, None)
                 store[key] = (time.time(), value)
+                if time.time() - swept[0] > 60:
+                    sweep()
                 return copy.deepcopy(value) if copy_result else value
+
+        swept = [time.time()]
+
+        def sweep():
+            """Suresi dolan kayitlari ve artik anahtari olmayan kilitleri at. Eskiden
+            suresi dolan kayit, yerine yenisi gelene kadar bellekte kaliyordu (botlarin
+            bir kez actigi her oyuncu/mac sayfasinin verisi saatlerce)."""
+            swept[0] = time.time()
+            if ttl is not None:
+                cutoff = time.time() - ttl
+                for k in [k for k, v in list(store.items()) if v[0] < cutoff]:
+                    store.pop(k, None)
+            with guard:
+                for k in [k for k, lk in locks.items() if k not in store and not lk.locked()]:
+                    locks.pop(k, None)
 
         def clear():
             store.clear()
 
         inner.clear = clear
+        inner.sweep = sweep
+        inner.size = lambda: len(store)
         _REGISTRY.append(inner)
         return inner
 
@@ -91,3 +110,15 @@ def cache_data(ttl=None, show_spinner=None, copy_result=True, max_entries=256, s
 def clear_all():
     for func in _REGISTRY:
         func.clear()
+
+
+def sweep_all():
+    """Tum onbelleklerde suresi dolanlari at; (ad, kayit sayisi) listesi dondur."""
+    sizes = []
+    for func in _REGISTRY:
+        try:
+            func.sweep()
+            sizes.append((f"{func.__module__}.{func.__qualname__}", func.size()))
+        except Exception:
+            pass
+    return sizes

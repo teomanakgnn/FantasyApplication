@@ -207,7 +207,12 @@ def _cached_if_final(kind, game_id, fetch):
         return _copy.deepcopy(hit[1])
     value, state = fetch(game_id)
     if value and state == "post":
-        if len(_FINAL_CACHE) > 2000:
+        # Botlar eski mac sayfalarini tek tek geziyor: 2000 macin sut verisi bellegi
+        # dolduruyordu. Suresi dolanlar atilir, ust sinir 400.
+        now = _time.time()
+        for k in [k for k, v in list(_FINAL_CACHE.items()) if now - v[0] >= _FINAL_TTL]:
+            _FINAL_CACHE.pop(k, None)
+        while len(_FINAL_CACHE) >= 400:
             _FINAL_CACHE.pop(min(_FINAL_CACHE, key=lambda k: _FINAL_CACHE[k][0]), None)
         _FINAL_CACHE[key] = (_time.time(), _copy.deepcopy(value))
     return value

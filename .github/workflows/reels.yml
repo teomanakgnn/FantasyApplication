@@ -1,11 +1,13 @@
 name: reels
 
 # Gunun Instagram gonderileri (early, late) ve reel'i: HoopLife Studio ile burada cizilir (sitenin
-# sunucusunu yormasin), siteye yuklenir. 10:15 UTC: ABD'deki dunku maclar coktan bitmis olur.
+# sunucusunu yormasin), siteye yuklenir.
 # Elle de calistirilabilir; onizlemeler her calismada artifact olarak da saklanir.
+# GitHub zamanlanmis isleri saatlerce geciktirebiliyor (10:15 icin ~17:00'de basliyordu):
+# 06:30 UTC'de istenir; ABD'nin en gec maci bile 06:00'da bitmis olur.
 on:
   schedule:
-    - cron: "15 10 * * *"
+    - cron: "30 6 * * *"
   workflow_dispatch:
     inputs:
       day:
@@ -14,7 +16,8 @@ on:
 
 jobs:
   reel:
-    runs-on: ubuntu-latest
+    # ubuntu-latest 26.04'e gecti; Playwright 1.57 orada Chromium kuramiyor.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency: reels
     steps:

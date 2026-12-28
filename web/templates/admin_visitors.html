@@ -25,13 +25,15 @@
   {% else %}<p class="muted small">No theme data yet. It fills in as visitors browse.</p>{% endif %}
 </section>
 <section class="card" style="margin-bottom:12px">
-  <div class="card-title">End of January checkpoint <span class="dim small">· right now</span></div>
+  <div class="card-title">End of February checkpoint <span class="dim small">· right now · set 28 Dec 2026</span></div>
   <table class="table small"><tbody>
-    {% set g = r.goals %}
-    <tr><td style="text-align:left">Real visitors per day <span class="dim">(last 7 full days)</span></td><td><b class="{{ 'good' if g.per_day >= 150 else 'warn' }}">{{ g.per_day }}</b></td><td class="dim">target 150+ · warning at 50</td></tr>
-    <tr><td style="text-align:left">Google share of real visitors <span class="dim">(last 7 full days)</span></td><td><b class="{{ 'good' if g.google_share >= 20 else 'warn' }}">{{ g.google_share }}%</b></td><td class="dim">target 20%+ · warning under 5%</td></tr>
-    <tr><td style="text-align:left">New members <span class="dim">(last 30 days)</span></td><td><b class="{{ 'good' if g.signups_30 >= 100 else 'warn' }}">{{ g.signups_30 }}</b></td><td class="dim">target 100+</td></tr>
-    <tr><td style="text-align:left">Older members back this week <span class="dim">({{ r.members.returning }} of {{ r.members.older }})</span></td><td><b class="{{ 'good' if r.members.returning_pct >= 50 else 'warn' }}">{{ r.members.returning_pct }}%</b></td><td class="dim">April target 50%</td></tr>
+    {% set g = r.goals %}{% set gp = g.google_per_day|default(0) %}
+    <tr><td style="text-align:left">Real visitors per day <span class="dim">(last 7 full days)</span></td><td><b class="{{ 'good' if g.per_day >= 350 else 'warn' }}">{{ g.per_day }}</b></td><td class="dim">target 350+ · late Dec 221 · warning under 150</td></tr>
+    <tr><td style="text-align:left">Real visitors from Google per day <span class="dim">(last 7 full days, {{ g.google_share }}% of all)</span></td><td><b class="{{ 'good' if gp >= 175 else 'warn' }}">{{ gp }}</b></td><td class="dim">target 175+ · late Dec 109</td></tr>
+    <tr><td style="text-align:left">New members <span class="dim">(last 30 days)</span></td><td><b class="{{ 'good' if g.signups_30 >= 150 else 'warn' }}">{{ g.signups_30 }}</b></td><td class="dim">target 150+ · late Dec 122</td></tr>
+    <tr><td style="text-align:left">Members in total</td><td><b class="{{ 'good' if r.members.total >= 450 else 'warn' }}">{{ r.members.total }}</b></td><td class="dim">target 450 by 28 Feb · late Dec 195</td></tr>
+    <tr><td style="text-align:left">Members active this week</td><td><b class="{{ 'good' if r.members.seen_7 >= 130 else 'warn' }}">{{ r.members.seen_7 }}</b></td><td class="dim">target 130+ · late Dec 64</td></tr>
+    <tr><td style="text-align:left">Older members back this week <span class="dim">({{ r.members.returning }} of {{ r.members.older }})</span></td><td><b class="{{ 'good' if r.members.returning_pct >= 25 else 'warn' }}">{{ r.members.returning_pct }}%</b></td><td class="dim">target 25% · late Dec 14% · April 50%</td></tr>
   </tbody></table>
 </section>
 

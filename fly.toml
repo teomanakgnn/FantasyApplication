@@ -2,6 +2,9 @@
 # Sirlar (DB_*, SECRET_KEY, RESEND_API_KEY ...) burada degil: `fly secrets`.
 app = "hooplife-nba"
 primary_region = "lhr"
+# Makine zaman zaman bellek dolup (OOM) olduruluyordu: aciliste ~670 MB, ani bir yukte
+# 1 GB asiliyordu. Swap, olmek yerine kisa sure yavaslamayi saglar.
+swap_size_mb = 512
 
 [build]
   dockerfile = "Dockerfile"
@@ -9,6 +12,9 @@ primary_region = "lhr"
 [env]
   PORT = "8000"
   SITE_URL = "https://app.hooplifenba.com"
+  # Cok is parcacikli Python'da glibc her is parcacigina ayri bellek alani aciyor;
+  # 2 ile sinirlamak bellek kullanimini belirgin dusurur.
+  MALLOC_ARENA_MAX = "2"
 
 [http_service]
   internal_port = 8000
