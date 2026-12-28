@@ -8,6 +8,7 @@
   <h1>NBA Teams</h1>
   <p>Every team's roster with stats, schedule and results, leaders and injuries.</p>
 </div>
+{% set rel_from = 'teams' %}{% include "_related.html" %}
 {% for conf in confs %}
 <h2 style="font-size:1.05rem;margin:18px 0 8px">{{ conf.name }}</h2>
 <div class="tm-list">

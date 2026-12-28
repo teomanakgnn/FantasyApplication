@@ -117,7 +117,7 @@
       claim_title: "Put your name on this career", claim_text: "It is on the leaderboard as a guest right now. Create a free account and it moves to your username, plus daily game streaks and a scratch card every day.",
       claim_rank_d: "You are #{rank} of {total} on today's Daily Career board, listed as \"Guest\". ", claim_rank: "This career is #{rank} of {total} all-time, listed as \"Guest\". ",
       claim_google: "Continue with Google", claim_create: "Create free account", claim_login: "Sign in", claimed: "Moved to your username: {n} career(s).",
-      nx_title: "Play next", nx_sub: "More NBA games, free and quick.",
+      nx_title: "Play next", nx_sub: "More NBA games, free and quick.", nx_btn: "Next: build an 82-0 team",
       dc_eyebrow: "Daily Career #{n}", dc_title: "Today's Career Challenge", dc_p: "Same draft board and the same luck for everyone today. One run, a daily leaderboard and a streak to keep.",
       dc_play: "Play today's career", dc_free: "Free play (unlimited)", dc_done: "You played today's challenge", dc_done_p: "{name}: {hof}% Hall of Fame. Ranked #{rank} of {total} today.",
       dc_done_p2: "{name}: {hof}% Hall of Fame.", dc_next: "New challenge in {time}.", dc_pill: "Daily #{n}",
@@ -249,7 +249,7 @@
       claim_title: "Bu kariyere adını yaz", claim_text: "Liderlik tablosunda şu an misafir olarak görünüyor. Ücretsiz hesap aç, kariyer kullanıcı adına geçsin; günlük oyun serileri ve her gün bir kazı kazan da senin olsun.",
       claim_rank_d: "Bugünün Günün Kariyeri tablosunda {total} kişi içinde #{rank} sıradasın, adın \"Guest\" görünüyor. ", claim_rank: "Bu kariyer tüm zamanlarda {total} kariyer içinde #{rank}, adın \"Guest\" görünüyor. ",
       claim_google: "Google ile devam et", claim_create: "Ücretsiz hesap aç", claim_login: "Giriş yap", claimed: "Kullanıcı adına geçen kariyer: {n}.",
-      nx_title: "Sıradaki oyun", nx_sub: "Daha fazla NBA oyunu, ücretsiz ve kısa.",
+      nx_title: "Sıradaki oyun", nx_sub: "Daha fazla NBA oyunu, ücretsiz ve kısa.", nx_btn: "Sıradaki: 82-0 takımını kur",
       dc_eyebrow: "Günün Kariyeri #{n}", dc_title: "Günün Kariyer Meydan Okuması", dc_p: "Bugün herkese aynı draft tahtası ve aynı şans. Tek deneme, günlük sıralama ve sürdürülecek bir seri.",
       dc_play: "Günün kariyerini oyna", dc_free: "Serbest oyun (sınırsız)", dc_done: "Bugünün meydan okumasını oynadın", dc_done_p: "{name}: Hall of Fame %{hof}. Bugün {total} kişi içinde {rank}. sıradasın.",
       dc_done_p2: "{name}: Hall of Fame %{hof}.", dc_next: "Yeni meydan okuma {time} sonra.", dc_pill: "Günlük #{n}",
@@ -575,7 +575,8 @@
   }
 
   // Career aramadan en cok gelinen sayfa; biten kariyerden sonra diger oyunlara kopru
-  const NEXT = [["daily", "/daily"], ["82", "/82-0"], ["grid", "/grid"], ["s5", "/starting-five"], ["auction", "/auction"]];
+  // Sira: Aralik'taki tiklamalara gore (82-0 73 kisi, Auction 28, Starting Five 23, Mystery 22, Grid 3)
+  const NEXT = [["82", "/82-0"], ["auction", "/auction"], ["s5", "/starting-five"], ["daily", "/daily"], ["grid", "/grid"]];
   function nextCard() {
     const items = NEXT.map(([k, href]) => `<a class="cr-more-item" href="${href}?ref=career-next" data-next="${k}">
         <b>${t("nx_" + k)}</b><span>${t("nx_" + k + "_d")}</span></a>`).join("");
@@ -1231,7 +1232,7 @@
           <div><span>${t("hof")}</span><b class="${H.p >= 70 ? "good" : H.p >= 30 ? "warn" : ""}">${H.p}%</b><small>${h(t("pts_place", { pts: num(x.pts), place: scoringPlace(x.pts) }))}</small></div>
         </div>
         ${legacyHtml(H)}
-        <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button></div>
+        <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button>${st.daily ? "" : `<a class="btn" href="/82-0?ref=career-end" data-next="82end">${t("nx_btn")}</a>`}</div>
       </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() : dailyCta() + nextCard()) + boardHtml() + seasonRows() + logHtml();
     if (window.hlAdFill) window.hlAdFill(document.getElementById("cr-ad"));
     if (st.daily) markDaily({ name: st.name, hof: H.p });

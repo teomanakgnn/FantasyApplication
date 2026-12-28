@@ -13,6 +13,7 @@
     <p>{% for a, b, nm in f.names %}{{ nm }} ({{ a - 1 }}-{{ b if b < rows[0].season else 'now' }}){{ ' · ' if not loop.last }}{% endfor %}</p>
   </div>
 </div>
+{% set rel_from = 'franchise' %}{% include "_related.html" %}
 <div class="hx-stats">
   <div><b>{{ titles|length }}</b><span>titles</span></div>
   <div><b>{{ finals }}</b><span>Finals</span></div>

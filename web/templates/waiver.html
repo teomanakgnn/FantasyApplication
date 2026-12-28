@@ -13,6 +13,7 @@
   <h1>Waiver Wire: Best Pickups {{ wk }}</h1>
   <p>Players available in most ESPN leagues (owned in under {{ owned }}%) who are producing in 9-category leagues over the {{ windows[window][0]|lower }}. Updated {{ today.strftime('%B') }} {{ today.day }}, {{ today.year }}.</p>
 </div>
+{% set rel_from = 'waiver' %}{% include "_related.html" %}
 
 <div class="card sr-filters">
   <nav class="seg">{% for k, (label, _) in windows.items() %}<a href="{{ q(w=k) }}" rel="nofollow" class="{{ 'is-on' if k == window }}">{{ label }}</a>{% endfor %}</nav>

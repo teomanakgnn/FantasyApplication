@@ -8,6 +8,7 @@
   <h1>NBA Standings</h1>
   <p>Eastern and Western Conference tables. Seeds 1-6 go straight to the playoffs, 7-10 play in the play-in tournament. Updated {{ today.strftime('%B') }} {{ today.day }}, {{ today.year }}.</p>
 </div>
+{% set rel_from = 'standings' %}{% include "_related.html" %}
 {% if not confs %}<div class="empty">Standings could not be loaded. Try again shortly.</div>{% endif %}
 <div class="nb-confs">
 {% for c in confs %}

@@ -1,0 +1,30 @@
+{# Google'dan gelip tek sayfada kalanlar icin: sayfanin dogal devami olan 4 baglanti.
+   Kullanim: {% set rel_from = 'standings' %}{% include "_related.html" %}
+   Tiklamalar kaynak olarak "rel-<sayfa>" diye olculur (/admin/visitors). #}
+{% set REL = {
+  "standings": [("/nba/forecast", "Playoff odds", "Every team's playoff and title chances"),
+                ("/nba/scores", "Scores", "Tonight's games and last night's finals"),
+                ("/nba/teams", "Team pages", "Rosters, schedules and form"),
+                ("/82-0", "Play 82-0", "Draft a team and chase a perfect season")],
+  "injuries":  [("/waiver-wire", "Waiver wire", "Who to pick up while they are out"),
+                ("/rankings", "Player rankings", "Fantasy value for every player"),
+                ("/nba/scores", "Scores", "Tonight's games"),
+                ("/daily", "Play Mystery Player", "Guess today's NBA player")],
+  "teams":     [("/nba/standings", "Standings", "East and West tables"),
+                ("/nba/forecast", "Playoff odds", "Playoff and title chances"),
+                ("/nba/history/franchises", "Franchise history", "Every team since 1946"),
+                ("/starting-five", "Play Starting Five", "Name a famous team's lineup")],
+  "waiver":    [("/injuries", "Injury report", "Every player on the report"),
+                ("/rankings", "Player rankings", "Season and recent form"),
+                ("/trade-analyzer", "Trade analyzer", "Check a fantasy trade"),
+                ("/82-0", "Play 82-0", "Draft a team and chase a perfect season")],
+  "franchise": [("/nba/history/franchises", "All franchises", "Every team's history"),
+                ("/nba/history/dynasties", "Dynasties", "The greatest runs ever"),
+                ("/nba/history/playoffs", "Playoff history", "Every series and upset"),
+                ("/career", "Play NBA Career", "Draft night to the Hall of Fame")],
+} %}
+{% if rel_from in REL %}
+<nav class="rel-strip" aria-label="Related pages">
+  {% for href, title, sub in REL[rel_from] %}<a href="{{ href }}?ref=rel-{{ rel_from }}"><b>{{ title }}</b><span>{{ sub }}</span></a>{% endfor %}
+</nav>
+{% endif %}

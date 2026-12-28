@@ -10,6 +10,7 @@
   </div>
   <form method="post" action="/injuries/refresh" data-loading><button class="btn btn-ghost" type="submit">Refresh</button></form>
 </div>
+{% set rel_from = 'injuries' %}{% include "_related.html" %}
 
 {% if not items %}
   <div class="empty">No injury data is available right now. ESPN may be updating - try Refresh in a minute.</div>
