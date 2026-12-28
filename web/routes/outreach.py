@@ -295,8 +295,15 @@ def _share_posts():
     from services import ig_reels, instagram
     now = datetime.now(timezone.utc)
     today = now.date()
-    # Dun gecenin maclari ~06:00 UTC'de biter; ondan once bir onceki gunun gonderileri gosterilir
-    day = today if now.hour >= 9 else today - timedelta(days=1)
+    # Dun gecenin maclari ~06:00 UTC'de biter; bugunun Studio gonderisi yuklendiyse hemen o, yoksa
+    # 09:00 UTC'ye kadar bir onceki gunun gonderileri gosterilir
+    ready = False
+    if now.hour < 9:
+        try:
+            ready = bool(instagram.stored(today, "early") or ig_reels.get(today))
+        except Exception:
+            ready = False
+    day = today if now.hour >= 9 or ready else today - timedelta(days=1)
     out = []
     for slot, when in (("early", "Best around 16:00 UTC (19:00 TR, 11:00 ET)"),
                        ("late", "Best around 22:00 UTC (01:00 TR, 17:00 ET)")):
