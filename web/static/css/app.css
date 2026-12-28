@@ -436,6 +436,14 @@ h2.card-title, h3.card-title { margin-top: 0; font-size: 1.05rem; }
 .gm-r.won { color: var(--text); }
 .gm-r.won b { font-weight: 900; }
 .gm-hide { filter: blur(6px); }
+/* Telefonda skorlar ilk ekranda: basligin altinda yana kayan serit (asil liste asagida) */
+.score-strip { display: none; }
+@media (max-width: 640px) {
+  .score-strip { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 16px; padding-bottom: 4px; scrollbar-width: none; }
+  .score-strip::-webkit-scrollbar { display: none; }
+  .score-strip a { flex: 0 0 104px; display: flex; flex-direction: column; gap: 3px; padding: 7px 8px; color: inherit; text-decoration: none;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); }
+}
 @media (max-width: 640px) {
   .games.is-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
   .games.is-grid .game { padding: 7px 8px; }
