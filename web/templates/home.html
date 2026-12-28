@@ -21,7 +21,7 @@
 {% if games %}
 <nav class="score-strip" aria-label="Scores{% if resolved %}, {{ resolved.strftime('%B %d') }}{% endif %}">
   {% for g in games %}
-  <a href="{{ g.page }}">
+  <a href="{{ g.page }}?ref=rel-home-scores">
     <span class="gm-st">{{ g.tip or g.status }}</span>
     {% for side in ('away', 'home') %}{% set sc, other = (g.away_score, g.home_score) if side == 'away' else (g.home_score, g.away_score) %}
     <span class="gm-r {{ 'won' if g.final and not spoiler and (sc|int) > (other|int) }}"><img src="{{ g[side ~ '_logo'] }}" alt=""><span>{{ g[side ~ '_team'] }}</span><b class="{{ 'gm-hide' if spoiler and g.final }}">{{ sc if not g.tip }}</b></span>
