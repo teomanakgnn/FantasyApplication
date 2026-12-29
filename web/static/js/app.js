@@ -467,5 +467,40 @@
         <p>Open your browser menu (<b>⋮</b> or <b>•••</b>) and choose <b>Install app</b> or <b>Add to Home Screen</b>.</p></div>`);
   });
 
+  // Sut hucresi (5-17) ustunde yuzde kutusu: FG / 3PT / FT sutunu olan butun tablolarda, sonradan yuklenenlerde de
+  (function shotPct() {
+    let tip = null, cell = null;
+    const hide = () => { if (tip) tip.remove(); if (cell) cell.classList.remove("pct-on"); tip = cell = null; };
+    const label = (td) => {
+      const m = td.textContent.trim().match(/^(\d+(?:\.\d+)?)[-\/](\d+(?:\.\d+)?)$/);
+      const table = td.closest("table"), head = table && table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
+      const th = head && head.cells[td.cellIndex], kind = th && th.textContent.trim().toUpperCase();
+      if (!m || !["FG", "3PT", "FT"].includes(kind) || td.closest(".is-gated")) return null;
+      return +m[2] ? `${(100 * m[1] / m[2]).toFixed(1).replace(".0", "")}% ${kind}` : `No ${kind} attempts`;
+    };
+    document.addEventListener("pointerover", (e) => {
+      const td = e.target.closest && e.target.closest("td");
+      if (td && td === cell) return;
+      hide();
+      // Dokunmada satirin kendisi pencere aciyorsa kutu araya girmesin
+      const text = td && !(e.pointerType === "touch" && td.closest("tr.clickable")) && label(td);
+      if (!text) return;
+      cell = td;
+      td.classList.add("pct-on");
+      tip = document.createElement("div");
+      tip.className = "pct-tip";
+      tip.setAttribute("role", "tooltip");
+      tip.textContent = text;
+      (td.closest("dialog") || document.body).appendChild(tip);      // acik <dialog> her seyin ustunde: kutu onun icinde olmali
+      const c = td.getBoundingClientRect(), t = tip.getBoundingClientRect();
+      const x = Math.max(6, Math.min(c.left + c.width / 2 - t.width / 2, document.documentElement.clientWidth - t.width - 6));
+      const y = c.top - t.height - 4 > 4 ? c.top - t.height - 4 : c.bottom + 4;
+      tip.style.left = x - t.left + "px";
+      tip.style.top = y - t.top + "px";
+    });
+    document.documentElement.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") hide(); });
+    document.addEventListener("scroll", hide, { capture: true, passive: true });
+  })();
+
   window.HL = { $, $$, api, toast, openModal, openModalUrl, closeModal, escapeHtml, hydrate, inv, gate };
 })();

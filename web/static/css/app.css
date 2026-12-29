@@ -227,6 +227,9 @@ input[type=range] { width: 100%; accent-color: var(--brand); }
 .form-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 
 /* ==================== TABLO ==================== */
+.pct-tip { position: fixed; left: 0; top: 0; z-index: 110; pointer-events: none; white-space: nowrap; padding: 4px 8px; border-radius: 6px;
+  background: var(--brand); color: #fff; font-size: .76rem; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+td.pct-on { box-shadow: inset 0 -2px 0 var(--brand); }
 .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 .table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .table th, .table td { padding: 9px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
@@ -239,6 +242,8 @@ input[type=range] { width: 100%; accent-color: var(--brand); }
 .table tbody tr:hover { background: rgba(255, 255, 255, .025); }
 .table .l { text-align: left; }
 .table .sticky-col { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+/* Temalarin yari saydam satir rengi sabit sutunu da saydam yapiyordu: yana kaydirinca rakamlar ismin altindan gorunuyordu */
+.table td.sticky-col { background-image: linear-gradient(var(--surface), var(--surface)) !important; }
 .table th.sticky-col { z-index: 2; background: var(--surface-2); }
 .table tr.clickable { cursor: pointer; }
 .table .score { font-weight: 800; color: var(--good); }

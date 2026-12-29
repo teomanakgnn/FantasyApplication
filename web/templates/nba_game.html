@@ -49,10 +49,10 @@
 <section class="card" style="margin-top:12px">
   <h2 class="card-title">{{ t.name }} box score <span class="dim small">· tap a column to sort</span></h2>
   <div class="table-wrap"><table class="table small nb-box">
-    <thead><tr><th class="l sticky-col sortable" data-first="asc">Player</th>{% for c in ('MIN', 'PTS', 'REB', 'OREB', 'AST', 'STL', 'BLK', 'TO', 'FG', '3PT', 'FT', 'PF', '+/-', 'FP') %}<th class="sortable">{{ c }}</th>{% endfor %}</tr></thead>
+    <thead><tr><th class="l sticky-col sortable" data-first="asc">Player</th>{% for c in ('MIN', 'PTS', 'REB', 'AST', 'STL', 'BLK', 'TO', 'FG', '3PT', 'FT', 'PF', '+/-', 'FP') %}<th class="sortable">{{ c }}</th>{% endfor %}</tr></thead>
     <tbody>{% for r in rows %}{% set locked = open_ids is not none and (r.ID or r.PLAYER)|string not in open_ids %}<tr class="{{ 'is-gated hl-gated' if locked }}">
       <td class="l sticky-col" data-v="{{ r.PLAYER }}"><span class="pface"><img src="{{ face(r.ID) }}" alt="" loading="lazy" onerror="this.onerror=null;this.src='/static/img/player.svg'"></span>{% if r.ID and not locked %}<a href="#" class="player-name pc-link" data-modal-url="/api/player-card/{{ g.id }}/{{ r.ID }}?final={{ 1 if g.final else 0 }}">{{ r.PLAYER }}</a>{% else %}{{ r.PLAYER }}{% endif %}{% set sl = player_slug(r.PLAYER) %}{% if sl %} <a class="nb-plink" href="/players/{{ sl }}" title="{{ r.PLAYER }} stats and game log">›</a>{% endif %}</td>
-      <td>{{ r.MIN }}</td><td><b>{{ r.PTS }}</b></td><td>{{ r.REB }}</td><td>{{ r.OREB if r.OREB is defined else '-' }}</td><td>{{ r.AST }}</td><td>{{ r.STL }}</td><td>{{ r.BLK }}</td><td>{{ r.TO }}</td>
+      <td>{{ r.MIN }}</td><td><b>{{ r.PTS }}</b></td><td>{{ r.REB }}</td><td>{{ r.AST }}</td><td>{{ r.STL }}</td><td>{{ r.BLK }}</td><td>{{ r.TO }}</td>
       <td data-v="{{ r.FGM }}.{{ '%03d'|format(r.FGA|int) }}">{{ r.FGM }}-{{ r.FGA }}</td><td data-v="{{ r['3Pts'] }}.{{ '%03d'|format(r['3PTA']|int) }}">{{ r['3Pts'] }}-{{ r['3PTA'] }}</td><td data-v="{{ r.FTM }}.{{ '%03d'|format(r.FTA|int) }}">{{ r.FTM }}-{{ r.FTA }}</td><td>{{ r.PF }}</td><td>{{ r['+/-'] }}</td><td><b>{{ r.FP }}</b></td>
     </tr>{% endfor %}</tbody>
   </table></div>
