@@ -66,6 +66,18 @@ def _board_info():
     return board, info
 
 
+def _roster_info():
+    """Isim -> kimlik, takim, mevki (guncel NBA kadrolari): draft havuzunda olmayan oyuncular icin."""
+    from services.espn_api import get_current_team_rosters
+    try:
+        rosters = get_current_team_rosters() or {}
+    except Exception as exc:
+        print(f"roster info failed: {exc}")
+        return {}
+    return {_norm(name): {"id": str(r.get("id") or ""), "team": r.get("team") or "", "pos": r.get("pos") or ""}
+            for name, r in rosters.items() if isinstance(r, dict)}
+
+
 def _raw(basis):
     board, _ = _board_info()
     if basis == "proj":
@@ -139,9 +151,13 @@ def players(basis="proj"):
     df = df[df["gp"] > 0].reset_index(drop=True) if basis != "proj" else df
     z = _zscores(df)
     _, info = _board_info()
+    roster = _roster_info()
     out = []
     for i, r in df.iterrows():
         meta = info.get(_norm(r["name"]), {})
+        if not meta.get("id"):
+            # Draft edilmemis ama oynayan oyuncu: bos kalan alanlar kadrodan (sayfasi fotografsiz ve mac kayitsiz kaliyordu)
+            meta = {**roster.get(_norm(r["name"]), {}), **{k: v for k, v in meta.items() if v}}
         out.append({
             "id": meta.get("id", ""), "name": r["name"], "team": meta.get("team", ""), "pos": meta.get("pos", ""),
             "injury": meta.get("injury", "ACTIVE"), "gp": int(round(float(r["gp"] or 0))),

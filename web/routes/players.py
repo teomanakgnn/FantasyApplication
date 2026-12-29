@@ -13,10 +13,10 @@ POSITIONS = {"": "All", "G": "Guards", "F": "Forwards", "C": "Centers"}
 
 
 def _group(pos):
-    pos = pos or ""
-    if "C" in pos:
+    parts = (pos or "").split("/")
+    if "C" in parts:
         return "C"
-    return "G" if ("PG" in pos or "SG" in pos) and "PF" not in pos else "F"
+    return "G" if {"PG", "SG", "G"} & set(parts) and "PF" not in parts else "F"
 
 
 @router.get("/rankings")
@@ -56,7 +56,8 @@ def player(request: Request, slug: str):
     try:
         from services.nba_pages import player_log
         from services.nba_season import get_current_season_year
-        log = player_log(str(p["id"]), get_current_season_year())
+        if p["id"]:
+            log = player_log(str(p["id"]), get_current_season_year())
     except Exception as exc:
         print(f"game log failed for {slug}: {exc}")
     return render(request, "player.html", active="rankings", p=p, cats=CATS, outlook=pp.outlook(p), log=log,
