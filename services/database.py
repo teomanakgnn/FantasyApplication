@@ -80,6 +80,10 @@ def _public_user(row):
     return user
 
 
+# Site ici baglanti etiketleri (?ref=...): tiklama sayilir, ziyaretcinin geldigi kaynak sayilmaz
+INTERNAL_REF = r'^(rel-.*|career-(next|daily|end))$'
+
+
 class Database:
     """Uygulamanin tek veritabani giris noktasi."""
 
@@ -1135,18 +1139,32 @@ class Database:
         masaustu tarayicilar saatlerce sayfa geziyor. Elenenler: veri merkezi agirlikli
         ulkeler, Avrupa'dan masaustu tarama, 40+ sayfa, 6+ saate yayilan masaustu ve
         kaynaksiz tek sayfa. Tahmindir: o ulkelerdeki gercek masaustu kullanicilari da duser.
+
+        Ic baglanti etiketleri (rel-*, career-next/daily/end) kaynak sayilmaz: bot etiketli adresi
+        dogrudan acinca tek sayfayla gercek gorunuyordu. Dagitik tarayici (28.12.2026: 40 dakikada
+        115 "ziyaretci", hepsi baska sayfadan, 55 ulke) tek tek bakinca insana benziyor; toplu
+        elenir: ayni 10 dakikada kaynaksiz 12+ kisi, 8+ ulke, girislerin %90'i farkli ic sayfa.
+        Gercek kalabalik ayni linkten gelir, bu kurala takilmaz.
         """
         return f"""WITH raw AS (SELECT DATE(ts) AS day, visitor, COUNT(*) AS n, bool_or(device = 'mobile') AS mob,
-                            MIN(country_name) AS cn, MAX(country) AS iso, (array_agg(source ORDER BY ts))[1] AS fsrc,
+                            MIN(country_name) AS cn, MAX(country) AS iso,
+                            (array_agg(CASE WHEN source ~ '{INTERNAL_REF}' THEN '' ELSE source END ORDER BY ts))[1] AS fsrc,
+                            FLOOR(EXTRACT(EPOCH FROM MIN(ts)) / 600) AS slot, (array_agg(path ORDER BY ts))[1] AS entry,
                             EXTRACT(EPOCH FROM MAX(ts) - MIN(ts)) AS secs
                             , (array_agg(theme ORDER BY ts DESC))[1] AS theme
                      FROM page_views WHERE {where} GROUP BY 1, 2),
-             v AS (SELECT *, COALESCE(
+             ok AS (SELECT *, COALESCE(
                        COALESCE(cn, '') NOT IN ('Singapore', 'Hong Kong', 'China', 'Vietnam', 'Panama')
                        AND NOT (NOT mob AND cn IN ('France', 'Germany', 'Poland', 'Andorra', 'The Netherlands'))
                        AND n <= 40 AND NOT (NOT mob AND secs > 21600)
-                       AND (n >= 2 OR COALESCE(fsrc, '') <> ''), FALSE) AS is_real
-                   FROM raw)"""
+                       AND (n >= 2 OR COALESCE(fsrc, '') <> ''), FALSE) AS passed,
+                       COALESCE(fsrc, '') = '' AND entry ~ '^/(players|nba)/' AS deep
+                   FROM raw),
+             swarm AS (SELECT slot FROM ok WHERE passed AND deep GROUP BY slot
+                       HAVING COUNT(*) >= 12 AND COUNT(DISTINCT cn) >= 8 AND COUNT(DISTINCT entry) >= 0.9 * COUNT(*)),
+             v AS (SELECT day, visitor, n, mob, cn, iso, fsrc, secs, theme,
+                          passed AND NOT (deep AND slot IN (SELECT slot FROM swarm)) AS is_real
+                   FROM ok)"""
 
     def visitor_report(self, days):
         """Yonetici paneli: son N takvim gunu (bugun dahil); listeler yalnizca gercek ziyaretciler."""

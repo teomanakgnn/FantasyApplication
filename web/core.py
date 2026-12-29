@@ -25,7 +25,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 import config
-from services.database import db
+from services.database import INTERNAL_REF, db
 
 WEB_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(WEB_DIR / "templates"))
@@ -294,6 +294,8 @@ def remember_source(request: Request, response):
     ?code=XYZ ile gelen davet kodu da kayit formuna tasinir.
     """
     q = request.query_params
+    # Site ici baglanti etiketi (rel-home-scores...) bir kanal degil: yazilirsa gercek kaynak kaybolur
+    ref = q.get("ref") if not re.match(INTERNAL_REF, (q.get("ref") or "").lower()) else None
     inv = re.sub(r"[^a-z0-9]", "", (q.get("inv") or "").lower())[:12]
     if inv and not request.cookies.get(INVITE_COOKIE):
         response.set_cookie(INVITE_COOKIE, inv, max_age=60 * 86400, httponly=True,
@@ -306,9 +308,9 @@ def remember_source(request: Request, response):
         return
     source = None
     if inv:
-        source = f"friend-invite/{_clean(q.get('ref'))}" if q.get("ref") else "friend-invite"
-    elif q.get("utm_source") or q.get("ref"):
-        parts = [q.get("utm_source") or q.get("ref"), q.get("utm_medium"), q.get("utm_campaign")]
+        source = f"friend-invite/{_clean(ref)}" if ref else "friend-invite"
+    elif q.get("utm_source") or ref:
+        parts = [q.get("utm_source") or ref, q.get("utm_medium"), q.get("utm_campaign")]
         source = "/".join(_clean(x) for x in parts if _clean(x))
     else:
         referer = request.headers.get("referer") or ""
