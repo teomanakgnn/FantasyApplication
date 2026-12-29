@@ -10,7 +10,7 @@
 </div>
 
 <div class="card sr-filters">
-  <label class="sr-search"><input class="input" id="sr-q" aria-label="Search players" type="search" placeholder="Search a player or team (e.g. Jokic, BOS)" autocomplete="off" spellcheck="false"></label>
+  <label class="sr-search"><input class="input" id="sr-q" aria-label="Search players" type="search" placeholder="Search a player or team" autocomplete="off" spellcheck="false"></label>
   <nav class="seg" aria-label="Period">{% for k, label in periods.items() %}<a href="{{ link(period=k) }}" class="{{ 'is-on' if k == period }}">{{ label }}</a>{% endfor %}</nav>
   <nav class="seg" aria-label="Position">{% for k, label in positions.items() %}<a href="{{ link(pos=k) }}" class="{{ 'is-on' if k == pos }}">{{ label }}</a>{% endfor %}</nav>
   <nav class="seg" aria-label="Build">

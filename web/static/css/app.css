@@ -608,6 +608,8 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
   .chat-fab { padding: 7px 11px 7px 9px; font-size: .74rem; } }
 /* Cerez kutusu acikken dugmeler kutunun ustunde durur; genis ekranda zaten yan yanalar */
 @media (max-width: 1300px) { .consent-on .dock { bottom: calc(20px + var(--consent-h, 120px) + env(safe-area-inset-bottom)); } }
+/* Telefonda yukari alinan dugmeler sayfanin ana butonuna biniyordu (82-0): cerez kararina kadar gizli; menuden acilan tema listesi haric */
+@media (max-width: 640px) { .consent-on .dock:not(:has(details[open])) { display: none; } }
 .chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 95; width: min(100vw, 380px); display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow); }
 .chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid var(--line);
