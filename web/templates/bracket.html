@@ -7,6 +7,7 @@
   <h1>{{ year }} NBA Playoff Bracket</h1>
   <p>Pick every series, then download your bracket or share the link. {% if live %}Seeds follow the current <a href="/nba/standings">NBA standings</a>.{% else %}Seeds follow the {{ season }} Las Vegas win totals until real standings exist.{% endif %}</p>
 </div>
+{% set rel_from = 'bracket' %}{% include "_related.html" %}
 
 <div class="row" style="margin-bottom:14px">
   <button class="btn btn-primary" id="br-download">Download image</button>
