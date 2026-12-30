@@ -270,7 +270,7 @@ td.pct-on { box-shadow: inset 0 -2px 0 var(--brand); }
   .modal { margin: auto 0 0; max-width: 100vw; }
   .modal-inner { border-radius: 18px 18px 0 0; padding: 20px 14px calc(20px + env(safe-area-inset-bottom)); max-height: 92dvh; }
 }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 100; background: #1E2637; border: 1px solid var(--line-strong); color: var(--text); padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: .9rem; transition: opacity .2s, transform .2s; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 100; background: #1E2637; border: 1px solid var(--line-strong); color: #F3F5FA; padding: 11px 16px; border-radius: 12px; font-weight: 600; font-size: .9rem; transition: opacity .2s, transform .2s; box-shadow: var(--shadow); max-width: calc(100vw - 32px); }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .toast.is-error { border-color: rgba(239, 100, 100, .5); }
 

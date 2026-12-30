@@ -96,7 +96,9 @@
   }
 
   // =============== GUNLUK GRID ===============
+  let session = 0;                     // yeni grid'e gecince eskisinin gec gelen cevabi ekrani ezmesin
   function daily(practice) {
+    const sid = ++session;
     const g = practice || D.daily;
     const isDaily = !practice;
     let st = isDaily ? load(KEY, null) : null;
@@ -151,6 +153,7 @@
     }
 
     function render() {
+      if (sid !== session) return;
       const score = st.cells.filter(Boolean).length;
       const top = `<div class="gr-status"><span>${isDaily ? `Grid #${D.puzzle}` : "Practice grid"}</span>
         <b>${st.done ? `${score}/9` : `${st.left} guess${st.left === 1 ? "" : "es"} left`}${hasRarity() ? ` · rarity ${rarity()}` : ""}</b></div>
@@ -172,7 +175,7 @@
           <div class="gr-actions">${isDaily ? '<button class="btn btn-primary" id="gr-share">Share result</button>' : ""}
           <button class="btn" id="gr-new">${isDaily ? "Play a random grid" : "Another random grid"}</button>
           ${isDaily ? `<span class="small dim">Next grid in ${Math.max(1, Math.round((D.next_in || 0) / 3600))}h</span>` : '<button class="btn btn-ghost" id="gr-back">Back to today\'s grid</button>'}</div></div>` : `
-        <div class="gr-actions">${isDaily ? '<button class="btn btn-ghost" id="gr-new">Random grid</button>' : '<button class="btn btn-ghost" id="gr-back">Back to today\'s grid</button>'}
+        <div class="gr-actions">${isDaily ? '<button class="btn btn-ghost" id="gr-new">Random grid</button>' : '<button class="btn" id="gr-new">New grid</button><button class="btn btn-ghost" id="gr-back">Back to today\'s grid</button>'}
         <button class="btn btn-ghost" id="gr-give">Give up</button></div>`;
       app.innerHTML = top + html + wrong + done;
     }
@@ -193,8 +196,11 @@
         if (navigator.share && matchMedia("(pointer: coarse)").matches) { try { await navigator.share({ text }); return; } catch (err) { if (err.name === "AbortError") return; } }
         try { await navigator.clipboard.writeText(text); toast("Result copied."); } catch (err) { window.prompt("Copy:", text); }
       }
-      if (e.target.closest("#gr-new")) {
-        try { const ng = await api("/api/grid/new"); daily(ng); } catch (err) { toast(err.message, true); }
+      const nb = e.target.closest("#gr-new");
+      if (nb && !nb.disabled) {
+        nb.disabled = true;
+        try { const ng = await api("/api/grid/new"); if (sid === session) daily(ng); }
+        catch (err) { nb.disabled = false; toast(err.message, true); }
       }
       if (e.target.closest("#gr-back")) daily();
       if (e.target.closest("#gr-give") && confirm("End this grid and see the answers?")) finish();
@@ -397,6 +403,7 @@
   const go = (m) => {
     nav.querySelectorAll("button").forEach((b) => b.classList.toggle("is-on", b.dataset.mode === m));
     app.onclick = null; app.onchange = null; app.onsubmit = null;
+    session += 1;
     modes[m]();
     history.replaceState(null, "", m === "daily" ? "/grid" : `/grid#${m}`);
   };

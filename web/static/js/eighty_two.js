@@ -113,6 +113,15 @@
     } catch (err) { toast(err.message, true); }
   }
 
+  // Kadroyu bitirmeden bastan: gunluk oyun ayni bes cevirmeyle (herkeste ayni), rastgele oyun yeni takimlarla
+  function restart(btn) {
+    if (!st.daily) { btn.disabled = true; return start(false).finally(() => { btn.disabled = false; }); }
+    if (filled() && !confirm("Clear your lineup and start today's challenge again? You get the same five spins.")) return;
+    Object.assign(st, { choice: {}, rr: { team: 1, year: 1 }, spin: 0, lineup: {}, done: false });
+    selected = null; persist();
+    spinAnim();
+  }
+
   // ---------------- kort ----------------
   const SPOT = { PG: [50, 80], SG: [84, 62], SF: [16, 62], PF: [30, 30], C: [68, 26] };
   function courtHtml(reveal) {
@@ -161,7 +170,7 @@
         <span class="chip">${ROOM ? "Friend room" : st.daily ? `#${data.puzzle}` : "Random"} · ${modeText()}</span>
         <span class="chip">Spin ${Math.min(st.spin + 1, C.spins)} / ${C.spins}</span>
         <span class="ez-pips">${C.slots.map((s) => `<i class="${st.lineup[s] ? "on" : ""}">${s}</i>`).join("")}</span>
-        ${ROOM ? `<span class="chip ez-clock" id="ez-clock">${clockText()}</span>` : '<button class="btn btn-sm btn-ghost" type="button" data-menu>Change mode</button>'}
+        ${ROOM ? `<span class="chip ez-clock" id="ez-clock">${clockText()}</span>` : `<button class="btn btn-sm" type="button" data-restart ${animating ? "disabled" : ""}>Start over</button><button class="btn btn-sm btn-ghost" type="button" data-menu>Change mode</button>`}
       </div>
       <div class="ez-grid ${ROOM ? "ez-grid-room" : ""}">
         <div>${ROOM ? vs(courtHtml(false)) : courtHtml(false)}
@@ -277,6 +286,8 @@
     if (e.target.closest("[data-menu]")) { selected = null; return picker(); }
     if (e.target.closest("[data-roomstart]")) { if (window.HL82Room) window.HL82Room.start(); return; }
     if (animating || (ROOM && (!st || st.done || !st.begun))) return;
+    const again = e.target.closest("[data-restart]");
+    if (again) { if (!again.disabled) restart(again); return; }
     const p = e.target.closest("[data-pid]");
     if (p && !p.disabled) {
       const pl = current().players.find((x) => x.id === p.dataset.pid);
