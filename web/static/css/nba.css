@@ -259,7 +259,7 @@
 .g65-safe .g65-prog i { background: var(--good); }
 .g65-out .g65-prog i { background: var(--muted); }
 @media (max-width: 560px) {
-  .fc-bar { grid-template-columns: 110px 1fr 44px; gap: 8px; }
+  .fc-bar { grid-template-columns: 130px 1fr 44px; gap: 8px; }
   .g65-prog-h, .g65-prog-c, .g65 td small { display: none; }
   .g65 th:nth-child(2), .g65 td:nth-child(2) { display: none; }
   .g65 td:first-child { white-space: normal; }
