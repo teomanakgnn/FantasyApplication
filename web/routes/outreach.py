@@ -182,6 +182,17 @@ def instagram_reel(request: Request, day: str):
     return Response(reel["video"], media_type="video/mp4", headers={"Cache-Control": "public, max-age=3600"})
 
 
+@router.get("/api/ig/status")
+def instagram_status():
+    """Bugunun hangi parcalari henuz yuklenmedi: reels.yml her tetikte once buna bakar, tamamsa cizmez."""
+    from services import ig_reels, instagram
+    day = instagram.utc_today()
+    missing = [s for s in instagram.SLOTS if not instagram.has_render(day, s)]
+    if not ig_reels.get(day):
+        missing.append("reel")
+    return {"day": day.isoformat(), "missing": missing}
+
+
 @router.post("/api/ig/reel")
 async def instagram_reel_upload(request: Request):
     """GitHub Actions'in urettigi reel'i al (gizli anahtarla)."""

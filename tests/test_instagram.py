@@ -77,7 +77,10 @@ def test_tick_window_and_pause(fake):
     ig.tick(datetime(2026, 12, 21, 15, 59, tzinfo=timezone.utc))
     assert fake.calls == []
     ig.tick(datetime(2026, 12, 21, 16, 5, tzinfo=timezone.utc))
-    ig.tick(datetime(2026, 12, 21, 22, 5, tzinfo=timezone.utc))
+    assert fake.calls == []                                              # Studio gorseli yok: eski cizimle gitme, bekle
+    fake.db.s[f"ig_render:{DAY}:early"] = "{}"
+    ig.tick(datetime(2026, 12, 21, 16, 10, tzinfo=timezone.utc))
+    ig.tick(datetime(2026, 12, 21, 23, 5, tzinfo=timezone.utc))          # bekleme doldu: yedek cizimle gider
     assert fake.calls == [(DAY, "early"), (DAY, "late")]
     ig.tick(datetime(2026, 12, 22, 19, 30, tzinfo=timezone.utc))         # pencere (3 saat) gecti
     assert len(fake.calls) == 2
@@ -85,6 +88,25 @@ def test_tick_window_and_pause(fake):
     ig.tick(datetime(2026, 12, 22, 22, 31, tzinfo=timezone.utc))
     assert len(fake.calls) == 2
     assert [h["slot"] for h in ig.recent_log()] == ["late", "early"]
+
+
+def test_todays_old_drawing_hidden_until_studio(fake, monkeypatch):
+    """GitHub isi gecikince paylasim sayfasi eski cizimi gosteriyordu: gorsel gelene kadar None."""
+    import base64
+    from fastapi.testclient import TestClient
+    from services import ig_reels
+    from web.app import app
+    monkeypatch.setattr(ig_reels, "get", lambda day: None)
+    monkeypatch.setattr(ig, "_make", lambda *a, **k: {"kind": "x", "title": "Old", "images": [b"old"], "caption": ""})
+    ig._BUILT.clear()
+    day = ig.utc_today() + timedelta(days=1)                             # saati ne olursa olsun bekleme suresinde
+    monkeypatch.setattr(ig, "utc_today", lambda: day)
+    assert ig.build(day, "early") is None
+    assert TestClient(app).get("/api/ig/status").json() == {"day": day.isoformat(), "missing": ["early", "late", "reel"]}
+    ig.store_render(day, "early", "recap", "New", "c", [b"new"])
+    assert ig.build(day, "early")["title"] == "New"
+    assert TestClient(app).get("/api/ig/status").json()["missing"] == ["late", "reel"]
+    ig._BUILT.clear()
 
 
 def test_no_token_no_posts(fake):

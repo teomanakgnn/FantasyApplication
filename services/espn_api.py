@@ -1,3 +1,5 @@
+import threading
+
 import requests
 from datetime import datetime, timedelta
 from services.cache import cache_data
@@ -209,6 +211,9 @@ def _game_state(data):
 # (yalniz ilk besler) 24 saat kaldi.
 _FINAL_CACHE = {}
 _FINAL_TTL = 86400
+# Donem siralamasi kutu skorlari 10+ is parcacigiyla ceker; biri en eski kaydi ararken digeri
+# yazinca "dictionary keys changed during iteration" ile sayfa dusuyordu.
+_FINAL_LOCK = threading.Lock()
 
 
 def _cached_if_final(kind, game_id, fetch):
@@ -223,11 +228,13 @@ def _cached_if_final(kind, game_id, fetch):
         # Botlar eski mac sayfalarini tek tek geziyor: 2000 macin sut verisi bellegi
         # dolduruyordu. Suresi dolanlar atilir, ust sinir 400.
         now = _time.time()
-        for k in [k for k, v in list(_FINAL_CACHE.items()) if now - v[0] >= _FINAL_TTL]:
-            _FINAL_CACHE.pop(k, None)
-        while len(_FINAL_CACHE) >= 400:
-            _FINAL_CACHE.pop(min(_FINAL_CACHE, key=lambda k: _FINAL_CACHE[k][0]), None)
-        _FINAL_CACHE[key] = (_time.time(), _copy.deepcopy(value))
+        saved = _copy.deepcopy(value)
+        with _FINAL_LOCK:
+            for k in [k for k, v in _FINAL_CACHE.items() if now - v[0] >= _FINAL_TTL]:
+                _FINAL_CACHE.pop(k, None)
+            while len(_FINAL_CACHE) >= 400:
+                _FINAL_CACHE.pop(min(_FINAL_CACHE, key=lambda k: _FINAL_CACHE[k][0]), None)
+            _FINAL_CACHE[key] = (now, saved)
     return value
 
 

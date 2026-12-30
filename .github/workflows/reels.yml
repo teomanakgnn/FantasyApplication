@@ -3,11 +3,17 @@ name: reels
 # Gunun Instagram gonderileri (early, late) ve reel'i: HoopLife Studio ile burada cizilir (sitenin
 # sunucusunu yormasin), siteye yuklenir.
 # Elle de calistirilabilir; onizlemeler her calismada artifact olarak da saklanir.
-# GitHub zamanlanmis isleri saatlerce geciktirebiliyor (10:15 icin ~17:00'de basliyordu):
-# 06:30 UTC'de istenir; ABD'nin en gec maci bile 06:00'da bitmis olur.
+# GitHub zamanlanmis isleri saatlerce geciktiriyor ya da atliyor (06:30 icin 15:20'de basladi; o sirada
+# sayfa eski cizimi gosteriyordu). Tek saate guvenilmez: gun boyu saatlik istenir, ayrica uptime ve
+# yayin (tests) bitince de tetiklenir. Ilk adim siteye sorar; gonderiler yuklendiyse is saniyeler icinde
+# biter. ABD'nin en gec maci 06:00 UTC'de bitmis olur, 06:30'dan once cizilmez.
 on:
   schedule:
-    - cron: "30 6 * * *"
+    - cron: "37 6-20 * * *"
+  workflow_run:
+    workflows: [uptime, tests]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       day:
@@ -17,24 +23,39 @@ on:
 jobs:
   reel:
     # ubuntu-latest 26.04'e gecti; Playwright 1.57 orada Chromium kuramiyor.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     concurrency: reels
     steps:
+      - name: Is anything missing today?
+        id: need
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "draw=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$(date -u +%H%M)" -lt 0630 ]; then echo "too early"; exit 0; fi
+          missing=$(curl -s --max-time 30 --retry 3 https://app.hooplifenba.com/api/ig/status | jq -r '.missing | join(",")' || echo "early,late,reel")
+          echo "missing: ${missing:-none}"
+          if [ -n "$missing" ]; then echo "draw=true" >> "$GITHUB_OUTPUT"; echo "only=$missing" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.need.outputs.draw == 'true'
       - uses: actions/setup-python@v5
+        if: steps.need.outputs.draw == 'true'
         with:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt -r requirements-studio.txt
+        if: steps.need.outputs.draw == 'true'
       - run: python -m playwright install --with-deps chromium
+        if: steps.need.outputs.draw == 'true'
       - name: Draw and upload today's posts and reel
-        run: python scripts/make_studio.py --save studio_out ${{ github.event.inputs.day && format('--day {0}', github.event.inputs.day) || '' }}
+        if: steps.need.outputs.draw == 'true'
+        run: python scripts/make_studio.py --save studio_out --only "$ONLY" ${{ github.event.inputs.day && format('--day {0}', github.event.inputs.day) || '' }}
         env:
+          ONLY: ${{ steps.need.outputs.only }}
           IG_SHARE_KEY: ${{ secrets.IG_SHARE_KEY }}
           SKIP_WARMUP: "1"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.need.outputs.draw == 'true'
         with:
           name: studio-${{ github.run_id }}
           path: studio_out/

@@ -37,6 +37,7 @@ WEEK = {0: ("recap", "slate"), 1: ("night", "stat"), 2: ("recap", "duel"), 3: ("
         4: ("night", "stat"), 5: ("odds", "duel"), 6: ("hotcold", "odds")}
 FALLBACK = ["stat", "duel", "odds", "hotcold"]
 WINDOW_H = 3                       # slot saatinden sonra bu kadar saat icinde gonderilir (makine yeniden baslarsa)
+STUDIO_WAIT_H = 1                  # Studio gorseli gelmediyse eski cizime dusmeden once slottan sonra beklenen sure
 MAX_TRIES = 3
 REFRESH_DAYS = 6
 
@@ -94,6 +95,20 @@ def stored(day, slot):
         return None
 
 
+def waiting(day, slot, now=None):
+    """Studio gorseli henuz yuklenmedi ama hala bekleniyor mu? GitHub zamanlanmis isi saatlerce geciktirince
+    sayfa ve otomatik gonderi eski cizime dusuyordu; eski cizim artik yalnizca slottan STUDIO_WAIT_H sonra."""
+    h, m = SLOTS[slot]
+    at = datetime(day.year, day.month, day.day, h, m, tzinfo=timezone.utc)
+    if (now or datetime.now(timezone.utc)) >= at + timedelta(hours=STUDIO_WAIT_H):
+        return False
+    return not has_render(day, slot)
+
+
+def has_render(day, slot):
+    return bool(db.available and db.setting(f"ig_render:{day.isoformat()}:{slot}"))
+
+
 def store_render(day, slot, kind, title, caption, images):
     """Studio gonderisini kaydet (scripts/make_studio.py -> /api/ig/post); eski cizimin onune gecer."""
     import base64
@@ -108,7 +123,7 @@ def store_render(day, slot, kind, title, caption, images):
 
 def build(day, slot):
     """{kind, title, images [JPEG], caption} ya da None. Bellekte tutulur (dun gecenin verisi degismez).
-    Once Studio tasarimi (Actions yukler), yoksa eski Pillow cizimi."""
+    Once Studio tasarimi (Actions yukler); beklenen sure dolduysa eski Pillow cizimi."""
     key = (day, slot)
     with _LOCK:
         hit = _BUILT.get(key)
@@ -123,6 +138,8 @@ def build(day, slot):
         with _LOCK:
             _BUILT[key] = (time.time(), post)
         return post
+    if waiting(day, slot):
+        return None                                       # onbellege yazma: yukleme gelince hemen gorunsun
     kind = kind_for(day, slot)
     try:
         post = _make(kind, day)
@@ -385,7 +402,7 @@ def tick(now=None):
         print(f"instagram refresh error: {exc}")
     for slot, (h, m) in SLOTS.items():
         at = now.replace(hour=h, minute=m, second=0, microsecond=0)
-        if at <= now < at + timedelta(hours=WINDOW_H):
+        if at <= now < at + timedelta(hours=WINDOW_H) and not waiting(at.date(), slot, now):
             run_slot(at.date(), slot)
 
 

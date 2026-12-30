@@ -72,10 +72,11 @@ def cache_data(ttl=None, show_spinner=None, copy_result=True, max_entries=256, s
                 value = func(*args, **kwargs)
                 if skip_empty and _empty(value):
                     return value
-                if len(store) >= max_entries:
-                    oldest = min(store, key=lambda k: store[k][0])
-                    store.pop(oldest, None)
-                store[key] = (time.time(), value)
+                with guard:      # farkli anahtarlar ayni anda yazar: arama sirasinda sozluk degismesin
+                    if len(store) >= max_entries:
+                        oldest = min(store, key=lambda k: store[k][0])
+                        store.pop(oldest, None)
+                    store[key] = (time.time(), value)
                 if time.time() - swept[0] > 60:
                     sweep()
                 return copy.deepcopy(value) if copy_result else value
@@ -87,16 +88,17 @@ def cache_data(ttl=None, show_spinner=None, copy_result=True, max_entries=256, s
             suresi dolan kayit, yerine yenisi gelene kadar bellekte kaliyordu (botlarin
             bir kez actigi her oyuncu/mac sayfasinin verisi saatlerce)."""
             swept[0] = time.time()
-            if ttl is not None:
-                cutoff = time.time() - ttl
-                for k in [k for k, v in list(store.items()) if v[0] < cutoff]:
-                    store.pop(k, None)
             with guard:
+                if ttl is not None:
+                    cutoff = time.time() - ttl
+                    for k in [k for k, v in store.items() if v[0] < cutoff]:
+                        store.pop(k, None)
                 for k in [k for k, lk in locks.items() if k not in store and not lk.locked()]:
                     locks.pop(k, None)
 
         def clear():
-            store.clear()
+            with guard:
+                store.clear()
 
         inner.clear = clear
         inner.sweep = sweep
