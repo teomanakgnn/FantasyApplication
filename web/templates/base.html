@@ -36,6 +36,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="preconnect" href="https://a.espncdn.com">
+  <script>
+    // ESPN takim logosu gelmezse kirik simge yerine yer tutucu (sonradan eklenen resimlerde de). error olayi yukari cikmaz: yakalama asamasi sart
+    document.addEventListener("error", function (e) {
+      var i = e.target;
+      if (i && i.tagName === "IMG" && !i.hasAttribute("onerror") && /\/teamlogos\//.test(i.src)) i.src = "/static/img/team.svg";
+    }, true);
+  </script>
   <link rel="stylesheet" href="/static/css/app.css?v={{ asset_version }}">
   <script type="application/ld+json">{{ {"@context": "https://schema.org", "@graph": [
     {"@type": "WebSite", "name": "HoopLife NBA", "url": site_url ~ "/", "description": "NBA scores, box scores with shot charts, standings, player stats and game logs, fantasy basketball rankings and trade analyzer, injury report and daily NBA games."},
