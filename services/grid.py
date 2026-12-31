@@ -1,7 +1,8 @@
 """
 3x3 Grid: solda 3, ustte 3 kategori (takim, odul, istatistik). Her hucreye iki
 kategoriyi birden saglayan bir oyuncu yazilir. Veri: services/grid.json
-(scripts/build_grid.py; 1985-86'dan bu yana NBA'de oynamis herkes).
+(scripts/build_grid.py; 1985-86'dan bu yana NBA'de oynamis herkes). "x" isaretli az bilinenler
+cevap olarak gecerlidir ama grid kurulurken sayilmaz.
 
 Modlar: gunluk grid (herkese ayni, 9 tahmin hakki), bota karsi XOX ve
 arkadasa karsi canli XOX (web/routes/grid.py). Cevaplar hep sunucuda kontrol edilir.
@@ -27,7 +28,7 @@ def data():
         d = json.load(fh)
     for pid, p in d["players"].items():
         p["id"] = pid
-        p["t"] = set(p["t"])
+        p["t"] = set(p["t"]) | set(p.get("t2") or ())
         # Taninirlik: bot ve "en bilinen cevaplar" icin
         p["fame"] = 4 * p["as"] + 2 * p["ring"] + p["c"].get("gp", 0) / 120 + p["yrs"] / 3 + 3 * sum(p["aw"].values())
     return d
@@ -94,6 +95,12 @@ def _clash(a, b):
     return a == b or any(a in g and b in g for g in OVERLAP)
 
 
+def _well_known(p, a, b):
+    """Grid kurulurken sayilan cevap: taninan oyuncu ve sonradan eklenen takim (t2) uzerinden degil.
+    Boylece havuz genisleyince eski tohumlar ayni grid'i verir."""
+    return not p.get("x") and not any(k == "t" + t for t in p.get("t2") or () for k in (a, b))
+
+
 def build(seed, min_answers=MIN_ANSWERS):
     """Satir ve sutun kategorileri; her hucrede en az min_answers cevap. Tohumla ayni grid."""
     rng = random.Random(str(seed))
@@ -110,9 +117,12 @@ def build(seed, min_answers=MIN_ANSWERS):
             continue
         if any(_clash(a, b) for a in keys for b in keys if a != b):
             continue
-        counts = [[len(answers(r, c)) for c in cols] for r in rows]
-        if min(min(x) for x in counts) < min_answers:
+        found = [[answers(r, c) for c in cols] for r in rows]
+        # Yalnizca taninan oyuncular (82-0 havuzu) sayilir: her karede bilinebilir cevap olsun
+        if min(sum(_well_known(p, r, c) for p in found[i][j])
+               for i, r in enumerate(rows) for j, c in enumerate(cols)) < min_answers:
             continue
+        counts = [[len(ps) for ps in row] for row in found]
         return {"seed": str(seed), "rows": rows, "cols": cols, "counts": counts}
     return None
 
@@ -197,7 +207,7 @@ def reveal(g, n=5):
 def player_list():
     """Otomatik tamamlama listesi: herkes, taninirliga gore."""
     ps = sorted(data()["players"].values(), key=lambda p: -p["fame"])
-    return [player_card(p) for p in ps]
+    return [dict(player_card(p), alt=p["alt"]) if p.get("alt") else player_card(p) for p in ps]
 
 
 # ==================== XOX ====================

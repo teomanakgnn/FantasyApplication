@@ -427,10 +427,13 @@
   const ios = /iphone|ipad|ipod/i.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
   const inApp = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat/i.test(ua);
   const dismissed = () => { try { return +localStorage.getItem("hl_install_x") > Date.now(); } catch (e) { return false; } };
+  // Ilk gelis ekranini cerez kutusuyla birlikte kaplamasin: karar o sayfada bekliyorsa kart sonraki acilista
+  // cikar. Yeni kayit tutulmaz (kutu "kabul etmeden bir sey saklanmaz" diyor); menudeki dugme hep var.
+  const firstLook = document.documentElement.classList.contains("consent-on");
   function showInstall(on) {
     $$("[data-install]").forEach((b) => { b.hidden = !on; });
     const card = $("#install-card");
-    if (card) card.hidden = !on || dismissed();
+    if (card) card.hidden = !on || dismissed() || firstLook;
   }
   if (!standalone) {
     window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; showInstall(true); });

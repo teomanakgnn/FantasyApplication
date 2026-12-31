@@ -18,8 +18,8 @@
   let PLAYERS = null;
   async function players() {
     if (!PLAYERS) {
-      const d = await api("/api/grid/players");
-      PLAYERS = d.players.map((p) => ({ ...p, k: norm(p.name) }));
+      const d = await api("/api/grid/players?v=2");
+      PLAYERS = d.players.map((p) => ({ ...p, k: norm(p.alt ? `${p.name} ${p.alt}` : p.name) }));
     }
     return PLAYERS;
   }
@@ -48,7 +48,7 @@
       const draw = () => {
         res.innerHTML = list.map((p, i) => `<li><button data-pid="${p.id}" class="${i === active ? "is-active" : ""}" ${used.has(p.id) ? "disabled" : ""}>
           <img src="${photo(p.id, 64)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span><b>${h(p.name)}</b><small>${h(p.years)}${used.has(p.id) ? " · already used" : ""}</small></span></button></li>`).join("")
-          || (q.value.trim().length >= 2 ? '<li class="dim small" style="padding:8px">No player by that name in the 1985-2026 pool.</li>' : "");
+          || (q.value.trim().length >= 2 ? '<li class="dim small" style="padding:8px">No NBA player by that name since 1985-86.</li>' : "");
       };
       q.addEventListener("input", async () => {
         const s = norm(q.value.trim());
