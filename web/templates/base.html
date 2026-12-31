@@ -252,6 +252,7 @@
   <script src="/static/js/player_share.js?v={{ asset_version }}" defer></script>
   <script src="/static/js/chat.js?v={{ asset_version }}" defer></script>
   {% if user and active in ('daily', 'statmatch', 'starting5', 'eightytwo', 'pyramid', 'grid') %}<script src="/static/js/scratch_hint.js?v={{ asset_version }}" data-game="{{ active }}" defer></script>{% endif %}
+  {% if new_year %}{% include "partials/new_year.html" %}{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

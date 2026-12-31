@@ -1,0 +1,29 @@
+{# Yilbasi penceresi: yalnizca web/core.py new_year_until() acikken gelir (1 Ocak 23:59 ABD Dogu saatine kadar) #}
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&text=HAPYNEWR%2027&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/newyear.css?v={{ asset_version }}">
+<dialog class="ny" id="ny" aria-labelledby="ny-title" data-until="{{ new_year }}">
+  <div class="ny-card" tabindex="-1" autofocus>
+    <canvas class="ny-sky" aria-hidden="true"></canvas>
+    <button class="ny-x" type="button" data-ny-close aria-label="Close">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 class="ny-title" id="ny-title">Happy New Year</h2>
+    <div class="ny-year" role="img" aria-label="2027">
+      <span class="ny-d" style="--i:0">2</span>
+      <span class="ny-ball"><svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs><radialGradient id="ny-g" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#FFB765"/><stop offset=".45" stop-color="#F07A1E"/><stop offset="1" stop-color="#9C3A06"/></radialGradient>
+          <clipPath id="ny-c"><circle cx="50" cy="50" r="48"/></clipPath></defs>
+        <circle cx="50" cy="50" r="48" fill="url(#ny-g)"/>
+        <g clip-path="url(#ny-c)" fill="none" stroke="#2A1206" stroke-width="3.4"><path d="M50 0V100M0 50H100M15 4C37 28 37 72 15 96M85 4C63 28 63 72 85 96"/></g>
+        <circle cx="50" cy="50" r="48" fill="none" stroke="#2A1206" stroke-width="3"/>
+        <ellipse cx="34" cy="22" rx="15" ry="8" fill="#fff" opacity=".28" transform="rotate(-28 34 22)"/></svg></span>
+      <span class="ny-d" style="--i:1">2</span><span class="ny-d" style="--i:2">7</span>
+    </div>
+    <div class="ny-floor" aria-hidden="true"></div>
+    <div class="ny-body">
+      <p>Thanks for spending the season with HoopLife. Here's to more buzzer beaters in 2027.</p>
+      <div class="ny-go"><a class="ny-btn" href="/daily?ref=rel-newyear">Play today's game</a><button class="ny-btn ny-ghost" type="button" data-ny-close>Keep browsing</button></div>
+    </div>
+  </div>
+</dialog>
+<script src="/static/js/newyear.js?v={{ asset_version }}"></script>

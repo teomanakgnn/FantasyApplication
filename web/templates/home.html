@@ -278,6 +278,7 @@ window.HL_BOARD = {{ {"top": top[:10], "low": low[:10], "period": period, "label
           <label class="check card tight" style="margin:6px 0"><input type="radio" name="choice" value="${k}" required> <b>${k}</b> ${escapeHtml(v)}</label>`).join("")}
         <button class="btn btn-primary btn-block" type="submit">Answer</button>
       </form>`;
+    if (window.HLNewYear) await window.HLNewYear;      // yilbasi penceresi aciksa kapanmasini bekle
     modal.showModal();
     document.getElementById("trivia-form").addEventListener("submit", async (e) => {
       e.preventDefault();

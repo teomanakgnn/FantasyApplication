@@ -17,6 +17,7 @@ Ikisi de kaldirildi; cerez bu isi tek basina ve guvenli yapiyor.
 import json
 import re
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -360,6 +361,19 @@ def redirect(url, message=None, kind="ok"):
 
 # ==================== SABLON ====================
 
+# Yilbasi penceresi: 1 Ocak 23:59 ABD Dogu saatine kadar (5 saat geride: 2 Ocak 05:00 UTC). Giris, yonetim ve
+# canli oda sayfalarinda acilmaz (isi bolmesin).
+NEW_YEAR_END = datetime(2027, 1, 2, 5, 0, tzinfo=timezone.utc)
+NEW_YEAR_SKIP = re.compile(r"^/(admin|login|register|forgot|reset|verify|auth|share|unsubscribe|survey|account|privacy|terms|api)|^/watch(/|$)|/room/")
+
+
+def new_year_until(path, now=None):
+    """Pencere bu sayfada aciksa bitis ani (ms), degilse None."""
+    if (now or datetime.now(timezone.utc)) >= NEW_YEAR_END or NEW_YEAR_SKIP.search(path):
+        return None
+    return int(NEW_YEAR_END.timestamp() * 1000)
+
+
 def render(request: Request, template, active=None, status_code=200, **context):
     user = current_user(request)
     context.update({
@@ -374,6 +388,7 @@ def render(request: Request, template, active=None, status_code=200, **context):
         # Deneme temalari (PREVIEW_THEMES) yalnizca yoneticiye.
         **_theme_context(request, user),
         "active": active,
+        "new_year": new_year_until(request.url.path) if status_code == 200 else None,
         "flash": pop_flash(request),
         "asset_version": ASSET_VERSION,
         "ga_id": config.GOOGLE_ANALYTICS_ID,

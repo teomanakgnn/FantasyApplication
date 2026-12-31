@@ -1,0 +1,43 @@
+/* Yilbasi penceresi (partials/new_year.html). Butun temalarda ayni gece-parke gorunumu: renkler temadan alinmaz. */
+.ny { border: 0; padding: 0; margin: auto; background: transparent; width: min(460px, calc(100vw - 28px)); max-width: none; max-height: calc(100dvh - 24px); overflow: visible; }
+.ny::backdrop { background: rgba(4, 7, 20, .72); }
+.ny-card { position: relative; overflow: hidden; border-radius: 22px; color: #F6F1E4; text-align: center; background: linear-gradient(#0A1030 0%, #1B1B55 38%, #4B2358 58%, #7A3145 66%);
+  box-shadow: 0 0 0 2px #F3C969, 0 24px 70px rgba(0, 0, 0, .55); font-family: var(--font); }
+.ny-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ny-x { position: absolute; z-index: 3; top: 10px; right: 10px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(6, 9, 28, .6); color: #F6F1E4; cursor: pointer; }
+.ny-x:hover { background: rgba(6, 9, 28, .9); }
+.ny .ny-title { position: relative; margin: 0; padding: 74px 16px 0; font: 400 clamp(1.45rem, 7.4vw, 2.1rem)/1.05 "Bowlby One", Impact, sans-serif; letter-spacing: .02em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 #0A1030, 0 0 26px rgba(243, 201, 105, .55); }
+.ny-year { position: relative; z-index: 2; display: flex; justify-content: center; align-items: flex-end; gap: .03em; margin-top: 22px; font: 400 clamp(5.4rem, 29vw, 8.4rem)/.8 "Bowlby One", Impact, sans-serif; }
+.ny-d { display: block; background: linear-gradient(#FFF6D6 8%, #F9D676 42%, #D99524 62%, #FFE9A6 92%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 #6B3A08) drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); padding-bottom: .06em; }
+.ny-ball { width: .8em; height: .8em; margin: 0 .03em .045em; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .5)); }
+.ny-ball svg { display: block; width: 100%; height: 100%; }
+.ny-floor { position: relative; height: 54px; margin-top: -20px; border-top: 3px solid #FFE3B0;
+  background: repeating-linear-gradient(90deg, rgba(70, 32, 6, .28) 0 2px, transparent 2px 46px), radial-gradient(60% 120% at 50% 0, #F2BE78, #C5803A 70%, #A5642A); }
+.ny-floor::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 170px; height: 30px; transform: translateX(-50%); border: 3px solid rgba(255, 255, 255, .75); border-bottom: 0; border-radius: 170px 170px 0 0 / 60px 60px 0 0; }
+.ny-body { position: relative; padding: 18px 20px 20px; background: #0A1030; }
+.ny-body p { margin: 0 auto 16px; max-width: 34ch; text-wrap: balance; font-size: 1rem; line-height: 1.45; color: #E4DFD3; }
+.ny-go { display: flex; gap: 10px; }
+.ny .ny-btn { flex: 1; min-height: 48px; display: grid; place-items: center; padding: 8px 4px; border: 2px solid #F3C969; border-radius: 12px; background: #F3C969; color: #1A1206; font: 700 clamp(.875rem, 4vw, 1rem)/1.2 var(--font); text-decoration: none; cursor: pointer; }
+.ny .ny-ghost { background: transparent; color: #F6F1E4; border-color: rgba(246, 241, 228, .4); }
+.ny .ny-btn:hover { filter: brightness(1.08); }
+.ny :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.ny .ny-card:focus { outline: none; border-radius: 22px; }      /* acilista odak kartta: X'in cevresinde cerceve cikmasin */
+/* Kisa ekran (yatay telefon): kucult, gerekirse kart kayar */
+@media (max-height: 560px) { .ny-card { max-height: calc(100dvh - 24px); overflow-y: auto; } .ny .ny-title { padding: 22px 58px 0; font-size: 1.6rem; } .ny-year { font-size: 5rem; margin-top: 12px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ny[open] .ny-card { animation: ny-in .35s ease-out both; }
+  .ny[open] .ny-d { animation: ny-rise .5s cubic-bezier(.2, 1.5, .5, 1) both; animation-delay: calc(.12s + var(--i) * .1s); }
+  .ny[open] .ny-ball { animation: ny-drop 1.5s .45s both; }
+  .ny[open] .ny-ball svg { animation: ny-spin 1.5s .45s ease-out both; }
+}
+@keyframes ny-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+@keyframes ny-rise { from { opacity: 0; transform: translateY(40%) scale(.7); } }
+@keyframes ny-spin { from { transform: rotate(-300deg); } }
+@keyframes ny-drop {
+  0% { transform: translateY(-360px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  38% { transform: translateY(0) scale(1.08, .9); animation-timing-function: cubic-bezier(0, .5, .5, 1); }
+  58% { transform: translateY(-74px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  76% { transform: translateY(0) scale(1.04, .95); animation-timing-function: cubic-bezier(0, .5, .5, 1); }
+  88% { transform: translateY(-18px); animation-timing-function: cubic-bezier(.5, 0, 1, .6); }
+  100% { transform: none; }
+}
