@@ -78,9 +78,24 @@ def games_on(day):
 
 # ==================== MAC SAYFASI ====================
 
-@cache_data(ttl=60, show_spinner=False)
+def _slim(d):
+    """ESPN mac ozetinden yalnizca sitenin okudugu alanlar. Ham ozet bellekte ~3 MB tutuyor (cogu oyun
+    kaydinin metni ve kordinatlari); bot dalgasinda onlarcasi ayni anda durup 1 GB makineyi dolduruyordu."""
+    out = {k: d[k] for k in ("header", "gameInfo", "boxscore", "pickcenter") if k in d}
+    out["plays"] = [{"type": {"text": (p.get("type") or {}).get("text")},
+                     "period": {"number": (p.get("period") or {}).get("number")},
+                     "clock": {"displayValue": (p.get("clock") or {}).get("displayValue")},
+                     "participants": [{"athlete": {"id": (x.get("athlete") or {}).get("id")}}
+                                      for x in p.get("participants") or []]} for p in d.get("plays") or []]
+    if not out["plays"]:
+        del out["plays"]
+    return out
+
+
+# Paylasilan kopya (copy_result=False): cagiranlar yalnizca okur
+@cache_data(ttl=60, show_spinner=False, copy_result=False, max_entries=60)
 def _summary(game_id):
-    return espn_get(f"{SUMMARY_URL}?event={game_id}", timeout=10).json()
+    return _slim(espn_get(f"{SUMMARY_URL}?event={game_id}", timeout=10).json())
 
 
 def path_for(game_id):

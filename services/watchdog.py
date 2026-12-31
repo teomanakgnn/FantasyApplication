@@ -45,7 +45,7 @@ def _rss_mb():
     out = {}
     try:
         for line in open("/proc/self/status"):
-            if line.startswith(("VmRSS", "VmHWM")):
+            if line.startswith(("VmRSS", "VmHWM", "VmSwap")):
                 out[line.split(":")[0]] = round(int(line.split()[1]) / 1024)
     except OSError:
         pass
@@ -80,7 +80,8 @@ def _tidy_memory():
     except Exception:
         final = None
     report = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "before": before, "after": _rss_mb(),
-              "final_cache": final, "threads": threading.active_count(),
+              # blocks: yasayan Python nesneleri. RSS artar da bu artmazsa sizinti degil, bellek parcalanmasi
+              "blocks": sys.getallocatedblocks(), "final_cache": final, "threads": threading.active_count(),
               "caches": sorted([s for s in sizes if s[1]], key=lambda s: -s[1])[:25]}
     try:
         with open(MEM_FILE, "w") as fh:

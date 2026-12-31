@@ -182,6 +182,10 @@ def _fetch_rank_payload(season, attempts=3):
         "players": {
             "limit": 500,
             "sortDraftRanks": {"sortPriority": 100, "sortAsc": True, "value": "STANDARD"},
+            # Yalnizca sezon projeksiyonu okunuyor; gecmis sezon ve haftalik bolumler inince ayristirma
+            # ~190 MB bellek istiyordu (6 saatte bir, 1 GB makinede).
+            "filterStatsForSourceIds": {"value": [STAT_SOURCE_PROJECTED]},
+            "filterStatsForSplitTypeIds": {"value": [SPLIT_FULL_SEASON]},
         }
     }
     headers = {"Accept": "application/json",
