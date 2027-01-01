@@ -1,23 +1,53 @@
-{# Ortak baglantilari: sayfa basina tek sakin satir, asil icerikten sonra. FantasyPros komisyonlu: baglantinin yaninda aciklama
-   (FTC) ve rel="sponsored" sart. Gizlilik sayfasi "Pro uyeler reklam gormez" dedigi icin Pro'ya cikmaz; yonetici gorur.
-   The Basketball Fans komisyonsuz. Kullanim: {% set partner = 'trade' %}{% include "partials/partner.html" %} #}
+{# Ortak baglantilari. FantasyPros komisyonlu: cizimli kart, baglantinin yaninda aciklama (FTC) ve rel="sponsored"
+   sart. Gizlilik sayfasi "Pro uyeler reklam gormez" dedigi icin Pro'ya cikmaz; yonetici gorur. Ziyaretci karti
+   kapatirsa o cihazda 30 gun hicbir sayfada cikmaz. The Basketball Fans komisyonsuz, tek satir.
+   Yerler ve tiklama sayimi: services/partners.py. Kullanim: {% set partner = 'trade' %}{% include "partials/partner.html" %} #}
+{% set FP_TRADE, FP_START, FP_TEAM = "https://www.fantasypros.com/nba/trade/", "https://www.fantasypros.com/nba/start/", "https://www.fantasypros.com/nba/myplaybook/" %}
 {% set FP = {
-  "trade":  ("Want a second opinion?", "https://www.fantasypros.com/nba/trade/?partner=hooplife", "See which player the experts would take on FantasyPros"),
-  "waiver": ("Want pickups for your own roster?", "https://www.fantasypros.com/nba/myplaybook/?partner=hooplife", "Sync your league with FantasyPros My Playbook"),
+  "trade":    ("swap", FP_TRADE, "Want a second opinion?", "Pick both players and see who the FantasyPros experts would take.", "Ask the experts"),
+  "waiver":   ("team", FP_TEAM, "Get pickups for your own roster", "Sync your Yahoo, ESPN, Sleeper or CBS team with FantasyPros for waiver suggestions.", "Sync my team free"),
+  "rankings": ("team", FP_TEAM, "How good is your team?", "Sync your league with FantasyPros to see your best lineup and a full league analysis.", "Sync my team free"),
+  "injuries": ("start", FP_START, "Need a replacement tonight?", "Compare two players and see who the FantasyPros experts would start.", "Who should I start?"),
+  "player":   ("start", FP_START, "Start him or sit him?", "Put " ~ (p.name if p and p.name else "him") ~ " next to another player and see who the FantasyPros experts would start.", "Compare players"),
+  "game":     ("team", FP_TEAM, ("Did your fantasy team have a good night?" if g and g.final else "Is your fantasy lineup set?"), "Sync it with FantasyPros to see your best lineup, pickups and trade ideas.", "Sync my team free"),
 } %}
 {% set BF = {
   "grid":  ("Into NBA history?", "Player bios and record books at The Basketball Fans"),
   "82-0":  ("Like the old teams?", "Read their stories at The Basketball Fans"),
 } %}
 {% if partner in FP and (not pro or site_admin) %}
-{% set lead, href, text = FP[partner] %}
-<aside class="partner" aria-label="Partner link">
-  <p>{{ lead }} <a href="{{ href }}" target="_blank" rel="sponsored noopener" data-partner="fantasypros-{{ partner }}">{{ text }}</a></p>
-  <small>Affiliate link: we may earn a commission if you buy a plan, at no extra cost to you. <a href="/privacy#affiliate">Details</a></small>
+{% set art, href, title, text, cta = FP[partner] %}
+<aside class="pcard" aria-label="Partner offer" data-pcard>
+  <div class="pcard-art" aria-hidden="true">
+    <svg viewBox="0 0 132 104">
+      {% if art == "swap" %}
+      <g transform="rotate(-7 36 54)"><rect x="12" y="20" width="44" height="62" rx="7" fill="#F4EBD7"/><circle cx="34" cy="42" r="10" fill="#1D3A7A"/><path d="M18 74c1-14 8-19 16-19s15 5 16 19z" fill="#1D3A7A"/></g>
+      <g transform="rotate(7 96 50)"><rect x="76" y="20" width="44" height="62" rx="7" fill="#F4EBD7"/><circle cx="98" cy="42" r="10" fill="#E4551B"/><path d="M82 74c1-14 8-19 16-19s15 5 16 19z" fill="#E4551B"/></g>
+      <g fill="none" stroke="#FFC94A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M48 15h32M73 8l8 7-8 7"/><path d="M84 92H52M59 85l-8 7 8 7"/></g>
+      {% elif art == "start" %}
+      <rect x="10" y="16" width="52" height="72" rx="8" fill="#F4EBD7"/><circle cx="36" cy="42" r="12" fill="#E4551B"/><path d="M17 80c1-16 9-22 19-22s18 6 19 22z" fill="#E4551B"/>
+      <g opacity=".55"><rect x="72" y="22" width="48" height="66" rx="8" fill="#F4EBD7"/><circle cx="96" cy="46" r="11" fill="#1D3A7A"/><path d="M79 80c1-14 8-20 17-20s16 6 17 20z" fill="#1D3A7A"/></g>
+      <circle cx="60" cy="20" r="13" fill="#2FA866"/><path d="M54 20l5 5 8-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      {% else %}
+      <rect x="14" y="10" width="92" height="84" rx="9" fill="#F4EBD7"/>
+      {% for y, w, c in [(20, 40, "#E4551B"), (38, 30, "#1D3A7A"), (56, 44, "#1D3A7A"), (74, 26, "#1D3A7A")] %}<circle cx="29" cy="{{ y + 6 }}" r="6" fill="{{ c }}"/><rect x="41" y="{{ y + 3 }}" width="{{ w }}" height="6" rx="3" fill="{{ c }}" opacity=".8"/>{% endfor %}
+      <circle cx="106" cy="30" r="17" fill="#2FA866"/><path d="M106 39V22M98 29l8-8 8 8" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      {% endif %}
+    </svg>
+  </div>
+  <div class="pcard-body">
+    <div class="pcard-top">Partner · FantasyPros</div>
+    <div class="pcard-title">{{ title }}</div>
+    <p>{{ text }}</p>
+  </div>
+  <a class="btn btn-primary pcard-cta" href="{{ href }}?partner=hooplife" target="_blank" rel="sponsored noopener" data-partner="fantasypros" data-place="{{ partner }}">{{ cta }}</a>
+  <small class="pcard-note">Affiliate link: we may earn a commission if you buy a plan, at no extra cost to you. <a href="/privacy#affiliate">Details</a></small>
+  <button class="pcard-x" type="button" data-partner-hide aria-label="Hide partner offers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
+<script>try { if (Date.now() - localStorage.getItem("hl_partner_off") < 2592e6) document.querySelector("[data-pcard]").hidden = true; } catch (e) {}</script>
 {% elif partner in BF %}
 {% set lead, text = BF[partner] %}
 <aside class="partner" aria-label="Partner link">
-  <p>{{ lead }} <a href="https://thebasketballfans.com/" target="_blank" rel="noopener" data-partner="basketballfans-{{ partner }}">{{ text }}</a></p>
+  <p>{{ lead }} <a href="https://thebasketballfans.com/" target="_blank" rel="noopener" data-partner="basketballfans" data-place="{{ partner }}">{{ text }}</a></p>
 </aside>
 {% endif %}

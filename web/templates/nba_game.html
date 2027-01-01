@@ -60,6 +60,8 @@
 </section>
 {% endif %}{% endfor %}
 
+{% set partner = 'game' %}{% include "partials/partner.html" %}
+
 {% if rot and rot.teams %}{% include "partials/rotation.html" %}{% endif %}
 
 {% if g.charts %}

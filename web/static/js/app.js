@@ -440,8 +440,21 @@
     if (ios) showInstall(true);
   }
   document.addEventListener("click", (e) => { if (e.target.closest("[data-coffee]") && window.gtag) gtag("event", "coffee_click"); });
-  // Ortak baglantisi tiklamasi (partials/partner.html)
-  document.addEventListener("click", (e) => { const a = e.target.closest("[data-partner]"); if (a && window.gtag) gtag("event", "partner_click", { partner: a.dataset.partner }); });
+  // Ortak baglantisi tiklamasi (partials/partner.html): /admin/partners sayar. Orta tus (auxclick) yeni sekmede acar, o da sayilir.
+  const partnerOut = (e) => {
+    const a = e.target.closest("[data-partner]");
+    if (!a || e.button > 1) return;
+    if (navigator.sendBeacon) navigator.sendBeacon(`/api/out?at=${encodeURIComponent(a.dataset.place)}`);
+    if (window.gtag) gtag("event", "partner_click", { partner: a.dataset.partner, place: a.dataset.place });
+  };
+  document.addEventListener("click", partnerOut);
+  document.addEventListener("auxclick", partnerOut);
+  document.addEventListener("click", (e) => {
+    const x = e.target.closest("[data-partner-hide]");
+    if (!x) return;
+    x.closest(".pcard").hidden = true;
+    try { localStorage.setItem("hl_partner_off", Date.now()); } catch (err) {}
+  });
   window.addEventListener("appinstalled", () => { showInstall(false); if (window.gtag) gtag("event", "pwa_installed"); });
   const shareIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:-3px"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   document.addEventListener("click", async (e) => {

@@ -3,9 +3,9 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import PlainTextResponse
 
 import config
-from services import mailer, outreach
+from services import mailer, outreach, partners
 from services.database import db
-from web.core import current_user, login_required, redirect, render
+from web.core import client_ip, current_user, login_required, redirect, render
 
 router = APIRouter()
 
@@ -125,6 +125,25 @@ def visitors_page(request: Request, days: int = 7):
     for row in report["countries"]:
         row["share"] = round(100 * row["visitors"] / total)
     return render(request, "admin_visitors.html", active="account", days=days, r=report)
+
+
+@router.post("/api/out")
+def partner_click(request: Request, at: str = ""):
+    """Ortak baglantisina tiklandi (app.js sendBeacon); yonetici sayilmaz."""
+    if not request.cookies.get("hl_me") and not _admin(request):
+        partners.record(at, client_ip(request), request.headers.get("user-agent", ""))
+    return PlainTextResponse("", status_code=204)
+
+
+@router.get("/admin/partners")
+def partners_page(request: Request, days: int = 7):
+    gate = login_required(request)
+    if gate:
+        return gate
+    if not _admin(request):
+        return redirect("/account", "Admins only.", "error")
+    days = days if days in (1, 7, 30, 90) else 7
+    return render(request, "admin_partners.html", active="account", days=days, r=partners.report(days))
 
 
 @router.get("/admin/search")

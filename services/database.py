@@ -313,6 +313,18 @@ class Database:
                    item JSONB NOT NULL
                )""",
             "CREATE INDEX IF NOT EXISTS idx_chat_messages_ts ON chat_messages (ts)",
+            # Ortak baglantisi tiklamalari (services/partners.py): IP yok, gunluk ozet var
+            """CREATE TABLE IF NOT EXISTS partner_clicks (
+                   id BIGSERIAL PRIMARY KEY,
+                   ts TIMESTAMP NOT NULL DEFAULT NOW(),
+                   visitor TEXT NOT NULL,
+                   country TEXT,
+                   country_name TEXT,
+                   device TEXT,
+                   partner TEXT NOT NULL,
+                   place TEXT NOT NULL
+               )""",
+            "CREATE INDEX IF NOT EXISTS idx_partner_clicks_ts ON partner_clicks (ts)",
             """CREATE TABLE IF NOT EXISTS theme_picks (
                    id BIGSERIAL PRIMARY KEY,
                    ts TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -1107,6 +1119,27 @@ class Database:
 
     def add_theme_pick(self, theme, prev=None):
         self._run("INSERT INTO theme_picks (theme, prev) VALUES (%s, %s)", (theme[:20], (prev or "")[:20] or None))
+
+    def add_partner_click(self, visitor, country, country_name, device, partner, place):
+        self._run("INSERT INTO partner_clicks (visitor, country, country_name, device, partner, place) VALUES (%s, %s, %s, %s, %s, %s)",
+                  (visitor, country, country_name, device, partner, place))
+
+    def partner_report(self, days, since, patterns):
+        """Son N takvim gunu: yer basina tiklama, gun gun tiklama, ulke ve o sayfalari goren gercek ziyaretci sayisi."""
+        where, p = "ts >= CURRENT_DATE - %s * INTERVAL '1 day'", (days - 1,)
+        places = self._run(f"SELECT place, COUNT(*) AS clicks, COUNT(DISTINCT visitor) AS people FROM partner_clicks WHERE {where} GROUP BY 1",
+                           p, fetch="all") or []
+        totals = self._run(f"SELECT partner, COUNT(DISTINCT (visitor, DATE(ts))) AS people FROM partner_clicks WHERE {where} GROUP BY 1",
+                           p, fetch="all") or []
+        daily = self._run(f"SELECT DATE(ts) AS day, partner, COUNT(*) AS clicks, COUNT(DISTINCT visitor) AS people "
+                          f"FROM partner_clicks WHERE {where} GROUP BY 1, 2 ORDER BY 1 DESC, 4 DESC", p, fetch="all") or []
+        countries = self._run(f"SELECT COALESCE(NULLIF(country_name, ''), 'Unknown') AS name, COUNT(DISTINCT visitor) AS people "
+                              f"FROM partner_clicks WHERE {where} GROUP BY 1 ORDER BY 2 DESC LIMIT 8", p, fetch="all") or []
+        cols = ", ".join(f"COUNT(DISTINCT pv.visitor) FILTER (WHERE pv.path ~ %s) AS s{i}" for i in range(len(patterns)))
+        seen = self._run(f"{self._visitor_days(where)} SELECT {cols} FROM page_views pv JOIN v ON v.visitor = pv.visitor AND v.day = DATE(pv.ts) "
+                         f"WHERE v.is_real AND pv.{where} AND pv.ts >= %s", p + tuple(patterns.values()) + p + (since,), fetch="one") or {}
+        return {"places": places, "totals": {t["partner"]: int(t["people"]) for t in totals}, "daily": daily, "countries": countries,
+                "seen": {k: seen.get(f"s{i}") for i, k in enumerate(patterns)}}
 
     def record_page_views(self, rows):
         pool = self._ensure_pool()

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Partner clicks · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="eyebrow">Admin</div>
+  <h1>Partner clicks</h1>
+  <p>How many people left for a partner site, and from which page. Bots and your own browsers are not counted. Counting started 1 January 2027.</p>
+</div>
+
+<nav class="seg" style="margin-bottom:14px">
+  {% for d, label in [(1, 'Today'), (7, '7 days'), (30, '30 days'), (90, '90 days')] %}<a href="/admin/partners?days={{ d }}" class="{{ 'is-on' if days == d }}">{{ label }}</a>{% endfor %}
+  <a href="/admin/visitors">Visitors</a>
+</nav>
+
+{% for g in r.groups %}
+<section class="card" style="margin-bottom:12px">
+  <div class="card-title">{{ g.name }} <span class="dim small">· {{ g.people }} {{ 'person' if g.people == 1 else 'people' }}, {{ g.clicks }} click{{ 's' if g.clicks != 1 }}</span></div>
+  <div class="table-wrap"><table class="table small">
+    <thead><tr><th class="l">Page</th><th>Went to partner</th><th>Clicks</th><th>Saw the page</th><th>Rate</th></tr></thead>
+    <tbody>{% for p in g.rows %}<tr><td class="l">{{ p.label }}</td><td><b>{{ p.people }}</b></td><td>{{ p.clicks }}</td><td class="dim">{{ p.seen }}</td><td>{{ p.rate }}%</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if g.key == 'fantasypros' %}<p class="small muted" style="margin:10px 0 0">A click is not a sale. FantasyPros pays when a new customer you sent buys a plan. Their cookie keeps your code for 30 days on that browser. Sales and earnings are only in your FantasyPros affiliate dashboard.</p>
+  {% else %}<p class="small muted" style="margin:10px 0 0">No commission on this link.</p>{% endif %}
+</section>
+{% endfor %}
+
+<div class="grid grid-2" style="align-items:start">
+  <section class="card"><div class="card-title">By day</div>
+    {% if r.daily %}<table class="table small"><tbody>{% for d in r.daily %}<tr><td class="l">{{ d.day.strftime('%a %d %b') }}</td><td class="l">{{ 'FantasyPros' if d.partner == 'fantasypros' else 'The Basketball Fans' }}</td><td><b>{{ d.people }}</b></td><td class="dim">{{ d.clicks }} click{{ 's' if d.clicks != 1 }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted small">No clicks yet.</p>{% endif %}</section>
+  <section class="card"><div class="card-title">Countries</div>
+    {% if r.countries %}<table class="table small"><tbody>{% for c in r.countries %}<tr><td class="l">{{ c.name }}</td><td><b>{{ c.people }}</b></td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="muted small">No clicks yet.</p>{% endif %}</section>
+</div>
+{% endblock %}

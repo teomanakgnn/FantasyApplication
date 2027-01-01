@@ -30,6 +30,7 @@
 <div class="note note-info sr-cta"><b>Working the waiver wire?</b> Check <a href="/nba/scores">today's box scores</a>, test a deal in the <a href="/trade-analyzer">trade analyzer</a>, or <a href="/register?next=/rankings">create a free account</a> to save players to a watchlist.</div>
 {% endif %}
 
+{% set partner = 'rankings' %}{% include "partials/partner.html" %}
 <div class="table-wrap sr-table">
   <table class="table">
     <thead><tr><th>#</th><th class="l">Player</th><th><a class="sr-sort {{ 'is-on' if not sort }}" href="{{ link(sort='') }}" title="Sort by overall value">Value</a></th><th>MIN</th>{% for c in cats %}<th><a class="sr-sort {{ 'is-on' if c == sort }}" href="{{ link(sort=c) }}" title="Sort by {{ c }}, best to worst">{{ c }}</a></th>{% endfor %}<th>Games</th></tr></thead>
