@@ -60,7 +60,7 @@
 </section>
 {% endif %}{% endfor %}
 
-{% set partner = 'game' %}{% include "partials/partner.html" %}
+{% if g.started %}{% set partner = 'game' %}{% include "partials/partner.html" %}{% endif %}
 
 {% if rot and rot.teams %}{% include "partials/rotation.html" %}{% endif %}
 
@@ -85,7 +85,8 @@
 
 {% if sim and g.started %}<div style="margin-top:12px">{% with s = sim %}{% include "partials/sim.html" %}{% endwith %}</div>{% endif %}
 
-{% if not g.started %}<div class="empty" style="margin-top:12px">The box score and shot charts appear here once the game tips off.</div>{% endif %}
+{% if not g.started %}<div class="empty" style="margin-top:12px">The box score and shot charts appear here once the game tips off.</div>
+{% set partner = 'game' %}{% include "partials/partner.html" %}{% endif %}
 
 <p class="small muted" style="margin-top:16px">More: <a href="/nba/scores">today's NBA scores</a> · <a href="/nba/standings">standings</a> · <a href="/injuries">injury report</a> · <a href="/rankings">fantasy rankings</a></p>
 <script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "SportsEvent",

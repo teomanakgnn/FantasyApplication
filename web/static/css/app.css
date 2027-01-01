@@ -652,7 +652,8 @@ body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent, body.ch
 .partner { margin: 18px 0; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.45; color: var(--muted); }
 .partner p { margin: 0; }
 .partner p a { display: inline-block; padding: 3px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* FantasyPros karti: cizim sabit renkli, kart temadan alir */
+/* FantasyPros karti: cizim sabit renkli, kart temadan alir. Dugme bilerek btn-primary degil: sitenin kendi
+   dugmelerinin onune gecmesin. */
 .pcard { position: relative; display: grid; grid-template-columns: 132px minmax(0, 1fr) auto; grid-template-areas: "art body cta" "art note note"; column-gap: 16px; align-items: center;
   margin: 14px 0; padding: 0 16px 0 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 .pcard[hidden] { display: none; }
@@ -672,8 +673,8 @@ body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent, body.ch
   .pcard-art { padding: 8px; }
   .pcard-art svg { width: 78px; }
   .pcard-body { padding-right: 38px; }
-  .pcard .pcard-cta { margin: 10px 12px 12px 0; }
-  .pcard-note { padding: 8px 12px 10px; border-top: 1px solid var(--line); }
+  .pcard .pcard-cta { margin: 8px 12px 10px 0; justify-self: start; }
+  .pcard-note { padding: 6px 12px 8px; border-top: 1px solid var(--line); }
 }
 .rel-strip span { font-size: .74rem; color: var(--muted); line-height: 1.3; }
 @media (max-width: 720px) {

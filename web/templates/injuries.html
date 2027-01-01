@@ -31,7 +31,6 @@
     <select class="input" id="f-sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="team">Team</option></select></label>
 </div>
 
-{% set partner = 'injuries' %}{% include "partials/partner.html" %}
 <div class="inj-grid" id="inj-grid">
   {% for i in items %}
   <article class="card inj-card inj-{{ i.kind }}" data-team="{{ i.team }}" data-status="{{ i.status }}" data-name="{{ i.player|lower }}" data-ts="{{ i.ts }}" data-kind="{{ i.kind }}">

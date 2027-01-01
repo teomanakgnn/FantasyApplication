@@ -12,12 +12,11 @@ from services import visits
 # Tiklama sayimi bu andan beri var: oran hesabi daha eski sayfa gorunumleriyle seyrelmesin (UTC)
 SINCE = datetime(2027, 1, 1, 18, 45)
 
+# Siralama ve sakatlik sayfalarindan kaldirildi: kart listenin onune giriyordu, oralari goren de az (14 gunde 110 kisi).
 # yer -> (panelde gorunen ad, sayfa yolu kalibi, ortak)
 PLACES = {
     "trade":    ("Trade analyzer", "^/trade-analyzer$", "fantasypros"),
     "waiver":   ("Waiver wire", "^/waiver-wire$", "fantasypros"),
-    "rankings": ("Rankings", "^/rankings$", "fantasypros"),
-    "injuries": ("Injury report", "^/injuries$", "fantasypros"),
     "player":   ("Player pages", "^/players/", "fantasypros"),
     "game":     ("NBA game pages", "^/nba/game/", "fantasypros"),
     "82-0":     ("82-0", "^/82-0$", "basketballfans"),

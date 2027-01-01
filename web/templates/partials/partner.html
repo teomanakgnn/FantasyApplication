@@ -1,13 +1,11 @@
 {# Ortak baglantilari. FantasyPros komisyonlu: cizimli kart, baglantinin yaninda aciklama (FTC) ve rel="sponsored"
    sart. Gizlilik sayfasi "Pro uyeler reklam gormez" dedigi icin Pro'ya cikmaz; yonetici gorur. Ziyaretci karti
-   kapatirsa o cihazda 30 gun hicbir sayfada cikmaz. The Basketball Fans komisyonsuz, tek satir.
+   kapatirsa o cihazda 30 gun hicbir sayfada cikmaz; kapatmasa da gunde en fazla 3 kez gorur (sayim app.js'te). The Basketball Fans komisyonsuz, tek satir.
    Yerler ve tiklama sayimi: services/partners.py. Kullanim: {% set partner = 'trade' %}{% include "partials/partner.html" %} #}
 {% set FP_TRADE, FP_START, FP_TEAM = "https://www.fantasypros.com/nba/trade/", "https://www.fantasypros.com/nba/start/", "https://www.fantasypros.com/nba/myplaybook/" %}
 {% set FP = {
   "trade":    ("swap", FP_TRADE, "Want a second opinion?", "Pick both players and see who the FantasyPros experts would take.", "Ask the experts"),
   "waiver":   ("team", FP_TEAM, "Get pickups for your own roster", "Sync your Yahoo, ESPN, Sleeper or CBS team with FantasyPros for waiver suggestions.", "Sync my team free"),
-  "rankings": ("team", FP_TEAM, "How good is your team?", "Sync your league with FantasyPros to see your best lineup and a full league analysis.", "Sync my team free"),
-  "injuries": ("start", FP_START, "Need a replacement tonight?", "Compare two players and see who the FantasyPros experts would start.", "Who should I start?"),
   "player":   ("start", FP_START, "Start him or sit him?", "Put " ~ (p.name if p and p.name else "him") ~ " next to another player and see who the FantasyPros experts would start.", "Compare players"),
   "game":     ("team", FP_TEAM, ("Did your fantasy team have a good night?" if g and g.final else "Is your fantasy lineup set?"), "Sync it with FantasyPros to see your best lineup, pickups and trade ideas.", "Sync my team free"),
 } %}
@@ -40,11 +38,11 @@
     <div class="pcard-title">{{ title }}</div>
     <p>{{ text }}</p>
   </div>
-  <a class="btn btn-primary pcard-cta" href="{{ href }}?partner=hooplife" target="_blank" rel="sponsored noopener" data-partner="fantasypros" data-place="{{ partner }}">{{ cta }}</a>
+  <a class="btn pcard-cta" href="{{ href }}?partner=hooplife" target="_blank" rel="sponsored noopener" data-partner="fantasypros" data-place="{{ partner }}">{{ cta }}</a>
   <small class="pcard-note">Affiliate link: we may earn a commission if you buy a plan, at no extra cost to you. <a href="/privacy#affiliate">Details</a></small>
   <button class="pcard-x" type="button" data-partner-hide aria-label="Hide partner offers"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </aside>
-<script>try { if (Date.now() - localStorage.getItem("hl_partner_off") < 2592e6) document.querySelector("[data-pcard]").hidden = true; } catch (e) {}</script>
+<script>try { const o = localStorage, n = (o.getItem("hl_partner_seen") || "").split("|"); if (Date.now() - o.getItem("hl_partner_off") < 2592e6 || (n[0] === new Date().toDateString() && +n[1] >= 3)) document.querySelector("[data-pcard]").hidden = true; } catch (e) {}</script>
 {% elif partner in BF %}
 {% set lead, text = BF[partner] %}
 <aside class="partner" aria-label="Partner link">

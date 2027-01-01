@@ -449,6 +449,19 @@
   };
   document.addEventListener("click", partnerOut);
   document.addEventListener("auxclick", partnerOut);
+  // Kart gunde en fazla 3 kez: ekranda gorundukce sayilir, sinir asilinca partner.html gizler
+  const pcard = document.querySelector("[data-pcard]:not([hidden])");
+  if (pcard && window.IntersectionObserver) {
+    const seenObs = new IntersectionObserver((en) => {
+      if (!en.some((x) => x.isIntersecting)) return;
+      seenObs.disconnect();
+      try {
+        const day = new Date().toDateString(), n = (localStorage.getItem("hl_partner_seen") || "").split("|");
+        localStorage.setItem("hl_partner_seen", `${day}|${n[0] === day ? +n[1] + 1 : 1}`);
+      } catch (err) {}
+    }, { threshold: 0.5 });
+    seenObs.observe(pcard);
+  }
   document.addEventListener("click", (e) => {
     const x = e.target.closest("[data-partner-hide]");
     if (!x) return;
