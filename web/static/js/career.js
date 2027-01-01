@@ -1235,7 +1235,7 @@
         </div>
         ${legacyHtml(H)}
         <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button>${st.daily ? "" : `<a class="btn" href="/82-0?ref=career-end" data-next="82end">${t("nx_btn")}</a>`}</div>
-      </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() + ptSlot : dailyCta() + ptSlot + nextCard()) + boardHtml() + seasonRows() + logHtml();
+      </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() + ptSlot : dailyCta() + nextCard() + ptSlot) + boardHtml() + seasonRows() + logHtml();
     if (window.hlAdFill) window.hlAdFill(document.getElementById("cr-ad"));
     const pt = $("#cr-partner"), pat = $("#cr-partner-at");            // ortak karti: yalnizca burada, oyun surerken yok
     if (pt && pat && window.HLPartnerCard) { const c = pt.content.querySelector("[data-pcard]"); if (c) window.HLPartnerCard(pat.appendChild(c.cloneNode(true))); }

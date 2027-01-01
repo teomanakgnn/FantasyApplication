@@ -13,7 +13,7 @@
     <div class="note note-info">The league is still loading. Refresh in a minute.</div>
   {% else %}
     <div id="cr-app"></div>
-    {# Yalnizca kariyer bitince, ozetin ve uyelik/gunluk kartlarimizin altinda (career.js screenEnd) #}
+    {# Yalnizca kariyer bitince, siradaki oyun dugmelerinin altinda, gunde bir kez (career.js screenEnd) #}
     {% if partner_ok or site_admin %}<template id="cr-partner">{% set partner = 'career' %}{% include "partials/partner.html" %}</template>{% endif %}
     <script id="cr-data" type="application/json">{{ payload|safe }}</script>
   {% endif %}

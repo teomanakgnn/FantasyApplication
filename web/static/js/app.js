@@ -453,7 +453,8 @@
   // satir ici betik hemen gizler (ziplama olmasin); sonradan eklenen (Career sonu) burada denetlenir.
   const pToday = () => { const d = new Date().toDateString(), n = (localStorage.getItem("hl_partner_seen") || "").split("|"); return [d, n[0] === d ? +n[1] : 0]; };
   window.HLPartnerCard = (card) => {
-    try { if (Date.now() - localStorage.getItem("hl_partner_off") < 2592e6 || pToday()[1] >= 3) card.hidden = true; } catch (err) {}
+    const max = card.querySelector('[data-place="career"]') ? 1 : 3;      // Career: gunde tek kez, bugun baska kart gorduyse hic (1 haftalik deneme)
+    try { if (Date.now() - localStorage.getItem("hl_partner_off") < 2592e6 || pToday()[1] >= max) card.hidden = true; } catch (err) {}
     if (card.hidden || !window.IntersectionObserver) return;
     const seenObs = new IntersectionObserver((en) => {
       if (!en.some((x) => x.isIntersecting)) return;
