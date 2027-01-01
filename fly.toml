@@ -12,6 +12,8 @@ swap_size_mb = 512
 [env]
   PORT = "8000"
   SITE_URL = "https://app.hooplifenba.com"
+  # Destek (bahsis) sayfasi; bos ise butun destek dugmeleri gizlenir
+  BUYMEACOFFEE_URL = "https://buymeacoffee.com/hooplifenba"
   # Cok is parcacikli Python'da glibc her is parcacigina ayri bellek alani aciyor;
   # 2 ile sinirlamak bellek kullanimini belirgin dusurur.
   MALLOC_ARENA_MAX = "2"
