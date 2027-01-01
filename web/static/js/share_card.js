@@ -67,7 +67,10 @@
     text(g, `app.hooplifenba.com${path}`, W - 60, H - 46, { weight: 700, size: 30, color: C.muted, align: "right" });
   }
 
-  async function share(cv, { filename, text: msg, title }) {
+  // labels: baska dilde oynanan oyun (NBA Career TR) pencere yazilarini kendi verir
+  const LABELS = { lang: "en", download: "Download image", x: "Post on X", copy: "Copy link text", hint: "Download the image, then attach it to your post.", copied: "Copied." };
+  async function share(cv, { filename, text: msg, title, labels }) {
+    const L = { ...LABELS, ...labels };
     const blob = await new Promise((ok) => cv.toBlob(ok, "image/png"));
     const file = new File([blob], filename, { type: "image/png" });
     const mobile = matchMedia("(pointer: coarse)").matches;
@@ -77,18 +80,18 @@
     }
     const url = URL.createObjectURL(blob);
     window.HL.openModal(`
-      <div class="share-preview">
+      <div class="share-preview" lang="${L.lang}">
         <img src="${url}" alt="Share image">
         <div class="share-actions">
-          <a class="btn btn-primary" href="${url}" download="${filename}">Download image</a>
-          <a class="btn" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Post on X</a>
-          <button class="btn" type="button" data-copy>Copy link text</button>
+          <a class="btn btn-primary" href="${url}" download="${filename}">${L.download}</a>
+          <a class="btn" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${L.x}</a>
+          <button class="btn" type="button" data-copy>${L.copy}</button>
         </div>
-        <p class="tiny dim">Download the image, then attach it to your post.</p>
+        <p class="tiny dim">${L.hint}</p>
       </div>`);
     const btn = document.querySelector("[data-copy]");
     if (btn) btn.addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText(msg); window.HL.toast("Copied."); }
+      try { await navigator.clipboard.writeText(msg); window.HL.toast(L.copied); }
       catch (e) { window.prompt("Copy:", msg); }
     });
   }

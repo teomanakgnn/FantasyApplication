@@ -199,9 +199,6 @@
 }
 
 /* Paylasim gorseli onizlemesi */
-.share-preview { text-align: center; }
-.share-preview img { width: 100%; max-width: 380px; border-radius: 14px; box-shadow: var(--shadow); }
-.share-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 6px; }
 
 /* 82-0 cark (slot makinesi) */
 .ez-team { position: relative; min-height: 70px; border-radius: 12px; margin: -6px -6px 0; padding: 6px 6px 8px; }
@@ -233,9 +230,6 @@
 @media (prefers-reduced-motion: reduce) { .ez-strip { transition: none !important; } .ez-skel * { animation: none !important; } }
 
 /* Paylasim gorseli onizlemesi */
-.share-preview { text-align: center; }
-.share-preview img { width: 100%; max-width: 380px; border-radius: 14px; box-shadow: var(--shadow); }
-.share-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0 6px; }
 
 /* 82-0 cark animasyonu */
 .ez-roster.is-spinning .ez-p { filter: blur(2.5px); opacity: .55; pointer-events: none; animation: ez-roll .12s linear infinite; }

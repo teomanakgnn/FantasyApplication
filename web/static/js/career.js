@@ -105,6 +105,7 @@
       b_roy: "Rookie of the Year", b_smoy: "Sixth Man awards", b_mip: "Most Improved", b_gold: "Olympic golds", no_awards: "No major awards - but you made it to the league.",
       earnings: "Career earnings", earn_split: "{s} salary · {e} endorsements", hof: "Hall of Fame chance", pts_place: "{pts} points: {place}",
       share: "Share my career", new_career: "New career", quit_confirm: "Abandon this career and start a new one?", copied: "Career copied.",
+      sh_dl: "Download image", sh_x: "Post on X", sh_copy: "Copy link text", sh_hint: "Download the image, then attach it to your post.",
       share_text: "My NBA career: {name}, {ord} pick by {abbr}. {bits}. {m} earned, Hall of Fame chance {hof}%. Build yours: {url}",
       sb_seasons: "{n} seasons", sb_ppg: "{v} PPG", sb_ring: "{n}x champion", sb_mvp: "{n}x MVP", sb_fmvp: "{n}x Finals MVP", sb_as: "{n}x All-Star", sb_dpoy: "{n}x DPOY",
       best_line: "{ppg} PPG{extra} · HOF {hof}%", bx_ring: "{n}x champ", bx_mvp: "{n}x MVP", bx_as: "{n}x All-Star",
@@ -237,6 +238,7 @@
       b_roy: "Yılın Çaylağı", b_smoy: "Yılın 6. Adamı", b_mip: "En Çok Gelişen", b_gold: "Olimpiyat altını", no_awards: "Büyük ödül yok - ama NBA'de oynadın.",
       earnings: "Kariyer kazancı", earn_split: "{s} maaş · {e} sponsorluk", hof: "Hall of Fame şansı", pts_place: "{pts} sayı: {place}",
       share: "Kariyerimi paylaş", new_career: "Yeni kariyer", quit_confirm: "Bu kariyeri bırakıp yenisine başlamak istiyor musun?", copied: "Kariyer kopyalandı.",
+      sh_dl: "Görseli indir", sh_x: "X'te paylaş", sh_copy: "Metni kopyala", sh_hint: "Önce görseli indir, sonra gönderine ekle.",
       share_text: "NBA kariyerim: {name}, {abbr} tarafından {ord} sıradan seçildim. {bits}. {m} kazanç, Hall of Fame şansı %{hof}. Seninkini kur: {url}",
       sb_seasons: "{n} sezon", sb_ppg: "maç başı {v} sayı", sb_ring: "{n} şampiyonluk", sb_mvp: "{n} MVP", sb_fmvp: "{n} Finaller MVP'si", sb_as: "{n} All-Star", sb_dpoy: "{n} Yılın Savunmacısı",
       best_line: "maç başı {ppg} sayı{extra} · HOF %{hof}", bx_ring: "{n} şampiyonluk", bx_mvp: "{n} MVP", bx_as: "{n} All-Star",
@@ -1289,7 +1291,8 @@
       K.text(g, `${H.p}%`, K.W / 2 + 220, y2 + 60, { weight: 900, size: 64, align: "center" });
       K.text(g, t("card_hof"), K.W / 2 + 220, y2 + 100, { weight: 800, size: 24, color: K.C.muted, align: "center" });
       K.footer(g, "/career", t("card_tag"));
-      await K.share(cv, { filename: "my-nba-career.png", text, title: t("card_title") });
+      await K.share(cv, { filename: "my-nba-career.png", text, title: t("card_title"),
+                           labels: { lang: LANG, download: t("sh_dl"), x: t("sh_x"), copy: t("sh_copy"), hint: t("sh_hint"), copied: t("copied") } });
     } catch (err) {
       try { await navigator.clipboard.writeText(text); toast(t("copied")); } catch (e2) { window.prompt("Copy:", text); }
     } finally { if (btn) btn.classList.remove("is-loading"); }
