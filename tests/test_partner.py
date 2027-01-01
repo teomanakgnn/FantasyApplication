@@ -62,3 +62,14 @@ def test_report_rates(monkeypatch):
     assert (first["label"], first["people"], first["rate"]) == ("Trade analyzer", 2, 5.0)
     html = templates.env.get_template("admin_partners.html").blocks["content"]
     assert html and (r["groups"][0]["clicks"], r["groups"][0]["people"]) == (3, 2)
+
+
+def test_career_card_only_in_us_and_canada(monkeypatch):
+    """Oyun surerken degil: kart <template> icinde bekler, career.js yalnizca kariyer bitince koyar."""
+    monkeypatch.setattr("web.routes.games._career_teams", lambda: [{"abbr": str(i)} for i in range(30)])
+    c = TestClient(app)
+    for iso, shown in (("US", True), ("CA", True), ("TR", False), ("", False)):
+        monkeypatch.setattr("services.visits.country", lambda ip: (iso, iso))
+        html = c.get("/career", headers=BROWSER).text
+        assert ('<template id="cr-partner">' in html) is shown, iso
+        assert html.count("data-pcard>") == int(shown)

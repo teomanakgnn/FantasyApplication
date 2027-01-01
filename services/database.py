@@ -1135,7 +1135,8 @@ class Database:
                           f"FROM partner_clicks WHERE {where} GROUP BY 1, 2 ORDER BY 1 DESC, 4 DESC", p, fetch="all") or []
         countries = self._run(f"SELECT COALESCE(NULLIF(country_name, ''), 'Unknown') AS name, COUNT(DISTINCT visitor) AS people "
                               f"FROM partner_clicks WHERE {where} GROUP BY 1 ORDER BY 2 DESC LIMIT 8", p, fetch="all") or []
-        cols = ", ".join(f"COUNT(DISTINCT pv.visitor) FILTER (WHERE pv.path ~ %s) AS s{i}" for i in range(len(patterns)))
+        us = " AND pv.country IN ('US', 'CA')"        # Career'da kart yalnizca bu ulkelere cikar (partners.CAREER_COUNTRIES)
+        cols = ", ".join(f"COUNT(DISTINCT pv.visitor) FILTER (WHERE pv.path ~ %s{us if k == 'career' else ''}) AS s{i}" for i, k in enumerate(patterns))
         seen = self._run(f"{self._visitor_days(where)} SELECT {cols} FROM page_views pv JOIN v ON v.visitor = pv.visitor AND v.day = DATE(pv.ts) "
                          f"WHERE v.is_real AND pv.{where} AND pv.ts >= %s", p + tuple(patterns.values()) + p + (since,), fetch="one") or {}
         return {"places": places, "totals": {t["partner"]: int(t["people"]) for t in totals}, "daily": daily, "countries": countries,

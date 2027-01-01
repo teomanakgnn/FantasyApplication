@@ -19,12 +19,13 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from services import daily_player as daily
 from services import minigames
 from services import nba_pages
+from services import partners
 from services import eighty_two as e82
 from services import starting_five as sf
 from services.nba_season import get_current_season_year, get_season_label, get_season_start_date
 from services.win_totals import get_team_identity
 from services.database import db
-from web.core import current_user, render
+from web.core import client_ip, current_user, render
 from web.routes.over_under import load_lines
 
 router = APIRouter()
@@ -240,7 +241,8 @@ def career_page(request: Request):
     teams = _career_teams()
     payload = {"teams": teams, "signed_in": bool(current_user(request)),
                "daily": {"n": daily_number(), "next_in": daily.seconds_to_next()}}
-    return render(request, "career.html", active="career", payload=_json(payload), ready=len(teams) >= 20)
+    return render(request, "career.html", active="career", payload=_json(payload), ready=len(teams) >= 20,
+                  partner_ok=partners.career_ok(client_ip(request)))
 
 
 # ==================== KAZI KAZAN ====================

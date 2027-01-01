@@ -15,6 +15,7 @@ SINCE = datetime(2027, 1, 1, 18, 45)
 # Siralama ve sakatlik sayfalarindan kaldirildi: kart listenin onune giriyordu, oralari goren de az (14 gunde 110 kisi).
 # yer -> (panelde gorunen ad, sayfa yolu kalibi, ortak)
 PLACES = {
+    "career":   ("NBA Career, end screen", "^/career$", "fantasypros"),
     "trade":    ("Trade analyzer", "^/trade-analyzer$", "fantasypros"),
     "waiver":   ("Waiver wire", "^/waiver-wire$", "fantasypros"),
     "player":   ("Player pages", "^/players/", "fantasypros"),
@@ -22,6 +23,14 @@ PLACES = {
     "82-0":     ("82-0", "^/82-0$", "basketballfans"),
     "grid":     ("3x3 Grid", "^/grid$", "basketballfans"),
 }
+
+
+# Career kalabaligi fantezi icin gelmiyor: kart orada yalnizca FantasyPros'un pazarinda, kariyer bitince cikar
+CAREER_COUNTRIES = ("US", "CA")
+
+
+def career_ok(ip):
+    return visits.country(ip)[0] in CAREER_COUNTRIES
 
 
 def record(place, ip, user_agent):

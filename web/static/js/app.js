@@ -449,19 +449,20 @@
   };
   document.addEventListener("click", partnerOut);
   document.addEventListener("auxclick", partnerOut);
-  // Kart gunde en fazla 3 kez: ekranda gorundukce sayilir, sinir asilinca partner.html gizler
-  const pcard = document.querySelector("[data-pcard]:not([hidden])");
-  if (pcard && window.IntersectionObserver) {
+  // Kart gunde en fazla 3 kez: ekranda gorundukce sayilir, sinir asilinca gizlenir. Sayfayla gelen karti partner.html'deki
+  // satir ici betik hemen gizler (ziplama olmasin); sonradan eklenen (Career sonu) burada denetlenir.
+  const pToday = () => { const d = new Date().toDateString(), n = (localStorage.getItem("hl_partner_seen") || "").split("|"); return [d, n[0] === d ? +n[1] : 0]; };
+  window.HLPartnerCard = (card) => {
+    try { if (Date.now() - localStorage.getItem("hl_partner_off") < 2592e6 || pToday()[1] >= 3) card.hidden = true; } catch (err) {}
+    if (card.hidden || !window.IntersectionObserver) return;
     const seenObs = new IntersectionObserver((en) => {
       if (!en.some((x) => x.isIntersecting)) return;
       seenObs.disconnect();
-      try {
-        const day = new Date().toDateString(), n = (localStorage.getItem("hl_partner_seen") || "").split("|");
-        localStorage.setItem("hl_partner_seen", `${day}|${n[0] === day ? +n[1] + 1 : 1}`);
-      } catch (err) {}
+      try { const [d, n] = pToday(); localStorage.setItem("hl_partner_seen", `${d}|${n + 1}`); } catch (err) {}
     }, { threshold: 0.5 });
-    seenObs.observe(pcard);
-  }
+    seenObs.observe(card);
+  };
+  document.querySelectorAll("[data-pcard]").forEach(window.HLPartnerCard);
   document.addEventListener("click", (e) => {
     const x = e.target.closest("[data-partner-hide]");
     if (!x) return;

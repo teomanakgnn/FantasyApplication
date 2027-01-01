@@ -20,7 +20,7 @@
     <thead><tr><th class="l">Page</th><th>Went to partner</th><th>Clicks</th><th>Saw the page</th><th>Rate</th></tr></thead>
     <tbody>{% for p in g.rows %}<tr><td class="l">{{ p.label }}</td><td><b>{{ p.people }}</b></td><td>{{ p.clicks }}</td><td class="dim">{{ p.seen }}</td><td>{{ p.rate }}%</td></tr>{% endfor %}</tbody>
   </table></div>
-  {% if g.key == 'fantasypros' %}<p class="small muted" style="margin:10px 0 0">A click is not a sale. FantasyPros pays when a new customer you sent buys a plan. Their cookie keeps your code for 30 days on that browser. Sales and earnings are only in your FantasyPros affiliate dashboard.</p>
+  {% if g.key == 'fantasypros' %}<p class="small muted" style="margin:10px 0 0">A click is not a sale. FantasyPros pays when a new customer you sent buys a plan. Their cookie keeps your code for 30 days on that browser. Sales and earnings are only in your FantasyPros affiliate dashboard. NBA Career shows the card only after a career ends, and only in the US and Canada; its "saw the page" counts everyone there who opened the game.</p>
   {% else %}<p class="small muted" style="margin:10px 0 0">No commission on this link.</p>{% endif %}
 </section>
 {% endfor %}

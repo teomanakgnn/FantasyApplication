@@ -1215,6 +1215,7 @@
     const x = totals(), H = hof(x), a = st.awards;
     const earned = st.earnings.salary + st.earnings.endorse;
     const big = BIG.filter((k) => a[k]);
+    const ptSlot = LANG === "en" ? '<div id="cr-partner-at"></div>' : "";
     app.innerHTML = langSwitch() + `
       <section class="card cr-end">
         <div class="eyebrow">${h(t("over", { why: whyText() }))}</div>
@@ -1234,8 +1235,10 @@
         </div>
         ${legacyHtml(H)}
         <div class="gr-actions"><button class="btn btn-primary" id="cr-share">${t("share")}</button><button class="btn" id="cr-new">${t("new_career")}</button>${st.daily ? "" : `<a class="btn" href="/82-0?ref=career-end" data-next="82end">${t("nx_btn")}</a>`}</div>
-      </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() : dailyCta() + nextCard()) + boardHtml() + seasonRows() + logHtml();
+      </section>` + (window.hlAdFill ? '<div class="ad-slot ad-career" id="cr-ad"></div>' : "") + claimCard() + (st.daily ? keepCard() + dailyBoardHtml() + ptSlot : dailyCta() + ptSlot + nextCard()) + boardHtml() + seasonRows() + logHtml();
     if (window.hlAdFill) window.hlAdFill(document.getElementById("cr-ad"));
+    const pt = $("#cr-partner"), pat = $("#cr-partner-at");            // ortak karti: yalnizca burada, oyun surerken yok
+    if (pt && pat && window.HLPartnerCard) { const c = pt.content.querySelector("[data-pcard]"); if (c) window.HLPartnerCard(pat.appendChild(c.cloneNode(true))); }
     if (st.daily) markDaily({ name: st.name, hof: H.p });
     rememberGuestCareer();
     if (!st.submitted) submitCareer(); else if (!board) loadBoard().then(paintBoard);
