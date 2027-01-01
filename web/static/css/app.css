@@ -612,6 +612,8 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
 .tp-new { background: var(--brand); color: #fff; font-size: .62rem; padding: 2px 6px; border-radius: 999px; letter-spacing: .04em; text-transform: uppercase; }
 .tp-list { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(290px, calc(100vw - 28px)); display: grid; gap: 4px; padding: 8px;
   background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 14px 40px rgba(0, 0, 0, .3); }
+/* Yan cevrilmis telefon: yukari acilan liste ekranin ustunden tasiyordu (cerez kutusu varken ilk iki tema gorunmuyordu) */
+@media (max-height: 520px) { .tp-list { position: fixed; top: 8px; right: 10px; bottom: auto; max-height: calc(100dvh - 16px); overflow-y: auto; } }
 .tp-head { padding: 6px 8px 8px; font-weight: 800; font-size: .92rem; }
 .tp-head small { display: block; font-weight: 500; color: var(--muted); font-size: .74rem; margin-top: 2px; }
 .tp-list form { margin: 0; }
