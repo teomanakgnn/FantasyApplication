@@ -648,6 +648,12 @@ body.chat-on .theme-picker, body.chat-on .tp-tip, body.chat-on .consent, body.ch
 .rel-strip a { display: flex; flex-direction: column; gap: 2px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; min-width: 0; }
 .rel-strip a:hover { border-color: var(--accent); }
 .rel-strip b { font-size: .86rem; }
+/* Ortak baglantisi: asil icerikten sonra tek sakin satir (partials/partner.html) */
+.partner { margin: 18px 0; padding: 12px 0 0; border-top: 1px solid var(--line); font-size: .88rem; line-height: 1.45; color: var(--muted); }
+.partner p { margin: 0; }
+.partner p a { display: inline-block; padding: 3px 0; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.partner small { display: block; margin-top: 2px; font-size: .78rem; }
+.partner small a { color: inherit; text-decoration: underline; }
 .rel-strip span { font-size: .74rem; color: var(--muted); line-height: 1.3; }
 @media (max-width: 720px) {
   .rel-strip { display: flex; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; }

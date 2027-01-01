@@ -47,6 +47,8 @@
   {% endfor %}
 </div>
 
+{% set partner = 'waiver' %}{% include "partials/partner.html" %}
+
 {% if rows|length > 10 %}
 <h2 style="margin:22px 0 8px;font-size:1.05rem">More pickups</h2>
 {% if not signed_in %}{{ gate("See all " ~ rows|length ~ " pickups", "The full waiver list with every category, plus filters for your league - free with an account.", "waiver-more") }}{% endif %}

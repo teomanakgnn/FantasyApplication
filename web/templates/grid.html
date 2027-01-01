@@ -23,6 +23,7 @@
     <div id="gr-app"></div>
     <script id="gr-data" type="application/json">{{ payload|safe }}</script>
   {% endif %}
+  {% if not room %}{% set partner = 'grid' %}{% include "partials/partner.html" %}{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}{% if ready %}<script src="/static/js/grid.js?v={{ asset_version }}"></script>{% endif %}{% endblock %}

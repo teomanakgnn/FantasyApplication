@@ -1,0 +1,23 @@
+{# Ortak baglantilari: sayfa basina tek sakin satir, asil icerikten sonra. FantasyPros komisyonlu: baglantinin yaninda aciklama
+   (FTC) ve rel="sponsored" sart. Gizlilik sayfasi "Pro uyeler reklam gormez" dedigi icin Pro'ya cikmaz; yonetici gorur.
+   The Basketball Fans komisyonsuz. Kullanim: {% set partner = 'trade' %}{% include "partials/partner.html" %} #}
+{% set FP = {
+  "trade":  ("Want a second opinion?", "https://www.fantasypros.com/nba/trade/?partner=hooplife", "See which player the experts would take on FantasyPros"),
+  "waiver": ("Want pickups for your own roster?", "https://www.fantasypros.com/nba/myplaybook/?partner=hooplife", "Sync your league with FantasyPros My Playbook"),
+} %}
+{% set BF = {
+  "grid":  ("Into NBA history?", "Player bios and record books at The Basketball Fans"),
+  "82-0":  ("Like the old teams?", "Read their stories at The Basketball Fans"),
+} %}
+{% if partner in FP and (not pro or site_admin) %}
+{% set lead, href, text = FP[partner] %}
+<aside class="partner" aria-label="Partner link">
+  <p>{{ lead }} <a href="{{ href }}" target="_blank" rel="sponsored noopener" data-partner="fantasypros-{{ partner }}">{{ text }}</a></p>
+  <small>Affiliate link: we may earn a commission if you buy a plan, at no extra cost to you. <a href="/privacy#affiliate">Details</a></small>
+</aside>
+{% elif partner in BF %}
+{% set lead, text = BF[partner] %}
+<aside class="partner" aria-label="Partner link">
+  <p>{{ lead }} <a href="https://thebasketballfans.com/" target="_blank" rel="noopener" data-partner="basketballfans-{{ partner }}">{{ text }}</a></p>
+</aside>
+{% endif %}

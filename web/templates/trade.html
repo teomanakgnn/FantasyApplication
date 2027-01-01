@@ -58,6 +58,7 @@
   </div>
 </section>
 <p class="note" id="tr-hint" style="margin-top:14px">Add at least one player on each side.</p>
+{% set partner = 'trade' %}{% include "partials/partner.html" %}
 <script id="tr-data" type="application/json">{{ players|tojson }}</script>
 {% endif %}
 {% endblock %}

@@ -14,6 +14,7 @@
   <div id="ez-game"></div>
   {% if room %}<div id="ez-room-panel"></div>{% endif %}
   <script id="ez-data" type="application/json">{{ payload|safe }}</script>
+  {% if not room %}{% set partner = '82-0' %}{% include "partials/partner.html" %}{% endif %}
 </div>
 {% endblock %}
 {% block scripts %}<script src="/static/js/share_card.js?v={{ asset_version }}"></script><script src="/static/js/eighty_two.js?v={{ asset_version }}"></script>{% if room %}<script src="/static/js/eighty_two_room.js?v={{ asset_version }}"></script>{% endif %}{% endblock %}
