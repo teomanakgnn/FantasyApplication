@@ -10,7 +10,7 @@
   const PKEY = `hl_tf_punt_${league}`;
   try { punts = JSON.parse(localStorage.getItem(PKEY)) || []; } catch (e) { punts = []; }
 
-  const row = (p) => `<label class="${p.slot === 13 ? "ir" : ""}"><input type="checkbox" value="${p.id}"><span><b>${h(p.name)}</b><small>${p.pts} pts · ${p.reb} reb · ${p.ast} ast${p.injury !== "ACTIVE" ? ` · <span class="bad">${h(p.injury.toLowerCase())}</span>` : ""}${p.slot === 13 ? " · IR" : ""}</small></span><em>${p.value}</em></label>`;
+  const row = (p) => `<label class="${p.slot === 13 ? "ir" : ""}"><input type="checkbox" value="${p.id}"><span><b>${h(p.name)}</b><small>${p.pts} pts · ${p.reb} reb · ${p.ast} ast${p.injury !== "ACTIVE" ? ` · <span class="bad">${h(p.injury.replace(/_/g, " ").toLowerCase())}</span>` : ""}${p.slot === 13 ? " · IR" : ""}</small></span><em>${p.value}</em></label>`;
   function drawPunts() { root.querySelectorAll("[data-punt]").forEach((b) => { b.className = `btn btn-sm ${punts.includes(b.dataset.punt) ? "btn-primary" : "btn-ghost"}`; }); }
 
   async function load() {

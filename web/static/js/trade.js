@@ -109,7 +109,7 @@
     return `<div class="tr-p">
       <img src="${photo(p.id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="tr-pn"><b>${h(p.name)}</b>
-        <small>${h(p.team || "")}${p.pos ? " · " + h(p.pos) : ""} · #${p.rank} ${tierOf(p)}${inj ? ` · <span class="bad">${h(p.injury.replace("_", " ").toLowerCase())}</span>` : ""}</small>
+        <small>${h(p.team || "")}${p.pos ? " · " + h(p.pos) : ""} · #${p.rank} ${tierOf(p)}${inj ? ` · <span class="bad">${h(p.injury.replace(/_/g, " ").toLowerCase())}</span>` : ""}</small>
         <small class="dim">${p.s.pts.toFixed(1)} pts · ${p.s.reb.toFixed(1)} reb · ${p.s.ast.toFixed(1)} ast · ${p.s.stl.toFixed(1)} stl · ${p.s.blk.toFixed(1)} blk · ${p.s.tpm.toFixed(1)} 3pm</small></div>
       <div class="tr-pv"><b class="${v >= 0 ? "" : "bad"}">${v >= 0 ? "+" : ""}${v.toFixed(1)}${unit}</b>
         ${injuryOn() && p.avail < 0.97 ? `<small class="warn" title="Projected share of games played">${Math.round(p.avail * 100)}% games</small>` : `<small class="dim">above waiver</small>`}
@@ -220,7 +220,7 @@
     if (bestGet && bestSend && bestGet.rank + 15 < bestSend.rank) out.push(`<p>You get the best player in the deal (${h(bestGet.name)}, #${bestGet.rank}). Stars are harder to find than depth - in a close call that tips it your way.</p>`);
     else if (bestGet && bestSend && bestSend.rank + 15 < bestGet.rank) out.push(`<p>You give up the best player in the deal (${h(bestSend.name)}, #${bestSend.rank}). Only do it if the categories really fit your team better.</p>`);
     const risky = st.b.filter((p) => p.avail < 0.8 || (p.injury && p.injury !== "ACTIVE"));
-    if (risky.length) out.push(`<p class="warn">Health check: ${risky.map((p) => `${h(p.name)}${p.avail < 0.8 ? ` (projected ~${Math.round(p.avail * 82)} games)` : ""}${p.injury !== "ACTIVE" ? ` (${h(p.injury.replace("_", " ").toLowerCase())})` : ""}`).join(", ")}.${injuryOn() ? " Already priced in above." : " Turn on injury risk to price it in."}</p>`);
+    if (risky.length) out.push(`<p class="warn">Health check: ${risky.map((p) => `${h(p.name)}${p.avail < 0.8 ? ` (projected ~${Math.round(p.avail * 82)} games)` : ""}${p.injury !== "ACTIVE" ? ` (${h(p.injury.replace(/_/g, " ").toLowerCase())})` : ""}`).join(", ")}.${injuryOn() ? " Already priced in above." : " Turn on injury risk to price it in."}</p>`);
     out.unshift(`<p class="tr-lead">${fair ? "Close enough to call it fair - decide on category fit." : net > 0 ? "The numbers favour you." : "The numbers favour the other side."} ${window.TRADE_BASIS === "proj" ? "Based on 2026-27 projections." : ""}</p>`);
     $("#tr-notes").innerHTML = out.join("");
   }

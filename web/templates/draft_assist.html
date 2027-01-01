@@ -111,7 +111,7 @@
     const clock = !s.pick ? "Draft complete" : s.on_me ? `YOUR PICK · #${s.pick}` : `Pick #${s.pick} of ${s.total} · ${h(String(s.on_clock || ""))} on the clock`;
     const recs = s.recs.map((r, i) => `<div class="da-rec ${i === 0 ? "first" : ""}" data-take="${r.id}" title="Tap to mark as picked"><span class="da-num">${i + 1}</span>
         <img src="${photo(r.id)}" alt="" onerror="this.style.visibility='hidden'">
-        <div class="n"><b>${h(r.name)} <span class="dim small">${h(r.pos)} · ${h(r.team)}${r.injury && r.injury !== "ACTIVE" ? ` · <span class="bad">${h(r.injury)}</span>` : ""}</span></b><small>${h(r.reason)}</small></div>
+        <div class="n"><b>${h(r.name)} <span class="dim small">${h(r.pos)} · ${h(r.team)}${r.injury && r.injury !== "ACTIVE" ? ` · <span class="bad">${h(r.injury.replace(/_/g, " ").toLowerCase())}</span>` : ""}</span></b><small>${h(r.reason)}</small></div>
         <div class="r"><b>${r.value.toFixed(1)}</b><div class="tiny dim">ADP ${r.adp ?? "-"}${!s.on_me && s.my_next ? ` · ${Math.round(r.now_odds * 100)}% at #${s.my_next}` : ""}</div></div></div>`).join("");
     const mine = s.mine.map((p) => `<div>R${p.round} · #${p.pick} <b>${h(p.player)}</b></div>`).join("") || '<p class="muted small">No picks yet.</p>';
     const recent = s.recent.map((p) => `<div class="${p.mine ? "mine" : ""}">#${p.pick} ${h(String(p.team))} - <b>${h(p.player)}</b></div>`).join("") || '<p class="muted small">Type the first pick above.</p>';
