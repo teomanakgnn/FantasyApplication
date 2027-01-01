@@ -21,13 +21,14 @@
     <tbody>{% for p in g.rows %}<tr><td class="l">{{ p.label }}</td><td><b>{{ p.people }}</b></td><td>{{ p.clicks }}</td><td class="dim">{{ p.seen }}</td><td>{{ p.rate }}%</td></tr>{% endfor %}</tbody>
   </table></div>
   {% if g.key == 'fantasypros' %}<p class="small muted" style="margin:10px 0 0">A click is not a sale. FantasyPros pays when a new customer you sent buys a plan. Their cookie keeps your code for 30 days on that browser. Sales and earnings are only in your FantasyPros affiliate dashboard. NBA Career shows the card only after a career ends, and only in the US and Canada; its "saw the page" counts everyone there who opened the game.</p>
+  {% elif g.key == 'support' %}<p class="small muted" style="margin:10px 0 0">People who went on to the payment page. The tips themselves are in your Buy Me a Coffee dashboard.</p>
   {% else %}<p class="small muted" style="margin:10px 0 0">No commission on this link.</p>{% endif %}
 </section>
 {% endfor %}
 
 <div class="grid grid-2" style="align-items:start">
   <section class="card"><div class="card-title">By day</div>
-    {% if r.daily %}<table class="table small"><tbody>{% for d in r.daily %}<tr><td class="l">{{ d.day.strftime('%a %d %b') }}</td><td class="l">{{ 'FantasyPros' if d.partner == 'fantasypros' else 'The Basketball Fans' }}</td><td><b>{{ d.people }}</b></td><td class="dim">{{ d.clicks }} click{{ 's' if d.clicks != 1 }}</td></tr>{% endfor %}</tbody></table>
+    {% if r.daily %}<table class="table small"><tbody>{% for d in r.daily %}<tr><td class="l">{{ d.day.strftime('%a %d %b') }}</td><td class="l">{{ {'fantasypros': 'FantasyPros', 'support': 'Support HoopLife'}.get(d.partner, 'The Basketball Fans') }}</td><td><b>{{ d.people }}</b></td><td class="dim">{{ d.clicks }} click{{ 's' if d.clicks != 1 }}</td></tr>{% endfor %}</tbody></table>
     {% else %}<p class="muted small">No clicks yet.</p>{% endif %}</section>
   <section class="card"><div class="card-title">Countries</div>
     {% if r.countries %}<table class="table small"><tbody>{% for c in r.countries %}<tr><td class="l">{{ c.name }}</td><td><b>{{ c.people }}</b></td></tr>{% endfor %}</tbody></table>

@@ -1,0 +1,10 @@
+{# Destek dugmeleri. Tutara ozel baglanti varsa (SUPPORT_LINKS) dugme dogrudan o tutari acar; yoksa tek dugme:
+   tiklanan tutar odeme sayfasinda secili gelmiyorsa tutar vaat etmeyiz. #}
+{% if support_links %}
+<div class="sup-amounts" role="group" aria-label="Choose an amount">
+  {% for n, href in support_links %}<a class="sup-amt" href="{{ href }}" target="_blank" rel="noopener" data-partner="support" data-place="support" data-coffee><b>${{ n }}</b></a>{% endfor %}
+</div>
+{% else %}
+<a class="sup-one" href="{{ coffee_url or '#' }}" target="_blank" rel="noopener" data-partner="support" data-place="support" data-coffee>Support HoopLife</a>
+<p class="sup-pick">From $1. You choose the amount on the next page.</p>
+{% endif %}

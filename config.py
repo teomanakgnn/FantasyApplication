@@ -60,6 +60,9 @@ SITE_URL = get("SITE_URL", "https://app.hooplifenba.com")
 GOOGLE_ANALYTICS_ID = get("GOOGLE_ANALYTICS_ID")
 # "Buy me a coffee" dugmesi (bos ise gizli): ornek https://buymeacoffee.com/kullanici
 BUYMEACOFFEE_URL = get("BUYMEACOFFEE_URL") or ""
+# Tutara ozel odeme baglantilari: "1=https://...,2=https://...,5=...,10=...". Bos ise tek destek dugmesi cikar
+# (Buy Me a Coffee ana baglantisi tutari hazir sectiremiyor; her tutar icin ayri "Extra" acilirsa buraya yazilir).
+SUPPORT_LINKS = [tuple(x.strip().split("=", 1)) for x in (get("SUPPORT_LINKS") or "").split(",") if "=" in x]
 # NBA Auction yapay zeka hakemi: anahtar yoksa oyun kendi puanlama motorunu kullanir
 ANTHROPIC_API_KEY = get("ANTHROPIC_API_KEY") or ""
 AUCTION_AI_MODEL = get("AUCTION_AI_MODEL") or "claude-opus-5-5"

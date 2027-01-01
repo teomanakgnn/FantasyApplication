@@ -20,6 +20,7 @@ PLACES = {
     "waiver":   ("Waiver wire", "^/waiver-wire$", "fantasypros"),
     "player":   ("Player pages", "^/players/", "fantasypros"),
     "game":     ("NBA game pages", "^/nba/game/", "fantasypros"),
+    "support":  ("Support buttons (home and /support)", "^/(support)?$", "support"),
     "82-0":     ("82-0", "^/82-0$", "basketballfans"),
     "grid":     ("3x3 Grid", "^/grid$", "basketballfans"),
 }
@@ -58,7 +59,7 @@ def report(days):
                      "clicks": int((clicks.get(key) or {}).get("clicks") or 0),
                      "rate": round(100 * people / seen, 1) if seen else 0})
     groups = []
-    for partner, name in (("fantasypros", "FantasyPros"), ("basketballfans", "The Basketball Fans")):
+    for partner, name in (("fantasypros", "FantasyPros"), ("support", "Support HoopLife"), ("basketballfans", "The Basketball Fans")):
         g = sorted((r for r in rows if r["partner"] == partner), key=lambda r: (-r["people"], -r["seen"]))
         groups.append({"key": partner, "name": name, "rows": g, "people": raw["totals"].get(partner, 0),
                        "clicks": sum(r["clicks"] for r in g)})

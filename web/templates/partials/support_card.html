@@ -1,0 +1,11 @@
+{# Ana sayfada Top 10'un altindaki destek karti; BUYMEACOFFEE_URL bos ise hic cikmaz #}
+{% if coffee_url %}
+<section class="sup-card" aria-labelledby="sup-h">
+  {% include "partials/support_ball.html" %}
+  <div class="sup-text">
+    <h2 id="sup-h">Keep HoopLife free</h2>
+    <p>One fan builds and runs this site. If you like it here, a small tip helps keep it going. <a href="/support">More about it</a></p>
+  </div>
+  <div class="sup-act">{% include "partials/support_amounts.html" %}</div>
+</section>
+{% endif %}

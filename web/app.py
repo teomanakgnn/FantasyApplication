@@ -138,7 +138,7 @@ PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-
                 "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
                 "/nba/history/scorigami", "/time-machine", "/six-degrees", "/goat-quiz", "/virtual-gm",
                 "/nba/stats/teams", "/nba/stats/teams?view=advanced", "/nba/stats/teams?view=four", "/nba/stats/players", "/waiver-wire", "/over-under", "/bracket",
-                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/about", "/contact", "/privacy", "/terms"]
+                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/tier-list", "/rankings", "/about", "/contact", "/privacy", "/terms"] + (["/support"] if config.BUYMEACOFFEE_URL else [])
 
 
 @app.get("/privacy", include_in_schema=False)
@@ -149,6 +149,15 @@ def privacy(request: Request):
 @app.get("/about", include_in_schema=False)
 def about(request: Request):
     return render(request, "about.html", active="about", page="about")
+
+
+@app.get("/support", include_in_schema=False)
+def support(request: Request):
+    """Destek (bahsis) sayfasi. Odeme hesabi baglanana kadar yalnizca yonetici onizler."""
+    from web.core import current_user, is_admin, redirect
+    if not config.BUYMEACOFFEE_URL and not is_admin(current_user(request)):
+        return redirect("/about")
+    return render(request, "support.html", active="support")
 
 
 @app.get("/contact", include_in_schema=False)

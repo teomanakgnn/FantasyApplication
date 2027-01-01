@@ -25,7 +25,7 @@
   <ul>
     <li>We do not sell your data.</li>
     <li>We do not send advertising email. Besides emails you ask for, such as a password reset, members may get an occasional short note about the site, such as a feedback survey; each one has an unsubscribe link.</li>
-    <li>We do not take payments, so no card details exist.</li>
+    <li>{% if coffee_url %}We never see card details. Tips are paid on Buy Me a Coffee, under <a href="https://buymeacoffee.com/privacy-policy" rel="noopener" target="_blank">their privacy policy</a>.{% else %}We do not take payments, so no card details exist.{% endif %}</li>
   </ul>
 
   <h2>Third parties</h2>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Support HoopLife NBA{% endblock %}
+{% block description %}HoopLife NBA is free and run by one fan. Leave a small tip to help keep it running, or help in other ways.{% endblock %}
+{% block robots %}{% if not coffee_url %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block content %}
+{% if not coffee_url %}<div class="note note-info" style="margin-bottom:14px">Preview, only you can see this. Payments are not connected yet, so nothing opens when you tap a button.</div>{% endif %}
+<section class="sup-hero">
+  {% include "partials/support_ball.html" %}
+  <h1>Support HoopLife</h1>
+  <p>HoopLife is free, and one fan builds and runs it. If you enjoy the scores, the games or the fantasy tools, you can leave a tip. It helps me keep the site running and free.</p>
+  {% include "partials/support_amounts.html" %}
+  <small>You pay on Buy Me a Coffee, by card. HoopLife never sees your card details, and you do not need a HoopLife account.</small>
+</section>
+<section class="sup-more">
+  <h2>Free ways to help</h2>
+  <ul>
+    <li><b>Send a friend today's game.</b> <a href="/daily">Mystery Player</a> and the <a href="/grid">3x3 Grid</a> are more fun with someone to beat.</li>
+    <li><b>Tell me what is broken or missing.</b> The <a href="/contact">contact page</a> reaches me directly.</li>
+  </ul>
+  <p class="small muted">A tip is a thank-you for a free website. It is not a charity donation and does not unlock anything.</p>
+</section>
+{% endblock %}

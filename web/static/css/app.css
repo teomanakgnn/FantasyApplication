@@ -503,7 +503,42 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
   background: #FFDD00; color: #0B0F17; font-weight: 800; font-size: .9rem; text-decoration: none; transition: transform .1s, filter .15s; }
 .coffee-btn:hover { filter: brightness(1.05); text-decoration: none; }
 .coffee-btn:active { transform: scale(.98); }
-.coffee-link { display: inline-flex; align-items: center; gap: 5px; color: #FFDD00; font-weight: 700; }
+.footer-support { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; }
+/* Destek (bahsis): kart sabit gece mavisi, butun temalarda ayni */
+.sup-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; margin: 24px 0; padding: 18px 20px; border-radius: 18px; background: #10214F; color: #F6F1E4; }
+.sup-card .sup-ball { width: 74px; height: 74px; }
+.sup-card.sup-card h2 { margin: 0 0 4px; font-size: 1.25rem; line-height: 1.2; color: #fff; }
+.sup-card.sup-card p { margin: 0; font-size: .92rem; line-height: 1.45; color: #D5DCEF; }
+.sup-card.sup-card p a { color: #FFDD00; text-decoration: underline; text-underline-offset: 3px; }
+.sup-amounts { display: flex; gap: 8px; }
+.sup-amt, .sup-one { display: grid; place-items: center; min-width: 58px; min-height: 52px; padding: 0 12px; border: 0; border-radius: 14px; background: #FFDD00; color: #10214F; font: 800 1.15rem var(--font); text-decoration: none; text-transform: none; letter-spacing: 0; box-shadow: 0 3px 0 #C79F00; }
+.sup-amt:hover, .sup-one:hover { background: #FFE84D; color: #10214F; text-decoration: none; }
+.sup-amt:active, .sup-one:active { transform: translateY(2px); box-shadow: 0 1px 0 #C79F00; }
+.sup-amt:focus-visible, .sup-one:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.sup-one { padding: 0 22px; font-size: 1.02rem; }
+.sup-card.sup-card .sup-pick { margin-top: 8px; font-size: .78rem; text-align: center; }
+.sup-hero { padding: 30px 22px 26px; border-radius: 22px; background: #10214F; color: #F6F1E4; text-align: center; }
+.sup-hero .sup-ball { width: 104px; height: 104px; }
+.sup-hero.sup-hero h1 { margin: 10px 0 8px; color: #fff; }
+.sup-hero.sup-hero p { max-width: 52ch; margin: 0 auto 20px; line-height: 1.55; color: #D5DCEF; }
+.sup-hero .sup-amounts { justify-content: center; flex-wrap: wrap; gap: 12px; }
+.sup-hero .sup-amt { min-width: 84px; min-height: 64px; font-size: 1.45rem; }
+.sup-hero .sup-one { display: inline-grid; min-height: 56px; }
+.sup-hero.sup-hero .sup-pick { margin: 10px auto 0; font-size: .86rem; }
+.sup-hero small { display: block; max-width: 48ch; margin: 20px auto 0; font-size: .82rem; line-height: 1.5; color: #B9C4E2; }
+.sup-more { max-width: 62ch; margin: 24px auto 0; line-height: 1.6; }
+.sup-more h2 { margin: 0 0 8px; font-size: 1.15rem; }
+.sup-more ul { margin: 0 0 14px; padding-left: 20px; }
+.sup-more li { margin: 6px 0; }
+@media (max-width: 760px) {
+  .sup-card { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px; }
+  .sup-card .sup-ball { width: 58px; height: 58px; }
+  .sup-act { grid-column: 1 / -1; }
+  .sup-card .sup-amt { flex: 1; min-width: 0; }
+  .sup-card .sup-one { width: 100%; }
+  .sup-hero { padding: 24px 16px; }
+  .sup-hero .sup-amounts { display: grid; grid-template-columns: 1fr 1fr; max-width: 300px; margin: 0 auto; }
+}
 
 /* Oyuncu donem paylasimi (son 7 / 15 / 30 gun) */
 .pp-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; }
