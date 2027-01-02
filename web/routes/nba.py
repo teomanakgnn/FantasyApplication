@@ -159,23 +159,10 @@ def team_page(request: Request, slug: str):
 
 
 @router.get("/nba/simulations")
-def simulations(request: Request):
-    """Butun simulasyonlar ve modelin karnesi (herkese acik). Mac basladiktan sonra
-    calistirilanlar tahmin sayilmaz: listede de karnede de yok."""
-    from services import game_sim
-    from services.database import db
-    items = []
-    for r in db.all_sims(120) if db.available else []:
-        s = r["sim"]
-        if s.get("late"):
-            continue
-        fav_home = s["p_home"] >= 0.5
-        items.append({"day": r["day"], "s": s, "fav": s["home"] if fav_home else s["away"],
-                      "p_fav": s["p_home"] if fav_home else s["p_away"],
-                      "path": f"/nba/game/{r['game_id']}/{nb.game_slug(s['away'], s['home'])}",
-                      "away_nick": nb.nick(s["away"]), "home_nick": nb.nick(s["home"])})
-    return render(request, "nba_sims.html", active="scores", items=items, rec=game_sim.record() if db.available else None,
-                  hit_pts=game_sim.HIT_PTS)
+def simulations_removed():
+    """Simulasyon listesi kaldirildi (30 gunde 5 kisi gordu): eski baglantilar playoff ihtimallerine gider.
+    Mac sayfalarindaki simulasyonlar ve yonetici ozeti duruyor."""
+    return RedirectResponse("/nba/forecast", status_code=301)
 
 
 @router.get("/admin/simulations")

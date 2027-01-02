@@ -124,7 +124,7 @@ NAV = [
         ("waiver", "/waiver-wire", "Waiver Wire"),
         ("trade", "/trade-analyzer", "Trade Analyzer"),
         ("league", "/league", "My League"),
-        ("trends", "/trends", "Player Trends"),
+        ("trends", "/trends", "Player Trends"),      # menude yalnizca Pro uyeye (base.html): digerleri kilitli sayfa goruyordu
         ("ou", "/over-under", "Over / Under"),
     ]},
     {"key": "play", "label": "More games", "items": [
@@ -132,7 +132,6 @@ NAV = [
         ("auction", "/auction", "NBA Auction"),
         ("vgm", "/virtual-gm", "Virtual GM"),
         ("timemachine", "/time-machine", "Time Machine"),
-        ("tiers", "/tier-list", "Tier List"),
         ("bracket", "/bracket", "Playoff Bracket"),
     ]},
     {"key": "history", "label": "History", "items": [
