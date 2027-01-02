@@ -1179,25 +1179,40 @@ class Database:
         115 "ziyaretci", hepsi baska sayfadan, 55 ulke) tek tek bakinca insana benziyor; toplu
         elenir: ayni 10 dakikada kaynaksiz 12+ kisi, 8+ ulke, girislerin %90'i farkli ic sayfa.
         Gercek kalabalik ayni linkten gelir, bu kurala takilmaz.
+
+        2.1.2027 dalgasi (ABD, masaustu, kaynaksiz; iki saatte ~650 "ziyaretci", kisi basi 2-15 sayfa)
+        iki izle elenir, ikisi de yalnizca kaynaksiz masaustunde:
+          * hiz (rapid): 3+ sayfa ve sayfalar arasi ortanca 5 sn ya da az. Kaynakli masaustu ve mobil
+            ziyaretcilerde %1-2 gorulur.
+          * kalabalik (crowd): ayni 10 dakikada ayni ulkeden 8+ kisi, 5+ farkli ic sayfadan girmis.
+            Normal gunde en cok 3 kisi; trafik cok buyurse (gunde binler) bu esik yeniden olculmeli.
         """
-        return f"""WITH raw AS (SELECT DATE(ts) AS day, visitor, COUNT(*) AS n, bool_or(device = 'mobile') AS mob,
+        return f"""WITH seq AS (SELECT *, EXTRACT(EPOCH FROM ts - LAG(ts) OVER (PARTITION BY DATE(ts), visitor ORDER BY ts)) AS gap
+                     FROM page_views WHERE {where}),
+             raw AS (SELECT DATE(ts) AS day, visitor, COUNT(*) AS n, bool_or(device = 'mobile') AS mob,
                             MIN(country_name) AS cn, MAX(country) AS iso,
                             (array_agg(CASE WHEN source ~ '{INTERNAL_REF}' THEN '' ELSE source END ORDER BY ts))[1] AS fsrc,
                             FLOOR(EXTRACT(EPOCH FROM MIN(ts)) / 600) AS slot, (array_agg(path ORDER BY ts))[1] AS entry,
-                            EXTRACT(EPOCH FROM MAX(ts) - MIN(ts)) AS secs
+                            EXTRACT(EPOCH FROM MAX(ts) - MIN(ts)) AS secs,
+                            PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap) AS pace
                             , (array_agg(theme ORDER BY ts DESC))[1] AS theme
-                     FROM page_views WHERE {where} GROUP BY 1, 2),
+                     FROM seq GROUP BY 1, 2),
              ok AS (SELECT *, COALESCE(
                        COALESCE(cn, '') NOT IN ('Singapore', 'Hong Kong', 'China', 'Vietnam', 'Panama')
                        AND NOT (NOT mob AND cn IN ('France', 'Germany', 'Poland', 'Andorra', 'The Netherlands'))
                        AND n <= 40 AND NOT (NOT mob AND secs > 21600)
                        AND (n >= 2 OR COALESCE(fsrc, '') <> ''), FALSE) AS passed,
-                       COALESCE(fsrc, '') = '' AND entry ~ '^/(players|nba)/' AS deep
+                       COALESCE(fsrc, '') = '' AND entry ~ '^/(players|nba)/' AS deep,
+                       COALESCE(fsrc, '') = '' AND NOT mob AND n >= 3 AND COALESCE(pace, 999) <= 5 AS rapid,
+                       COALESCE(fsrc, '') = '' AND NOT mob AND entry <> '/' AS inner_desk
                    FROM raw),
              swarm AS (SELECT slot FROM ok WHERE passed AND deep GROUP BY slot
                        HAVING COUNT(*) >= 12 AND COUNT(DISTINCT cn) >= 8 AND COUNT(DISTINCT entry) >= 0.9 * COUNT(*)),
+             crowd AS (SELECT slot, cn FROM ok WHERE passed AND inner_desk GROUP BY slot, cn
+                       HAVING COUNT(*) >= 8 AND COUNT(DISTINCT entry) >= 5),
              v AS (SELECT day, visitor, n, mob, cn, iso, fsrc, secs, theme,
-                          passed AND NOT (deep AND slot IN (SELECT slot FROM swarm)) AS is_real
+                          passed AND NOT rapid AND NOT (deep AND slot IN (SELECT slot FROM swarm))
+                          AND NOT (inner_desk AND EXISTS (SELECT 1 FROM crowd c WHERE c.slot = ok.slot AND c.cn = ok.cn)) AS is_real
                    FROM ok)"""
 
     def visitor_report(self, days):

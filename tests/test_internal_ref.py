@@ -28,3 +28,10 @@ def test_internal_ref_is_not_a_source():
 def test_visitor_sql_has_no_stray_percent():
     """Sorgu parametreyle calisir: SQL'deki tek % psycopg2'yi dusurur."""
     assert "%" not in Database._visitor_days("ts >= CURRENT_DATE")
+
+
+def test_bot_rules_keep_one_date_placeholder():
+    """Sorgular tek tarih parametresi verir: filtreye eklenen kural "where"i ikinci kez kullanirsa rapor bozulur."""
+    sql = Database._visitor_days("ts >= %s")
+    assert sql.count("%s") == 1
+    assert "NOT rapid" in sql and "FROM crowd" in sql
