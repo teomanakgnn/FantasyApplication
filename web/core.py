@@ -26,6 +26,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 import config
+from services import patreon
 from services.database import INTERNAL_REF, db
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -108,7 +109,7 @@ TODAY_GAMES = DAILY_GAMES + [("career", "/career", "Daily Career")]
 
 NAV = [
     ("home", "/", "Home"),
-    {"key": "daily", "label": "Daily games", "open": True, "items": DAILY_GAMES},
+    {"key": "daily", "label": "Daily games", "open": True, "items": DAILY_GAMES + [("archive", "/archive", "Past Puzzles")]},
     {"key": "nba", "label": "NBA", "open": True, "items": [
         ("scores", "/nba/scores", "Scores"),
         ("replays", "/nba/replays", "Replay Guide"),
@@ -379,6 +380,7 @@ def render(request: Request, template, active=None, status_code=200, **context):
         "request": request,
         "user": user,
         "pro": is_pro(user),
+        "patreon_on": patreon.enabled(),
         "nav": NAV,
         "daily_games": TODAY_GAMES,
         "ads": ads_for(request, user, active),

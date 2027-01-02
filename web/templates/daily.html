@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Mystery Player #{{ puzzle }} · HoopLife NBA{% endblock %}
 {% block description %}Guess today's mystery NBA player in 8 tries. A new player every day - share your result without spoilers.{% endblock %}
+{% block robots %}{% if archive_day %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/daily.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="dp-wrap">
   <div class="page-head">
-    <div class="eyebrow">Daily game</div>
+    <div class="eyebrow">{{ 'Past puzzle' if archive_day else 'Daily game' }}</div>
     <h1>Mystery Player <span class="dim">#{{ puzzle }}</span></h1>
-    <p>Guess today's NBA player in 8 tries. Every guess shows how close you are: <b class="dp-key hit">green</b> is a match, <b class="dp-key near">yellow</b> is within 2, arrows point toward the answer.</p>
+{% if archive_day %}
+    <p class="arch-bar"><a href="/archive">Past puzzles</a><span>{{ archive_day.strftime('%B') }} {{ archive_day.day }}, {{ archive_day.year }}. Streaks and stats do not change here.</span></p>
+{% endif %}    <p>Guess {{ 'the' if archive_day else "today's" }} NBA player in 8 tries. Every guess shows how close you are: <b class="dp-key hit">green</b> is a match, <b class="dp-key near">yellow</b> is within 2, arrows point toward the answer.</p>
   </div>
 
   {% if not ready %}

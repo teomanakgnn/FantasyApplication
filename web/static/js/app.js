@@ -535,5 +535,14 @@
     document.addEventListener("scroll", hide, { capture: true, passive: true });
   })();
 
-  window.HL = { $, $$, api, toast, openModal, openModalUrl, closeModal, escapeHtml, hydrate, inv, gate };
+  // Arsivdeki bulmaca bitti: /archive listesinde sonucu gorunsun (bu cihazda)
+  function archDone(game, n, text) {
+    try {
+      const all = JSON.parse(localStorage.getItem("hl_arch")) || {};
+      all[`${game}-${n}`] = String(text);
+      localStorage.setItem("hl_arch", JSON.stringify(all));
+    } catch (e) { /* gizli sekme */ }
+  }
+
+  window.HL = { $, $$, api, toast, openModal, openModalUrl, closeModal, escapeHtml, hydrate, inv, gate, archDone };
 })();

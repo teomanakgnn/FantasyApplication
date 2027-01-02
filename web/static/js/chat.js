@@ -34,7 +34,7 @@
         <div class="ci-title">${esc(x.title)}</div><div class="ci-sub">${esc(x.sub)}</div>
         ${x.open ? `<a class="btn btn-sm btn-primary" href="${esc(x.url)}">Join</a>` : `<span class="small muted">Room closed or full</span>`}</div>`;
     }
-    return `<div class="chat-msg${x.admin ? " is-admin" : ""}" data-id="${esc(x.id)}"><b>${esc(x.name)}</b>${esc(x.text)}<time>${hhmm(x.ts)}</time>${tools}</div>`;
+    return `<div class="chat-msg${x.admin ? " is-admin" : ""}" data-id="${esc(x.id)}"><b>${esc(x.name)}</b>${x.pro ? '<i class="pro-tag">PRO</i>' : ""}${esc(x.text)}<time>${hhmm(x.ts)}</time>${tools}</div>`;
   }
   function draw() {
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;

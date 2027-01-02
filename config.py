@@ -114,6 +114,12 @@ TURNSTILE_SECRET_KEY = get("TURNSTILE_SECRET_KEY")
 GOOGLE_CLIENT_ID = get("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = get("GOOGLE_CLIENT_SECRET")
 
+# Patreon uyeligi (HoopLife Pro, services/patreon.py). Dordu de dolu degilse abonelik dugmesi gorunmez.
+PATREON_URL = get("PATREON_URL") or ""
+PATREON_CLIENT_ID = get("PATREON_CLIENT_ID") or ""
+PATREON_CLIENT_SECRET = get("PATREON_CLIENT_SECRET") or ""
+PATREON_WEBHOOK_SECRET = get("PATREON_WEBHOOK_SECRET") or ""
+
 # Hesap panelinde "Grant Pro" formunu gorebilen kullanici adlari.
 ADMIN_USERNAMES = {u.strip() for u in (get("ADMIN_USERNAMES", "admin") or "").split(",")
                    if u.strip()}

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 import config
-from web.plans import PRO_FEATURES, UPGRADE_NOTE
+from web.plans import PRO_FEATURES
 from services.database import (FREE_SAVED_DRAFT_LIMIT, FREE_WATCHLIST_LIMIT,
                                PLAN_FREE, PLAN_PRO, db)
 from web.core import (clear_session_cookie, current_user, forget_user_cache,
@@ -43,7 +43,7 @@ def account(request: Request):
     is_admin = user.get("username") in config.ADMIN_USERNAMES
     return render(
         request, "account.html", active="account",
-        features=PRO_FEATURES, upgrade_note=UPGRADE_NOTE,
+        features=PRO_FEATURES,
         watch_count=db.watchlist_count(user["id"]),
         referrals=db.referral_count(user["id"]),
         draft_count=db.saved_draft_count(user["id"]),

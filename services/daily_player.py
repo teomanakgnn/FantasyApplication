@@ -119,6 +119,17 @@ def _candidates(pool):
 _answers = {}
 
 
+def stored_answer(day):
+    """Gecmis bir gunun kayitli oyuncusu. Kayit yoksa None: gecmise yeni cevap SECILMEZ."""
+    if day in _answers:
+        return _answers[day]
+    row = db.get_daily_player(day)
+    if row and row.get("data"):
+        _answers[day] = row["data"]
+        return row["data"]
+    return None
+
+
 def answer_for(day=None):
     """Gunun oyuncusu (o gunku bilgileriyle). Kadro yoksa None."""
     day = day or today()

@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 
 import config
 from services.database import db
-from web.core import current_user, is_admin
+from web.core import current_user, is_admin, is_pro
 
 router = APIRouter()
 HISTORY = 80
@@ -250,7 +250,7 @@ async def chat_ws(ws: WebSocket):
                 if BAD.search(text):
                     await ws.send_text(json.dumps({"t": "error", "text": "Keep it friendly."}))
                     continue
-                item = _add({"kind": "text", "name": name, "cid": conn["cid"], "text": text, "admin": admin})
+                item = _add({"kind": "text", "name": name, "cid": conn["cid"], "text": text, "admin": admin, "pro": is_pro(user)})
                 await _broadcast({"t": "msg", "item": _public(item)})
             elif t in ("del", "mute") and admin:
                 mid = str(msg.get("id") or "")

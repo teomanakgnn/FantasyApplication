@@ -3,7 +3,8 @@
 (function () {
   const { $, api, toast, escapeHtml } = window.HL;
   const data = JSON.parse($("#dp-data").textContent);
-  const GAME_KEY = "hl_daily_game";
+  const ARCH = !!data.archive;              // gecmis gunun bulmacasi: seri ve istatistik islemez
+  const GAME_KEY = ARCH ? "hl_daily_arch" : "hl_daily_game";
   const STATS_KEY = "hl_daily_stats";
   const logo = (abbr) => `https://a.espncdn.com/i/teamlogos/nba/500/${String(abbr).toLowerCase()}.png`;
 
@@ -26,7 +27,7 @@
   if (remote && ((remote.played || 0) > stats.played || ((remote.played || 0) === stats.played && (remote.last || 0) > stats.last))) {
     Object.assign(stats, remote);
     save(STATS_KEY, stats);
-  } else if (data.signed_in && stats.played && (!remote || stats.played > (remote.played || 0))) {
+  } else if (!ARCH && data.signed_in && stats.played && (!remote || stats.played > (remote.played || 0))) {
     pushStats();
   }
   function pushStats() {
@@ -102,7 +103,7 @@
     busy = true;
     input.disabled = true;
     try {
-      const res = await api("/api/daily/guess", { method: "POST", body: { puzzle: data.puzzle, player_id: id, prev: game.rows.map((r) => r.id) } });
+      const res = await api("/api/daily/guess", { method: "POST", body: { puzzle: data.puzzle, archive: ARCH, player_id: id, prev: game.rows.map((r) => r.id) } });
       game.rows.push({ id: res.player.id, name: res.player.name, cells: res.cells, left: res.left });
       input.value = "";
       matches = [];
@@ -110,7 +111,7 @@
       if (res.correct) {
         game.done = true; game.won = true; game.answer = res.answer;
       } else if (game.rows.length >= data.max) {
-        const rev = await api("/api/daily/reveal", { method: "POST", body: { puzzle: data.puzzle, guesses: game.rows.map((r) => r.id) } });
+        const rev = await api("/api/daily/reveal", { method: "POST", body: { puzzle: data.puzzle, archive: ARCH, guesses: game.rows.map((r) => r.id) } });
         game.done = true; game.won = false; game.answer = rev.answer;
       }
       save(GAME_KEY, game);
@@ -127,6 +128,7 @@
   }
 
   function finish() {
+    if (ARCH) return window.HL.archDone("daily", data.puzzle, game.won ? `${game.rows.length}/${data.max}` : `X/${data.max}`);
     if (stats.last === data.puzzle) return;
     stats.last = data.puzzle;
     stats.played += 1;
@@ -234,8 +236,10 @@
         </div>
         <div class="dp-actions">
           <button class="btn btn-primary" id="dp-share" type="button">Share result</button>
-          <a class="btn btn-ghost" href="/nba/scores">Today's NBA scores</a>
+          <a class="btn btn-ghost" href="/archive">Past puzzles</a>
+          ${ARCH ? '<a class="btn btn-ghost" href="/daily">Today\'s player</a>' : '<a class="btn btn-ghost" href="/nba/scores">Today\'s NBA scores</a>'}
         </div>
+        ${ARCH ? "" : `
         <div class="small muted dp-next" id="dp-next"></div>
         <div class="dp-stats">
           <div><b>${stats.played}</b><span>Played</span></div>
@@ -243,7 +247,7 @@
           <div><b>${streak}</b><span>Streak</span></div>
           <div><b>${stats.best}</b><span>Best</span></div>
         </div>
-        <div class="dp-dist">${dist}</div>
+        <div class="dp-dist">${dist}</div>`}
         ${data.signed_in ? "" : `
         <div class="dp-keep">
           <div><b>${streak > 0 ? `Don't lose your ${streak}-day streak` : "Keep your stats"}</b>
@@ -254,6 +258,7 @@
     const keep = resultEl.querySelector("[data-keep]");
     if (keep && window.gtag) gtag("event", "signup_prompt", { place: "daily_result" });
     $("#dp-share").addEventListener("click", share);
+    if (ARCH) return;
     tick();
     clearInterval(timer);
     timer = setInterval(tick, 1000);

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Past NBA Puzzles: Mystery Player, 3x3 Grid, Starting Five, Pyramid · HoopLife NBA{% endblock %}
+{% block description %}Missed a day? Play earlier HoopLife NBA puzzles: Mystery Player, 3x3 Grid, Starting Five and Pyramid.{% endblock %}
+{% block content %}
+<div class="arch-wrap">
+  <div class="page-head">
+    <h1>Past puzzles</h1>
+    <p>{% if pro %}All {{ total }} earlier puzzles are open. They do not change your streaks or stats.{% else %}Yesterday's puzzles are free with an account. The full archive of {{ total }} is part of <a href="/pro">HoopLife Pro</a>.{% endif %}</p>
+  </div>
+  {% for g in games %}
+  <details class="card arch-game" data-game="{{ g.key }}" {{ 'open' if loop.first }}>
+    <summary><b>{{ g.title }}</b><span class="small muted">{{ g.blurb }}</span></summary>
+    <div class="arch-grid">
+      {% for p in g['items'] %}<a href="{{ '/archive/' ~ g.key ~ '/' ~ p.n if p.open else '/pro' }}" class="arch-cell{{ '' if p.open else ' is-locked' }}" data-n="{{ p.n }}"{% if not p.open %} aria-label="{{ g.title }} {{ p.n }}, part of Pro"{% endif %}><b>#{{ p.n }}</b><span>{{ p.day.strftime('%b') }} {{ p.day.day }}</span><i hidden></i></a>{% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+</div>
+<script>
+(function () {
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem("hl_arch")) || {}; } catch (e) { return; }
+  document.querySelectorAll(".arch-game").forEach(function (box) {
+    box.querySelectorAll(".arch-cell:not(.is-locked)").forEach(function (a) {
+      var r = done[box.dataset.game + "-" + a.dataset.n], i = a.querySelector("i");
+      if (r) { a.classList.add("is-done"); i.textContent = r; i.hidden = false; }
+    });
+  });
+})();
+</script>
+{% endblock %}

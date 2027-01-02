@@ -5,7 +5,8 @@
   const { $, api, toast, escapeHtml: h } = window.HL;
   const D = JSON.parse($("#gr-data").textContent);
   const app = $("#gr-app");
-  const KEY = "hl_grid_game", STATS = "hl_grid_stats";
+  const ARCH = !!D.archive;                 // gecmis gunun grid'i: nadirlik, seri ve istatistik islemez
+  const KEY = ARCH ? "hl_grid_arch" : "hl_grid_game", STATS = "hl_grid_stats";
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const photo = (id, w = 110) => `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=${w}&h=${Math.round(w * 0.727)}`;
@@ -96,6 +97,7 @@
   }
 
   // =============== GUNLUK GRID ===============
+  const BACK = ARCH ? `Back to grid #${D.puzzle}` : "Back to today's grid";
   let session = 0;                     // yeni grid'e gecince eskisinin gec gelen cevabi ekrani ezmesin
   function daily(practice) {
     const sid = ++session;
@@ -110,7 +112,8 @@
 
     function finish() {
       st.done = true; persist();
-      if (isDaily) {
+      if (isDaily && ARCH) window.HL.archDone("grid", D.puzzle, `${st.cells.filter(Boolean).length}/9`);
+      else if (isDaily) {
         const s = Object.assign({ played: 0, last: 0, streak: 0, best: 0, total: 0 }, load(STATS, {}));
         if (s.last !== D.puzzle) {
           s.streak = s.last === D.puzzle - 1 ? s.streak + 1 : 1;
@@ -131,7 +134,7 @@
       const p = await pick(cellTitle(g, i), used);
       if (!p) return;
       try {
-        const r = await api("/api/grid/check", { method: "POST", body: { seed: g.seed, cell: i, pid: p.id, daily: isDaily ? 1 : 0 } });
+        const r = await api("/api/grid/check", { method: "POST", body: { seed: g.seed, cell: i, pid: p.id, daily: isDaily && !ARCH ? 1 : 0 } });
         st.left -= 1;
         if (r.ok) {
           st.cells[i] = Object.assign({}, r.player, r.pct ? { pct: r.pct } : {});
@@ -157,7 +160,7 @@
       const score = st.cells.filter(Boolean).length;
       const top = `<div class="gr-status"><span>${isDaily ? `Grid #${D.puzzle}` : "Practice grid"}</span>
         <b>${st.done ? `${score}/9` : `${st.left} guess${st.left === 1 ? "" : "es"} left`}${hasRarity() ? ` · rarity ${rarity()}` : ""}</b></div>
-        ${isDaily && !st.done ? '<p class="tiny dim gr-rare-note">Rarity: each square scores the share of players who picked the same name, an empty square scores 100. Lower is better, so the player nobody thinks of is worth the most.</p>' : ""}`;
+        ${isDaily && !ARCH && !st.done ? '<p class="tiny dim gr-rare-note">Rarity: each square scores the share of players who picked the same name, an empty square scores 100. Lower is better, so the player nobody thinks of is worth the most.</p>' : ""}`;
       const html = board(g, (i) => {
         const c = st.cells[i];
         if (c) return { html: filled(c), cls: "ok" };
@@ -174,8 +177,8 @@
           <p class="small muted">Tap an empty square to see who would have fit.</p>
           <div class="gr-actions">${isDaily ? '<button class="btn btn-primary" id="gr-share">Share result</button>' : ""}
           <button class="btn" id="gr-new">${isDaily ? "Play a random grid" : "Another random grid"}</button>
-          ${isDaily ? `<span class="small dim">Next grid in ${Math.max(1, Math.round((D.next_in || 0) / 3600))}h</span>` : '<button class="btn btn-ghost" id="gr-back">Back to today\'s grid</button>'}</div></div>` : `
-        <div class="gr-actions">${isDaily ? '<button class="btn btn-ghost" id="gr-new">Random grid</button>' : '<button class="btn" id="gr-new">New grid</button><button class="btn btn-ghost" id="gr-back">Back to today\'s grid</button>'}
+          <a class="btn btn-ghost" href="/archive">Past puzzles</a>${isDaily ? (ARCH ? "" : `<span class="small dim">Next grid in ${Math.max(1, Math.round((D.next_in || 0) / 3600))}h</span>`) : `<button class="btn btn-ghost" id="gr-back">${BACK}</button>`}</div></div>` : `
+        <div class="gr-actions">${isDaily ? '<button class="btn btn-ghost" id="gr-new">Random grid</button>' : `<button class="btn" id="gr-new">New grid</button><button class="btn btn-ghost" id="gr-back">${BACK}</button>`}
         <button class="btn btn-ghost" id="gr-give">Give up</button></div>`;
       app.innerHTML = top + html + wrong + done;
     }
@@ -398,6 +401,7 @@
   // ---------------- giris ----------------
   if (D.mode === "room") return room();
   if (D.mode === "gone") { app.innerHTML = '<p class="muted">Unknown room. <a href="/grid">Back to the grid</a></p>'; return; }
+  if (ARCH) return daily();
   const modes = { daily: () => daily(), bot, friend };
   const nav = document.getElementById("gr-modes");
   const go = (m) => {

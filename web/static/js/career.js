@@ -437,7 +437,7 @@
       if (r.mvps) bits.push(t("lb_mvp", { n: r.mvps }));
       if (r.allstars) bits.push(t("lb_as", { n: r.allstars }));
       return `<li class="${i === 0 ? "first" : ""}"><span class="cr-rank">${i + 1}</span>
-        <div class="cr-lb-main"><b>${h(r.name)}</b> <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${h(r.pos)} · ${t("a_" + r.arch)}</span>
+        <div class="cr-lb-main"><b>${h(r.name)}</b>${r.pro ? ' <i class="pro-tag">PRO</i>' : ""} <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${h(r.pos)} · ${t("a_" + r.arch)}</span>
           <small>${bits.join(" · ")} · ${money(Number(r.earnings))}</small></div>
         <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`;
     }).join("");
@@ -521,7 +521,7 @@
     if (!dboard) { loadDaily().then(paintDaily); return `<section class="card cr-board" id="cr-dboard"><div class="card-title">${t("dc_board")}</div><div class="spinner"></div></section>`; }
     const g = dailyState();
     const rows = dboard.top.map((r, i) => `<li class="${i === 0 ? "first" : ""}"><span class="cr-rank">${i + 1}</span>
-        <div class="cr-lb-main"><b>${h(r.name)}</b> <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${h(r.pos)} · ${t("a_" + r.arch)}</span>
+        <div class="cr-lb-main"><b>${h(r.name)}</b>${r.pro ? ' <i class="pro-tag">PRO</i>' : ""} <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${h(r.pos)} · ${t("a_" + r.arch)}</span>
           <small>${t("lb_seasons", { n: r.seasons })} · ${Number(r.ppg).toFixed(1)} PPG${r.rings ? " · " + (r.rings === 1 ? t("lb_ring1") : t("lb_rings", { n: r.rings })) : ""}${r.mvps ? " · " + t("lb_mvp", { n: r.mvps }) : ""}</small></div>
         <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`).join("");
     return `<section class="card cr-board cr-dboard" id="cr-dboard"><div class="card-title">${t("dc_board")} <span class="dim small">· ${t("dc_board_sub", { n: D.daily.n, n2: num(dboard.total || 0) })}</span></div>
@@ -533,7 +533,7 @@
   function alltimeHtml(a) {
     if (!a || !a.n) return "";
     const best = (a.top || []).map((r, i) => `<li class="${i === 0 ? "first" : ""}"><span class="cr-rank">${i + 1}</span>
-        <div class="cr-lb-main"><b>${h(r.name)}</b> <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${t("at_no", { n: r.daily })}</span>
+        <div class="cr-lb-main"><b>${h(r.name)}</b>${r.pro ? ' <i class="pro-tag">PRO</i>' : ""} <span class="dim small">${h(r.owner === "Guest" ? t("lb_guest") : r.owner)} · ${t("at_no", { n: r.daily })}</span>
           <small>${t("lb_seasons", { n: r.seasons })} · ${Number(r.ppg).toFixed(1)} PPG${r.rings ? " · " + (r.rings === 1 ? t("lb_ring1") : t("lb_rings", { n: r.rings })) : ""}${r.mvps ? " · " + t("lb_mvp", { n: r.mvps }) : ""}</small></div>
         <span class="cr-lb-hof">${r.hof}%<small>HOF</small></span></li>`).join("");
     return `<div class="cr-alltime"><div class="cr-at-head"><b>${t("at_title")}</b><span>${t("at_line", { n: num(a.n), p: num(a.players) })}</span></div>

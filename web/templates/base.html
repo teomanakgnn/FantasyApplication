@@ -150,6 +150,7 @@
         <a href="/login" class="btn btn-primary btn-block">Sign in</a>
         <a href="/register" class="btn btn-ghost btn-block">Create account</a>
       {% endif %}
+      {% if not pro %}<a href="/pro" class="nav-link{% if active == 'pro' %} is-active{% endif %}">HoopLife Pro</a>{% endif %}
       <button type="button" class="nav-link nav-button theme-open" data-theme-open>Site theme<span class="nav-theme-now">{{ theme_label }}</span></button>
       {% if coffee_url %}<a href="/support" class="coffee-btn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 21C5 15.6 2 12.2 2 8.3A5.3 5.3 0 0 1 12 5.9 5.3 5.3 0 0 1 22 8.3C22 12.2 19 15.6 12 21z"/></svg><span>Support HoopLife</span></a>{% endif %}
     </div>

@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Pyramid #{{ puzzle }}{% if label %} - {{ label }}{% endif %} · NBA Daily Game · HoopLife NBA{% endblock %}
 {% block description %}Rank ten NBA players into a pyramid by {{ label|lower or 'a stat' }} - most at the top, least at the bottom right. A new NBA pyramid every day; share your score without spoilers.{% endblock %}
+{% block robots %}{% if archive_day %}<meta name="robots" content="noindex">{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="/static/css/daily.css?v={{ asset_version }}"><link rel="stylesheet" href="/static/css/games.css?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="py-wrap">
   <div class="page-head">
-    <div class="eyebrow">Daily game</div>
+    <div class="eyebrow">{{ 'Past puzzle' if archive_day else 'Daily game' }}</div>
     <h1>Pyramid <span class="dim">#{{ puzzle }}</span></h1>
-    <p>Rank ten players by today's stat. Most at the top, then two, three and four - the bottom-right spot is the least. Tap a player, then tap a spot.</p>
+{% if archive_day %}
+    <p class="arch-bar"><a href="/archive">Past puzzles</a><span>{{ archive_day.strftime('%B') }} {{ archive_day.day }}, {{ archive_day.year }}. Streaks and stats do not change here.</span></p>
+{% endif %}    <p>Rank ten players by {{ 'one' if archive_day else "today's" }} stat. Most at the top, then two, three and four - the bottom-right spot is the least. Tap a player, then tap a spot.</p>
   </div>
   {% if not ready %}
     <div class="note note-info">Today's pyramid is still loading. Refresh in a minute.</div>

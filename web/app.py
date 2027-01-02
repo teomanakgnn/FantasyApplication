@@ -106,11 +106,11 @@ def _count_visit(request, response):
 # ==================== SAYFALAR ====================
 
 from web.routes import (account, auction, auth, chat, ez_room, games, grid, history, history_games, home, injuries, league,  # noqa: E402
-                        nba, outreach, over_under, players, stats, survey, trade, trends, virtual_gm, watch,
+                        nba, outreach, over_under, players, stats, survey, trade, trends, virtual_gm, pro, watch,
                         watchlist)
 
 for module in (home, nba, stats, virtual_gm, history, history_games, auth, account, watchlist, over_under, games, grid, ez_room, auction,
-               injuries, trade, league, trends, outreach, players, watch, survey, chat):
+               injuries, trade, league, trends, pro, outreach, players, watch, survey, chat):
     app.include_router(module.router)
 
 
@@ -138,7 +138,7 @@ PUBLIC_PAGES = ["/", "/nba/scores", "/nba/standings", "/nba/forecast", "/nba/65-
                 "/nba/history", "/nba/history/dynasties", "/nba/history/elo", "/nba/history/franchises", "/nba/history/playoffs",
                 "/nba/history/scorigami", "/time-machine", "/six-degrees", "/goat-quiz", "/virtual-gm",
                 "/nba/stats/teams", "/nba/stats/teams?view=advanced", "/nba/stats/teams?view=four", "/nba/stats/players", "/waiver-wire", "/over-under", "/bracket",
-                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/rankings", "/about", "/contact", "/privacy", "/terms"] + (["/support"] if config.BUYMEACOFFEE_URL else [])
+                "/injuries", "/trade-analyzer", "/league", "/daily", "/stat-match", "/starting-five", "/82-0", "/pyramid", "/grid", "/career", "/auction", "/archive", "/pro", "/rankings", "/about", "/contact", "/privacy", "/terms"] + (["/support"] if config.BUYMEACOFFEE_URL else [])
 
 
 @app.get("/privacy", include_in_schema=False)
@@ -282,6 +282,7 @@ def llms():
 - [Six Degrees of NBA]({base}/six-degrees): connect two famous players (1980 to today) through teammates in as few steps as possible; daily pair with a leaderboard, free play and a link finder.
 - [NBA Time Machine]({base}/time-machine): pick two great teams from different eras and simulate a best-of-7 series; see the most-run matchups and who wins them.
 - [Virtual GM]({base}/virtual-gm): take over a team, make value-balanced trades and replay the season 4,000 times to see how the playoff and title odds change.
+- [Past puzzles]({base}/archive): every earlier Mystery Player, 3x3 Grid, Starting Five and Pyramid.
 - [NBA playoff bracket]({base}/bracket): pick every playoff series, download the bracket or share the link.
 - [NBA over/under win totals]({base}/over-under): preseason Las Vegas win totals for all 30 teams and how each team is tracking.
 

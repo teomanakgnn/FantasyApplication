@@ -25,7 +25,7 @@ from services import starting_five as sf
 from services.nba_season import get_current_season_year, get_season_label, get_season_start_date
 from services.win_totals import get_team_identity
 from services.database import db
-from web.core import client_ip, current_user, render
+from web.core import client_ip, current_user, is_pro, render
 from web.routes.over_under import load_lines
 
 router = APIRouter()
@@ -59,15 +59,31 @@ def _check_puzzle(body):
     return None
 
 
+def _mystery(request, body):
+    """(oyuncu, hata cevabi): bugunun oyuncusu ya da arsivden istenen gunun oyuncusu."""
+    if body.get("archive"):
+        from services import archive
+        n = int(body.get("puzzle") or 0)
+        day, user = archive.day_of("daily", n), current_user(request)
+        if not day:
+            return None, _bad("Unknown puzzle.", 404)
+        if not user or not archive.is_open("daily", n, is_pro(user)):
+            return None, _bad("Older puzzles are part of Pro.", 403)
+        answer = daily.stored_answer(day)
+    else:
+        stale = _check_puzzle(body)
+        if stale:
+            return None, stale
+        answer = daily.answer_for()
+    return (answer, None) if answer else (None, _bad("This player is not ready yet. Try again in a minute.", 503))
+
+
 @router.post("/api/daily/guess")
 async def daily_guess(request: Request):
     body = await request.json()
-    stale = _check_puzzle(body)
-    if stale:
-        return stale
-    answer = daily.answer_for()
-    if not answer:
-        return _bad("Today's player is not ready yet. Try again in a minute.", 503)
+    answer, err = _mystery(request, body)
+    if err:
+        return err
     guess = daily.player_pool().get(str(body.get("player_id") or ""))
     if not guess:
         return _bad("Pick a player from the list.")
@@ -90,12 +106,9 @@ async def daily_guess(request: Request):
 async def daily_reveal(request: Request):
     """Haklar bitince cevabi gosterir: 8 farkli, yanlis tahmin gonderilmeli."""
     body = await request.json()
-    stale = _check_puzzle(body)
-    if stale:
-        return stale
-    answer = daily.answer_for()
-    if not answer:
-        return _bad("Today's player is not ready yet.", 503)
+    answer, err = _mystery(request, body)
+    if err:
+        return err
     guesses = {str(g) for g in (body.get("guesses") or [])}
     pool = daily.player_pool()
     if len(guesses) < daily.MAX_GUESSES or answer["id"] in guesses or \
@@ -175,7 +188,7 @@ async def pyramid_check(request: Request):
     from services import pyramid
     body = await request.json()
     seed = str(body.get("seed") or "daily")
-    puzzle = pyramid.daily() if seed == "daily" else pyramid.build(seed) if seed.startswith("p-") else None
+    puzzle = pyramid.daily() if seed == "daily" else pyramid.build(seed) if seed.startswith("p-") or pyramid.is_past(seed) else None
     if not puzzle:
         return _bad("Unknown puzzle.")
     order = [str(x) for x in (body.get("order") or [])]
@@ -278,6 +291,14 @@ def scratch_hint(request: Request, game: str = "", span: str = ""):
     return scratch.lookup(db, u["id"], game, {"span": span})
 
 
+def _mark_pro(rows):
+    """Pro uyelerin satirina isaret; misafir satirlari ("Guest") sayilmaz."""
+    names = db.pro_names([r.get("owner") for r in rows if r.get("owner") != "Guest"])
+    for r in rows:
+        if r.get("owner") in names:
+            r["pro"] = True
+
+
 @router.get("/api/career/leaderboard")
 def career_leaderboard(daily_board: int = 0):
     """Tum zamanlar ilk 5 ya da (daily_board=1) bugunku Daily Career ilk 10."""
@@ -292,6 +313,7 @@ def career_leaderboard(daily_board: int = 0):
         row = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
         row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
         top.append(row)
+    _mark_pro(top)
     _, total = db.career_rank_daily(n, 10 ** 9) if daily_board else db.career_rank(10 ** 9, 2)
     out = {"top": top, "total": total or 0, "daily": n if daily_board else None}
     at = db.career_alltime()
@@ -302,6 +324,7 @@ def career_leaderboard(daily_board: int = 0):
             row = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in dict(r).items()}
             row["name"], row["owner"] = public_name(row.get("name")), public_name(row.get("owner"))
             best.append(row)
+        _mark_pro(best)
         out["alltime"]["top"] = best
     return out
 

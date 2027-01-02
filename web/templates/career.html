@@ -7,6 +7,7 @@
   <div class="page-head">
     <div class="eyebrow">Career game</div>
     <h1>NBA Career</h1>
+    {% if user %}<p class="arch-bar"><a href="/career/history">Your careers</a></p>{% endif %}
     <p>Draft night to retirement in a few minutes. Every summer you make the calls - teams, contracts, training, injuries. Win awards, chase rings, get paid, and see if you make the Hall of Fame.</p>
   </div>
   {% if not ready %}

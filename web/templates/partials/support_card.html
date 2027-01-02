@@ -1,5 +1,5 @@
 {# Ana sayfada Top 10'un altindaki destek karti; BUYMEACOFFEE_URL bos ise hic cikmaz #}
-{% if coffee_url %}
+{% if coffee_url and not pro or coffee_url and site_admin %}
 <section class="sup-card" aria-labelledby="sup-h">
   {% include "partials/support_ball.html" %}
   <div class="sup-text">

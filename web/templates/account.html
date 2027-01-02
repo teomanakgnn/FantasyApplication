@@ -30,14 +30,14 @@ document.getElementById("inv-copy").addEventListener("click", async () => {
   <section class="card">
     <div class="card-title">Plan</div>
     {% if pro %}
-      <p>You have Pro. Everything below is unlocked.{% if user.plan_expires_at %} Access runs until {{ user.plan_expires_at.strftime('%d %b %Y') }}.{% endif %}</p>
+      <p>You have Pro. Everything below is unlocked.{% if user.patreon_pro %} It comes from your Patreon membership.{% elif user.plan_expires_at %} Access runs until {{ user.plan_expires_at.strftime('%d %b %Y') }}.{% endif %} <a href="/pro">Manage</a></p>
     {% else %}
       <p class="muted">You are on the free plan. Pro adds:</p>
     {% endif %}
     <ul style="margin:0;padding-left:18px">
-      {% for name, detail in features %}<li style="margin:4px 0"><b>{{ name }}</b> <span class="muted">— {{ detail }}</span></li>{% endfor %}
+      {% for name, detail in features %}<li style="margin:4px 0"><b>{{ name }}.</b> <span class="muted">{{ detail }}</span></li>{% endfor %}
     </ul>
-    {% if not pro %}<p class="small dim" style="margin-top:10px">{{ upgrade_note }}</p>{% endif %}
+    {% if not pro %}<p style="margin:12px 0 0"><a class="btn btn-primary" href="/pro">Get Pro</a></p>{% endif %}
     <form method="post" action="/account/redeem" class="row" style="margin-top:12px" data-loading>
       <input class="input" name="code" placeholder="Invite code" aria-label="Invite code" autocomplete="off" autocapitalize="characters" maxlength="32" required style="flex:1;min-width:160px">
       <button class="btn" type="submit">Redeem</button>

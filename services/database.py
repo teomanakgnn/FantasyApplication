@@ -74,7 +74,9 @@ def _public_user(row):
     user = {k: v for k, v in dict(row).items() if k not in _PRIVATE_USER_FIELDS}
     plan = (user.get("plan") or PLAN_FREE).lower()
     expires = user.get("plan_expires_at")
-    active = plan == PLAN_PRO and (expires is None or expires > datetime.now())
+    patreon_until = user.get("patreon_until")
+    user["patreon_pro"] = bool(patreon_until and patreon_until > datetime.now())
+    active = user["patreon_pro"] or (plan == PLAN_PRO and (expires is None or expires > datetime.now()))
     user["plan"] = plan
     user["is_pro"] = bool(active)
     return user
@@ -239,6 +241,10 @@ class Database:
             # Plan sistemi: Pro uyelik artik veride
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS plan_expires_at TIMESTAMP",
+            # Patreon uyeligi (services/patreon.py): davetle kazanilan Pro'dan ayri sure
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS patreon_id TEXT",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS patreon_until TIMESTAMP",
+            "CREATE UNIQUE INDEX IF NOT EXISTS users_patreon_id ON users (patreon_id) WHERE patreon_id IS NOT NULL",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP",
             # Oturum anahtarlari artik ozetleniyor
             "ALTER TABLE sessions ADD COLUMN IF NOT EXISTS token_hash TEXT",
@@ -454,6 +460,7 @@ class Database:
                    created_at TIMESTAMP NOT NULL DEFAULT NOW()
                )""",
             "CREATE INDEX IF NOT EXISTS career_scores_score ON career_scores (score DESC)",
+            "CREATE INDEX IF NOT EXISTS career_scores_user ON career_scores (user_id) WHERE user_id IS NOT NULL",
             # Daily Career Challenge: gunun numarasi (bos: serbest kariyer)
             "ALTER TABLE career_scores ADD COLUMN IF NOT EXISTS daily INTEGER",
             "CREATE INDEX IF NOT EXISTS career_scores_daily ON career_scores (daily, score DESC) WHERE daily IS NOT NULL",
@@ -1522,6 +1529,20 @@ class Database:
                       "(SELECT COUNT(*) FROM career_scores WHERE daily = %s) AS total", (int(n), float(score), int(n)), fetch="one")
         return (int(r["rank"]), int(r["total"])) if r else (None, None)
 
+    def careers_of(self, user_id, limit=200):
+        """Uyenin biten kariyerleri, en yenisi once."""
+        return [dict(r) for r in self._run(
+            "SELECT name, pos, arch, seasons, ppg, pts, rings, mvps, allstars, earnings, hof, score, daily, ver, created_at "
+            "FROM career_scores WHERE user_id = %s ORDER BY created_at DESC LIMIT %s", (int(user_id), int(limit)), fetch="all") or []]
+
+    def career_totals(self, user_id):
+        # En iyi puan yalnizca surum 2'den: eski surumun puani baska olcekte
+        return self._run("SELECT COUNT(*) AS n, COALESCE(SUM(rings), 0) AS rings, COALESCE(SUM(mvps), 0) AS mvps, "
+                         "COALESCE(SUM(allstars), 0) AS allstars, COALESCE(SUM(pts), 0) AS pts, COALESCE(SUM(seasons), 0) AS seasons, "
+                         "COALESCE(SUM(earnings), 0) AS earnings, COUNT(*) FILTER (WHERE hof >= 50) AS hofs, "
+                         "MAX(score) FILTER (WHERE ver = 2) AS best, MAX(rings) AS max_rings, MAX(ppg) AS max_ppg "
+                         "FROM career_scores WHERE user_id = %s", (int(user_id),), fetch="one")
+
     def career_claim(self, ids, user_id, username):
         """Misafirken biten kariyerler hesaba gecer. Kimlikler yalnizca o tarayicida bulunur."""
         if not ids:
@@ -1759,6 +1780,31 @@ class Database:
         start = expires if (plan == PLAN_PRO and expires and expires > datetime.now()) else datetime.now()
         return bool(self._run("UPDATE users SET plan = %s, plan_expires_at = %s WHERE id = %s",
                               (PLAN_PRO, start + timedelta(days=days), user_id)))
+
+    # ==================== PATREON ====================
+
+    def link_patreon(self, user_id, patreon_id, until):
+        """Patreon hesabini uyeye baglar. Bir Patreon tek HoopLife hesabina Pro verir: eski bag kopar."""
+        self._run("UPDATE users SET patreon_id = NULL, patreon_until = NULL WHERE patreon_id = %s AND id <> %s",
+                  (str(patreon_id), int(user_id)))
+        return bool(self._run("UPDATE users SET patreon_id = %s, patreon_until = %s WHERE id = %s",
+                              (str(patreon_id), until, int(user_id)), fetch="rowcount"))
+
+    def unlink_patreon(self, user_id):
+        return bool(self._run("UPDATE users SET patreon_id = NULL, patreon_until = NULL WHERE id = %s", (int(user_id),)))
+
+    def set_patreon_until(self, patreon_id, until):
+        """Webhook: degisen satir sayisi (bagli hesap yoksa 0, veritabani hatasinda None)."""
+        return self._run("UPDATE users SET patreon_until = %s WHERE patreon_id = %s", (until, str(patreon_id)), fetch="rowcount")
+
+    def pro_names(self, names):
+        """Verilen kullanici adlarindan su an Pro olanlar (tablolardaki PRO isareti)."""
+        names = sorted({n for n in names if n})
+        if not names:
+            return set()
+        rows = self._run("SELECT username FROM users WHERE username = ANY(%s) AND (patreon_until > NOW() OR "
+                         "(plan = %s AND (plan_expires_at IS NULL OR plan_expires_at > NOW())))", (names, PLAN_PRO), fetch="all") or []
+        return {r["username"] for r in rows}
 
     # ==================== KAYNAK / PRO KODLARI ====================
 

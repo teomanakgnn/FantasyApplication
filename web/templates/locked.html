@@ -8,9 +8,9 @@
   <p class="muted">{{ body }}</p>
   {% if user %}
     <p class="small dim">{{ note }}</p>
-    <div class="row"><a class="btn btn-primary" href="/account">Your account</a><a class="btn btn-ghost" href="/">Back to home</a></div>
+    <div class="row"><a class="btn btn-primary" href="/pro">See HoopLife Pro</a><a class="btn btn-ghost" href="/">Back to home</a></div>
   {% else %}
-    <div class="row"><a class="btn btn-primary" href="/login?next={{ request.url.path }}">Sign in</a><a class="btn btn-ghost" href="/">Back to home</a></div>
+    <div class="row"><a class="btn btn-primary" href="/pro">See HoopLife Pro</a><a class="btn btn-ghost" href="/login?next={{ request.url.path }}">Sign in</a><a class="btn btn-ghost" href="/">Back to home</a></div>
   {% endif %}
 </div>
 {% endblock %}

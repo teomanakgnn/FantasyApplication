@@ -4,7 +4,8 @@
   const { $, api, toast, escapeHtml: h } = window.HL;
   const data = JSON.parse($("#sf-data").textContent);
   const root = $("#sf-game");
-  const KEY = "hl_sf_game", STATS = "hl_sf_stats";
+  const ARCH = !!data.archive;              // gecmis gunun maci: istatistik islemez
+  const KEY = ARCH ? "hl_sf_arch" : "hl_sf_game", STATS = "hl_sf_stats";
   const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const photo = (id) => `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=110&h=80`;
@@ -168,7 +169,8 @@
   async function end() {
     try { st.revealed = (await api("/api/starting-five/reveal", { method: "POST", body: { game: game.id } })).teams; } catch (e) { st.revealed = null; }
     st.done = true;
-    if (mode === "daily" && stats.last !== data.puzzle) {
+    if (mode === "daily" && ARCH) window.HL.archDone("starting5", data.puzzle, `${foundCount()}/${game.hidden}`);
+    else if (mode === "daily" && stats.last !== data.puzzle) {
       stats.last = data.puzzle; stats.played += 1; stats.total += foundCount();
       if (foundCount() >= game.hidden && !Object.keys(st.hints).length) stats.perfect += 1;
       save(STATS, stats);
@@ -266,8 +268,9 @@
         <div class="dp-actions">
           <button class="btn btn-primary" id="sf-share" type="button">Share result</button>
           <button class="btn" id="sf-practice" type="button">Play a random game</button>
+          <a class="btn btn-ghost" href="/archive">Past puzzles</a>
         </div>
-        ${mode === "daily" ? `<div class="dp-stats"><div><b>${stats.played}</b><span>Played</span></div><div><b>${avg}</b><span>Average</span></div><div><b>${stats.perfect}</b><span>Perfect</span></div></div>
+        ${mode === "daily" && !ARCH ? `<div class="dp-stats"><div><b>${stats.played}</b><span>Played</span></div><div><b>${avg}</b><span>Average</span></div><div><b>${stats.perfect}</b><span>Perfect</span></div></div>
         <p class="small muted" style="margin-top:12px">A new game every day at midnight UK time. Also try <a href="/stat-match">Stat Match</a> and <a href="/daily">Mystery Player</a>.</p>` : ""}
         ${data.signed_in ? "" : `<div class="dp-keep"><div><b>Like daily games?</b><span>Free account: keep your daily game streaks on every device and track players.</span></div>
           <a class="btn btn-primary btn-sm" href="/register?next=%2Fstarting-five">Create free account</a></div>`}

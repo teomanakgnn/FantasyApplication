@@ -5,7 +5,7 @@
 <article class="legal">
 {% if page == 'privacy' %}
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated 1 January 2027. HoopLife NBA is run by an individual, not a company. This page explains what the site stores and why.</p>
+  <p class="muted">Last updated 2 January 2027. HoopLife NBA is run by an individual, not a company. This page explains what the site stores and why.</p>
 
   <h2>What we collect</h2>
   <ul>
@@ -13,6 +13,7 @@
     <li><b>Things you save.</b> Your watchlist, notes, saved mock drafts, over/under picks, trivia streak, display preferences and any invite code you redeem.</li>
     <li><b>Sessions.</b> A random sign-in token so you stay logged in. It is stored as a hash on our side and in a secure, HttpOnly cookie in your browser.</li>
     <li><b>Where you came from.</b> On your first visit we keep a cookie with the link or website that sent you (for example a campaign tag or "reddit.com") for 60 days. If you sign up, that label is saved with your account so we can see which channels bring people in. It never contains anything about you personally.</li>
+    {% if patreon_on %}<li><b>Patreon.</b> If you connect a Patreon account to get Pro, we store your Patreon user number and the date your paid period ends. We do not ask for your Patreon email. Disconnecting on the <a href="/pro">Pro page</a> or deleting your account removes both.</li>{% endif %}
     <li><b>Daily game.</b> Your Mystery Player guesses and stats stay in your browser's local storage; we do not store them.</li>
     <li><b>Analytics and advertising measurement.</b> If you accept cookies, Google Analytics and Google Ads record anonymous usage: pages visited, device type, which advert or link brought you here and whether you created an account. If you decline, no analytics or advertising cookies are set.</li>
     <li><b>Adverts.</b> Free accounts and visitors may see adverts served by Google AdSense, which keep HoopLife free. Google and its partners may use cookies to show ads based on your visits to this and other sites if you accept cookies; if you decline, you only see non-personalised ads. You can manage Google's ad personalisation at <a href="https://adssettings.google.com" rel="noopener" target="_blank">adssettings.google.com</a>. Pro members see no adverts.</li>
@@ -25,7 +26,7 @@
   <ul>
     <li>We do not sell your data.</li>
     <li>We do not send advertising email. Besides emails you ask for, such as a password reset, members may get an occasional short note about the site, such as a feedback survey; each one has an unsubscribe link.</li>
-    <li>{% if coffee_url %}We never see card details. Tips are paid on Buy Me a Coffee, under <a href="https://buymeacoffee.com/privacy-policy" rel="noopener" target="_blank">their privacy policy</a>.{% else %}We do not take payments, so no card details exist.{% endif %}</li>
+    <li>{% if coffee_url %}We never see card details. {% if patreon_on %}Pro memberships are paid on Patreon, under <a href="https://privacy.patreon.com/policies" rel="noopener" target="_blank">their privacy policy</a>. {% endif %}Tips are paid on Buy Me a Coffee, under <a href="https://buymeacoffee.com/privacy-policy" rel="noopener" target="_blank">their privacy policy</a>.{% else %}We do not take payments, so no card details exist.{% endif %}</li>
   </ul>
 
   <h2>Third parties</h2>
@@ -38,7 +39,7 @@
   <p>Questions about your data: <a href="mailto:teomanakgn84@gmail.com">teomanakgn84@gmail.com</a>.</p>
 {% else %}
   <h1>Terms of Use</h1>
-  <p class="muted">Last updated 1 January 2027.</p>
+  <p class="muted">Last updated 2 January 2027.</p>
 
   <h2>What this is</h2>
   <p>HoopLife NBA is a free hobby project that shows publicly available basketball statistics and fantasy tools. It is not affiliated with, endorsed by or connected to the NBA, ESPN, Yahoo or any team.</p>
@@ -48,6 +49,9 @@
 
   <h2>Affiliate links</h2>
   <p>Some links to FantasyPros are affiliate links: if you buy a plan after following one, we may earn a commission at no extra cost to you. They are marked where they appear. More in the <a href="/privacy#affiliate">privacy policy</a>.</p>
+
+  <h2>HoopLife Pro</h2>
+  <p>The site is free to use. Pro is optional and adds the extras listed on the <a href="/pro">Pro page</a>. {% if patreon_on %}Paid memberships are sold and billed monthly by Patreon and renew until you cancel there; after you cancel, Pro stays on until the period you paid for ends. For a billing problem, contact Patreon or write to us at the address below. {% endif %}Pro earned with an invite or a code ends on the date shown in your account.</p>
 
   <h2>Your account</h2>
   <p>Keep your password to yourself. You are responsible for what happens under your account. We may remove accounts that abuse the service.</p>

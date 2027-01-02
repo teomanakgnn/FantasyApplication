@@ -6,7 +6,8 @@
   const { $, api, toast, escapeHtml: h } = window.HL;
   const data = JSON.parse($("#py-data").textContent);
   const root = $("#py-game");
-  const KEY = "hl_pyr_game", STATS = "hl_pyr_stats";
+  const ARCH = !!data.archive;                    // gecmis gunun piramidi: seri ve istatistik islemez
+  const KEY = ARCH ? "hl_pyr_arch" : "hl_pyr_game", STATS = "hl_pyr_stats";
   const ROWS = [1, 2, 3, 4];
   const photo = (id, w = 160) => `https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=${w}&h=${Math.round(w * 0.727)}`;
   const last = (n) => n.split(" ").filter((w) => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).slice(-1)[0] || n;
@@ -58,7 +59,7 @@
       <div class="py-actions">
         <button class="btn btn-primary" id="py-submit" ${placed.size === 10 ? "" : "disabled"}>${state.first ? "Lock it in" : "First look"}</button>
         <button class="btn btn-ghost" id="py-clear">Clear</button>
-        ${mode === "daily" ? `<button class="btn btn-ghost" id="py-practice">Practice</button>` : `<button class="btn btn-ghost" id="py-daily">Back to today's</button>`}
+        ${mode === "daily" ? `<button class="btn btn-ghost" id="py-practice">Practice</button>` : `<button class="btn btn-ghost" id="py-daily">${ARCH ? `Back to #${data.puzzle}` : "Back to today's"}</button>`}
       </div>`;
   }
 
@@ -78,9 +79,10 @@
       ${pyramid(correctSlots, null, correctValues)}
       <div class="dp-actions">
         <button class="btn btn-primary" id="py-share">Share result</button>
-        ${mode === "daily" ? `<button class="btn btn-ghost" id="py-practice">Play practice</button>` : `<button class="btn btn-ghost" id="py-practice">Another practice</button><button class="btn btn-ghost" id="py-daily">Back to today's</button>`}
+        ${mode === "daily" ? `<button class="btn btn-ghost" id="py-practice">Play practice</button>` : `<button class="btn btn-ghost" id="py-practice">Another practice</button><button class="btn btn-ghost" id="py-daily">${ARCH ? `Back to #${data.puzzle}` : "Back to today's"}</button>`}
+        <a class="btn btn-ghost" href="/archive">Past puzzles</a>
       </div>
-      ${mode === "daily" ? `<div class="dp-stats">
+      ${mode === "daily" && !ARCH ? `<div class="dp-stats">
         <div><b>${stats.played}</b><span>Played</span></div>
         <div><b>${stats.played ? (stats.total / stats.played).toFixed(1) : "-"}</b><span>Avg</span></div>
         <div><b>${stats.best}</b><span>Best</span></div>
@@ -88,7 +90,7 @@
       </div>
       <div class="small muted center dp-next" id="py-next"></div>` : ""}
       ${data.signed_in ? "" : `<div class="dp-keep"><div><b>Keep your streak</b><span>Free account: daily game streaks on every device.</span></div><a class="btn btn-sm" href="/register?next=/pyramid">Create account</a></div>`}`;
-    if (mode === "daily") countdown();
+    if (mode === "daily" && !ARCH) countdown();
   }
 
   // ---------------- etkilesim ----------------
@@ -129,7 +131,7 @@
   async function submit(btn) {
     btn.classList.add("is-loading");
     try {
-      const seed = mode === "daily" ? "daily" : P.seed;
+      const seed = mode === "daily" && !ARCH ? "daily" : P.seed;
       if (!state.first) {
         // Ilk bakis: isaretler gelir, cevap gelmez. Hepsi dogruysa dogrudan kilitlenir.
         const f = await api("/api/pyramid/check", { method: "POST", body: { seed, order: state.slots, final: false } });
@@ -139,7 +141,8 @@
       }
       const r = await api("/api/pyramid/check", { method: "POST", body: { seed, order: state.slots } });
       state.result = r; state.done = true; selected = null;
-      if (mode === "daily") {
+      if (mode === "daily" && ARCH) { persist(); window.HL.archDone("pyramid", data.puzzle, `${r.score}/10`); }
+      else if (mode === "daily") {
         stats.played += 1; stats.total += r.score; stats.best = Math.max(stats.best, r.score);
         if (r.score === 10) stats.perfect += 1;
         stats.streak = stats.last === data.puzzle - 1 ? stats.streak + 1 : 1;

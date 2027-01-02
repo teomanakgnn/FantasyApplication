@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Your careers · HoopLife NBA{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+{% set ARCH = {"scorer": "Scorer", "playmaker": "Playmaker", "threeD": "3-and-D", "rim": "Rim protector", "twoway": "Two-way"} %}
+<div class="page-head">
+  <h1>Your careers</h1>
+  <p>Every NBA Career you finished while signed in.</p>
+</div>
+{% if not t.n %}
+<div class="empty">No finished careers yet. <a href="/career">Start one</a>, it takes a few minutes.</div>
+{% else %}
+<div class="ch-totals">
+  <div><b>{{ t.n }}</b><span>Careers</span></div>
+  <div><b>{{ t.rings }}</b><span>Rings</span></div>
+  <div><b>{{ t.mvps }}</b><span>MVPs</span></div>
+  <div><b>{{ t.hofs }}</b><span>Hall of Fame odds over 50%</span></div>
+  {% if pro %}
+  <div><b>{{ t.allstars }}</b><span>All-Star picks</span></div>
+  <div><b>{{ "{:,}".format(t.pts|int) }}</b><span>Points</span></div>
+  <div><b>{{ t.max_rings or 0 }}</b><span>Most rings in a career</span></div>
+  <div><b>{{ '%.1f'|format(t.max_ppg or 0) }}</b><span>Best career scoring average</span></div>
+  {% endif %}
+</div>
+<div class="table-wrap" style="margin-top:16px"><table class="table">
+  <thead><tr><th class="l sticky-col">Player</th><th>Seasons</th><th>PPG</th><th>Points</th><th>Rings</th><th>MVP</th><th>All-Star</th><th>Earned</th><th>HOF</th><th>Score</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td class="l sticky-col"><b>{{ r.name }}</b><br><span class="dim small">{{ r.pos }} · {{ ARCH.get(r.arch, '') }}{% if r.created_at %} · {{ r.created_at.strftime('%b') }} {{ r.created_at.day }}{% endif %}{% if r.daily %} · Daily #{{ r.daily }}{% endif %}</span></td>
+    <td>{{ r.seasons }}</td><td>{{ '%.1f'|format(r.ppg or 0) }}</td><td>{{ "{:,}".format(r.pts or 0) }}</td><td>{{ r.rings }}</td><td>{{ r.mvps }}</td><td>{{ r.allstars }}</td>
+    <td>${{ (r.earnings or 0)|round|int }}M</td><td>{{ r.hof }}%</td><td>{{ '%.1f'|format(r.score or 0) }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% if not pro and t.n > free_limit %}
+<section class="card pro-buy" style="margin-top:14px">
+  <div><b>{{ t.n - free_limit }} more {{ 'career' if t.n - free_limit == 1 else 'careers' }} in your history</b><p class="small muted">Pro shows all of them, with your totals and records.</p></div>
+  <div class="row"><a class="btn btn-primary" href="/pro">See HoopLife Pro</a></div>
+</section>
+{% endif %}
+<p class="row" style="margin-top:16px"><a class="btn" href="/career">Play another career</a></p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}HoopLife Pro · HoopLife NBA{% endblock %}
+{% block description %}HoopLife Pro: every past NBA puzzle, your full career history, player trends and no ads.{% endblock %}
+{% block content %}
+<div class="pro-wrap">
+  <div class="page-head">
+    <h1>HoopLife Pro</h1>
+    <p>Everything you use today stays free. Pro is for people who want more puzzles, more history and no ads.</p>
+  </div>
+
+  {% if pro %}
+  <section class="card pro-buy">
+    <div>
+      <b class="pro-price">You have Pro</b>
+      <p class="small muted">{% if user.patreon_pro %}Your Patreon membership keeps it on. You can cancel any time on Patreon and keep Pro until the month you paid for ends.{% elif user.plan_expires_at %}It runs until {{ user.plan_expires_at.strftime('%B') }} {{ user.plan_expires_at.day }}, {{ user.plan_expires_at.year }}.{% else %}It has no end date.{% endif %}</p>
+    </div>
+    <div class="row">
+      <a class="btn btn-primary" href="/archive">Play past puzzles</a>
+      <a class="btn" href="/career/history">Your careers</a>
+    </div>
+  </section>
+  {% elif patreon_on %}
+  <section class="card pro-buy">
+    <div>
+      <b class="pro-price">{{ price }}</b>
+      <p class="small muted">Paid through Patreon. Cancel any time. Tax may be added where you live.</p>
+    </div>
+    {% if user and user.patreon_id %}
+    <div class="row"><a class="btn btn-primary" href="{{ patreon_url }}" target="_blank" rel="noopener">Join on Patreon</a><a class="btn" href="/auth/patreon">I have joined</a></div>
+    {% elif user %}
+    <div class="row"><a class="btn btn-primary" href="{{ patreon_url }}" target="_blank" rel="noopener">1. Join on Patreon</a><a class="btn" href="/auth/patreon">2. Connect Patreon</a></div>
+    {% else %}
+    <div class="row"><a class="btn btn-primary" href="/register?next=%2Fpro">Create a free account</a><a class="btn" href="/login?next=%2Fpro">Sign in</a></div>
+    {% endif %}
+  </section>
+  {% if user %}<p class="small muted pro-how">Join on Patreon first, then come back and connect the same Patreon account. Pro switches on right away, and HoopLife never sees your card or your Patreon email.</p>{% endif %}
+  {% endif %}
+
+  <h2>What you get</h2>
+  <ul class="pro-list">
+    {% for name, detail in features %}<li><b>{{ name }}</b><span>{{ detail }}</span></li>{% endfor %}
+  </ul>
+
+  {% if not pro %}
+  <h2>{{ 'Get it without paying' if patreon_on else 'How to get it' }}</h2>
+  <p>Invite a friend. When they create an account with your link, you both get 30 days of Pro, and it adds up with every friend.</p>
+  <p class="row"><a class="btn {{ '' if patreon_on else 'btn-primary' }}" href="{{ '/account#invite' if user else '/register?next=%2Faccount' }}">{{ 'Get my invite link' if user else 'Create a free account' }}</a>
+    <a class="btn btn-ghost" href="/archive">Try yesterday's puzzles</a></p>
+  {% endif %}
+
+  {% if user and user.patreon_id %}
+  <form method="post" action="/account/patreon/unlink" class="pro-unlink"><button class="btn btn-sm btn-ghost" type="submit">Disconnect Patreon</button> <span class="small muted">This does not cancel your membership. Cancel it on Patreon.</span></form>
+  {% endif %}
+</div>
+{% endblock %}

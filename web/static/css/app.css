@@ -542,6 +542,36 @@ td.sticky-col .pc-link, td.sticky-col .player-name { display: inline-block; max-
   .sup-hero .sup-amounts { display: grid; grid-template-columns: 1fr 1fr; max-width: 300px; margin: 0 auto; }
 }
 
+/* HoopLife Pro, gecmis bulmacalar ve kariyer gecmisi */
+.pro-tag { display: inline-block; margin: 0 6px 0 2px; padding: 0 5px; border-radius: 4px; background: rgba(242, 201, 76, .16); color: var(--gold); font-size: .66rem; font-style: normal; font-weight: 800; line-height: 1.5; vertical-align: 1px; }
+.pro-wrap, .arch-wrap { max-width: 760px; }
+.pro-buy { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; }
+.pro-buy p { margin: 4px 0 0; max-width: 44ch; }
+.pro-price { font-size: 1.5rem; line-height: 1.2; }
+.pro-how { margin: 10px 0 0; max-width: 62ch; }
+.pro-list { list-style: none; margin: 0 0 8px; padding: 0; }
+.pro-list li { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: 4px 18px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pro-list li:last-child { border-bottom: 1px solid var(--line); }
+.pro-list span { color: var(--muted); line-height: 1.5; }
+.pro-unlink { margin-top: 26px; }
+.arch-bar { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-size: .88rem; color: var(--muted); }
+.arch-game { margin-bottom: 12px; }
+.arch-game > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; cursor: pointer; }
+.arch-game > summary::after { content: "Show"; margin-left: auto; font-size: .82rem; font-weight: 700; color: var(--muted); }
+.arch-game[open] > summary::after { content: "Hide"; }
+.arch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-top: 14px; max-height: 410px; overflow-y: auto; }
+.arch-cell { display: grid; align-content: center; justify-items: center; min-height: 60px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; }
+.arch-cell:hover { border-color: var(--text); text-decoration: none; }
+.arch-cell span { font-size: .76rem; color: var(--muted); }
+.arch-cell i { font-size: .74rem; font-style: normal; font-weight: 800; color: var(--good); }
+.arch-cell.is-locked { border-style: dashed; }
+.arch-cell.is-locked b { color: var(--muted); font-weight: 600; }
+.ch-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.ch-totals div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; }
+.ch-totals b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ch-totals span { font-size: .8rem; color: var(--muted); }
+@media (max-width: 560px) { .pro-list li { grid-template-columns: 1fr; } .pro-buy .row { width: 100%; } .pro-buy .btn { flex: 1; } .ch-totals { grid-template-columns: 1fr 1fr; } }
+
 /* Oyuncu donem paylasimi (son 7 / 15 / 30 gun) */
 .pp-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 4px; }
 .pp-share > span { font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-right: 2px; }

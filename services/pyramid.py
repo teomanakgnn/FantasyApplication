@@ -91,6 +91,15 @@ def daily(day=None):
     return build(f"pyramid-{day.isoformat()}")
 
 
+def is_past(seed):
+    """Arsivdeki bir gunun tohumu mu ("pyramid-YYYY-MM-DD", bugunden once)?"""
+    try:
+        day = date.fromisoformat(seed.removeprefix("pyramid-")) if seed.startswith("pyramid-") else None
+    except ValueError:
+        return False
+    return bool(day) and LAUNCH <= day < today()
+
+
 def public(puzzle):
     """Tarayiciya giden kisim: cevap yok."""
     return {k: puzzle[k] for k in ("category", "label", "unit", "season", "players")}
